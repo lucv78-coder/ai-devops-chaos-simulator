@@ -21,6 +21,13 @@
 <meta name="author" content="LVT-DEV">
 <meta name="description" content="Parodie : des agents IA déploient en prod un vendredi. Une satire du vibecoding, elle-même vibecodée.">
 <link rel="license" href="https://creativecommons.org/licenses/by-nc/4.0/deed.fr">
+<link rel="manifest" href="assets/app.webmanifest">
+<meta name="theme-color" content="#130c00">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Chaos Sim">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%223%22 fill=%22%23121212%22/%3E%3Cpath d=%22M3 5l3 3-3 3%22 stroke=%22%23d77757%22 stroke-width=%221.6%22 fill=%22none%22/%3E%3Cpath d=%22M8 11h5%22 stroke=%22%23e6e4e1%22 stroke-width=%221.6%22/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1836,6 +1843,13 @@ button, a[href], label, summary, select, textarea, input:not([type="range"]), [r
   .xw-grip { width: 28px; height: 28px; }
   .xf-it { min-height: 44px; align-items: center; }
 }
+/* l'appli installée : la barre d'état passe par-dessus le haut de l'écran ; le tableau de bord Xfce et les bulles descendent d'autant */
+@media (pointer: coarse) {
+  #xfce { --xfp-h: calc(40px + env(safe-area-inset-top)); }
+  #xfce:not(.pbot) .xf-panel { padding-top: env(safe-area-inset-top); }
+  #xfce.pbot { --xfp-h: 40px; padding-top: env(safe-area-inset-top); }
+}
+@media (pointer: coarse) and (max-width: 760px) { #toast { top: calc(var(--lh) + 1em + env(safe-area-inset-top)); } }
 @media (pointer: coarse) and (max-width: 640px) {   /* sur téléphone : une ligne de réglage sur deux lignes (le nom, puis ◀ la valeur ▶) ;
      l'invite sans « dev@prod-01 » (la place va à la commande) ; en bas, les onglets d'abord, sans ce que le HUD dit déjà */
   #shell-user, .fp, .fr-dup { display: none; }
@@ -2058,7 +2072,7 @@ const B = () => ri(2, 14);                       // delay between lines of a bur
 const H = (...parts) => ({ h: parts.map(p => Array.isArray(p) ? `<span class="${p[1]}">${esc(p[0])}</span>` : esc(p)).join('') });
 let capt = null, shIn = null, shErrs = 0;   // le shell : capt, la sortie d'une étape de tube (ou d'une redirection) gardée au lieu d'être affichée ; shIn, son entrée standard ; shErrs, les erreurs affichées (pour && et ||)
 
-const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.88', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
+const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.89', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
 /* réglages du joueur, gardés dans ce navigateur (la liste modulable SETTINGS est plus bas) */
 const PREFS_KEY = 'aidcs:prefs';
 const PREFS = (() => { try { const o = JSON.parse(localStorage.getItem(PREFS_KEY)); return o && typeof o === 'object' ? o : {}; } catch { return {}; } })();
@@ -2903,6 +2917,7 @@ const ACH = [
   { id: 'pouceship', g: '▲', n: 'Livré au pouce', d: 'Lancer un ship depuis la barre du pouce. Le pouce non plus n’a pas relu le code.', p: 11.3 },
   { id: 'sansclavier', g: '↵', n: 'Sans clavier', d: 'Lancer une commande sans ouvrir le clavier : la toucher, puis ↵. Comme les agents : sans rien taper.', p: 8.9 },
   { id: 'appuilong', g: '⊚', n: 'Clic droit au pouce', d: 'Ouvrir un menu du clic droit d’un appui long, au doigt, sous Xfce. Le clic droit, version réunion.', p: 13.7 },
+  { id: 'accueil', g: '▣', n: 'Écran d’accueil', d: 'Lancer le jeu depuis l’écran d’accueil du téléphone, installé comme une appli. Entre la banque et la météo.', p: 4.2 },
   { id: 'xfoff', g: '○', n: 'Arrêt annulé', d: 'Essayer d’éteindre le PC pendant que les agents travaillent. Ils ont dit non.', p: 6.8, h: 1 },
   { id: 'clignote', g: '!', n: 'Ça clignote', d: 'Laisser le bouton des agents clignoter cinq minutes pendant un incident. Il finira bien par se régler tout seul.', p: 4.4, h: 1 },
   { id: 'recherche', g: '?', n: 'Je cherche, donc je trouve', d: 'Lancer une appli ou une commande depuis la recherche du menu Applications.', p: 21.7 },
@@ -2982,6 +2997,7 @@ function ach(id) {
   G.ach[id] = Date.now();
   achQ.push(a);
   noteAdd(`Succès débloqué : ${a.n}`, 'ach');
+  if (id !== 'appuilong') buzz([15, 50, 15]);   // l'appui long vibre déjà
   if (id !== 'all' && ACH.every(x => x.id === 'all' || G.ach[x.id])) ach('all');
   saveGame();
   setTimeout(achPump);                           // après le tic : ceux qui tombent ensemble partent ensemble
@@ -3603,7 +3619,7 @@ const COARSE = matchMedia('(pointer: coarse)');   // au doigt : téléphone, tab
 const HELP_TOUCH = 'Au doigt : <b>Store</b> pour équiper l’équipe · <b>Ship</b> pour livrer · <b>❯ Terminal</b> pour les commandes · <b>Menu</b> pour les réglages · '
   + 'glissez sur les agents pour changer d’onglet';
 const helpMsg = () => COARSE.matches ? HELP_TOUCH : HELP;
-const buzz = ms => { if (!COARSE.matches || navigator.userActivation?.hasBeenActive === false) return; try { if (navigator.vibrate) navigator.vibrate(ms); } catch {} };   // une vibration courte, au doigt (Android), après un premier toucher (Chrome l'exige)
+const buzz = ms => { if (prefs.vib === 'non' || !COARSE.matches || navigator.userActivation?.hasBeenActive === false) return; try { if (navigator.vibrate) navigator.vibrate(ms); } catch {} };   // une vibration, au doigt (Android), après un premier toucher ; Paramètres › Vibrations
 const HELP = '<kbd>A</kbd> agents · <kbd>L</kbd> disposition · <kbd>O</kbd> orchestrateur · <kbd>T</kbd> terminal · <kbd>S</kbd> ship · <kbd>M</kbd> menu · <kbd>0</kbd>–<kbd>9</kbd> onglets · '
   + '<kbd>Espace</kbd> pause · <kbd>+</kbd> <kbd>−</kbd> vitesse · <kbd>U</kbd> mode boost · <kbd>F</kbd> plein écran · <kbd>H</kbd> aide';
 
@@ -12769,6 +12785,7 @@ function incStart(k) {                             // PagerDoudou sonne
   G.incS.n++;
   const I = G.inc = { k, id: `INC-${4200 + G.incS.n}`, t0: Date.now(), lost: 0, x: 1, tries: 0, ag: 0, h: hex(7) }, K = INC_KINDS[k];
   shellPrint(H(['▲ PagerDoudou ', 'errc'], `${I.id} · P1 · ${K.t} · `, [K.sym, 'wrn']));
+  buzz([90, 60, 90, 60, 90]);                      // le pager, au doigt
   shellPrint(H(['  La prod est en panne : des clients se font rembourser chaque seconde, et le prochain ship attend. ', 'dim'], ['incident', 'org'],
     [' : le diagnostic · ', 'dim'], ['incident agent', 'org'], [' : le confier à un agent.', 'dim']));
   if (leadOn()) leadLog(H(['▲ ', 'errc'], `${I.id}: production is down (${K.sym}). Not my code.`));
@@ -14415,6 +14432,7 @@ const SETTINGS = [
       flash: () => { if (!reducedMotion.matches) root.dataset.theme = 'clair'; } },
   ], apply: v => {
     if (v === 'claude') delete root.dataset.theme; else root.dataset.theme = v;
+    themeColor();
     if (v !== 'abri' && hackGame) hackEnd();     // on quitte le bunker : la partie de hack s'arrête
     $('#shell-sym').textContent = v === 'abri' ? '>' : '❯';
   } },
@@ -14439,8 +14457,16 @@ const SETTINGS = [
       : !USER_RE.test(v) ? 'Nom refusé : une minuscule pour commencer, puis minuscules, chiffres, - ou _ (16 caractères au plus).'
       : v !== USER && nodeAt(['home', v]) ? `Le dossier /home/${v} existe déjà.` : '',
     apply: (v, o, live) => { if (live) renameUser(v); updateTitle(); } },
+  { key: 'vib', label: 'Vibrations', def: 'oui', options: [
+    { v: 'oui', label: 'Oui', desc: 'Au doigt, le téléphone vibre : un incident, un ship, un succès, un appui long. Comme un pager d’astreinte, en plus discret. (Android ; l’iPhone ne vibre pas pour le web.)' },
+    { v: 'non', label: 'Non', desc: 'Plus de vibrations. L’astreinte, elle, continue.' },
+  ], apply: (v, o, live) => { if (live && v === 'oui') buzz(30); } },
 ];
 const optOf = s => s.options?.find(o => o.v === prefs[s.key]);
+function themeColor() {                          // la barre du navigateur (et de l'appli installée) prend le fond du terminal
+  const m = document.querySelector('meta[name="theme-color"]');
+  if (m) m.content = getComputedStyle(root).getPropertyValue('--bg').trim() || '#130c00';
+}
 function savePrefs() { try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch { /* navigation privée : tant pis */ } }
 function initSettings() {
   SETTINGS.forEach(s => {
@@ -15194,6 +15220,7 @@ function showShipped(v, tests) {
     + `Visiteurs : 3, dont 2 agents · Facture : $${usd(usage.usd)} · Projets shippés : ${shipped}`;
   $('#sh-next').textContent = verStr();
   shippedEl.hidden = false;
+  buzz(40);
   clearTimeout(shippedT);
   shippedT = setTimeout(hideShipped, 9000);
   toast(`${PROJ}@${v} shippé. Les agents attaquent déjà la v${verStr()}.`, 3500);
@@ -16212,6 +16239,8 @@ function ecoTick() {
 setInterval(ecoTick, 250);
 addEventListener('pagehide', saveGame);
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
+const INSTALLED = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone === true;   // lancé depuis l'écran d'accueil
+if (INSTALLED) setTimeout(() => ach('accueil'), 1500);
 addEventListener('pointerdown', e => { if (e.pointerType === 'touch') ach('pouce'); }, { capture: true, passive: true });   // au doigt : le succès Sur le pouce
 
 /* le store : trois onglets. Agents IA (équipe, orchestrateur, terminal, modèles, modes boost, skills), Plateformes (licences, premier plan,
