@@ -1828,6 +1828,14 @@ button, a[href], label, summary, select, textarea, input:not([type="range"]), [r
   body.kbd[data-view="zsh"] #shell, body.kbd .prog { bottom: calc(44px + env(safe-area-inset-bottom) + var(--kb, 0px)); }
 }
 @keyframes shflash { from { background: color-mix(in srgb, var(--orange) 30%, transparent); } }
+/* Xfce au doigt : des boutons de fenêtre et des entrées de menu de 44 px ; pas de bulle d'iOS sur un appui long (il fait le clic droit) */
+@media (pointer: coarse) {
+  #xfce { -webkit-touch-callout: none; }
+  .xw-bar { height: 40px; }
+  .xw-btns button { min-width: 44px; height: 40px; }
+  .xw-grip { width: 28px; height: 28px; }
+  .xf-it { min-height: 44px; align-items: center; }
+}
 @media (pointer: coarse) and (max-width: 640px) {   /* sur téléphone : une ligne de réglage sur deux lignes (le nom, puis ◀ la valeur ▶) ;
      l'invite sans « dev@prod-01 » (la place va à la commande) ; en bas, les onglets d'abord, sans ce que le HUD dit déjà */
   #shell-user, .fp, .fr-dup { display: none; }
@@ -2050,7 +2058,7 @@ const B = () => ri(2, 14);                       // delay between lines of a bur
 const H = (...parts) => ({ h: parts.map(p => Array.isArray(p) ? `<span class="${p[1]}">${esc(p[0])}</span>` : esc(p)).join('') });
 let capt = null, shIn = null, shErrs = 0;   // le shell : capt, la sortie d'une étape de tube (ou d'une redirection) gardée au lieu d'être affichée ; shIn, son entrée standard ; shErrs, les erreurs affichées (pour && et ||)
 
-const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.87', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
+const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.88', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
 /* réglages du joueur, gardés dans ce navigateur (la liste modulable SETTINGS est plus bas) */
 const PREFS_KEY = 'aidcs:prefs';
 const PREFS = (() => { try { const o = JSON.parse(localStorage.getItem(PREFS_KEY)); return o && typeof o === 'object' ? o : {}; } catch { return {}; } })();
@@ -2894,6 +2902,7 @@ const ACH = [
   { id: 'pouce', g: '⊙', n: 'Sur le pouce', d: 'Jouer au doigt, sur un téléphone ou une tablette. En réunion, sans doute.', p: 17.6 },
   { id: 'pouceship', g: '▲', n: 'Livré au pouce', d: 'Lancer un ship depuis la barre du pouce. Le pouce non plus n’a pas relu le code.', p: 11.3 },
   { id: 'sansclavier', g: '↵', n: 'Sans clavier', d: 'Lancer une commande sans ouvrir le clavier : la toucher, puis ↵. Comme les agents : sans rien taper.', p: 8.9 },
+  { id: 'appuilong', g: '⊚', n: 'Clic droit au pouce', d: 'Ouvrir un menu du clic droit d’un appui long, au doigt, sous Xfce. Le clic droit, version réunion.', p: 13.7 },
   { id: 'xfoff', g: '○', n: 'Arrêt annulé', d: 'Essayer d’éteindre le PC pendant que les agents travaillent. Ils ont dit non.', p: 6.8, h: 1 },
   { id: 'clignote', g: '!', n: 'Ça clignote', d: 'Laisser le bouton des agents clignoter cinq minutes pendant un incident. Il finira bien par se régler tout seul.', p: 4.4, h: 1 },
   { id: 'recherche', g: '?', n: 'Je cherche, donc je trouve', d: 'Lancer une appli ou une commande depuis la recherche du menu Applications.', p: 21.7 },
@@ -3594,6 +3603,7 @@ const COARSE = matchMedia('(pointer: coarse)');   // au doigt : téléphone, tab
 const HELP_TOUCH = 'Au doigt : <b>Store</b> pour équiper l’équipe · <b>Ship</b> pour livrer · <b>❯ Terminal</b> pour les commandes · <b>Menu</b> pour les réglages · '
   + 'glissez sur les agents pour changer d’onglet';
 const helpMsg = () => COARSE.matches ? HELP_TOUCH : HELP;
+const buzz = ms => { if (!COARSE.matches || navigator.userActivation?.hasBeenActive === false) return; try { if (navigator.vibrate) navigator.vibrate(ms); } catch {} };   // une vibration courte, au doigt (Android), après un premier toucher (Chrome l'exige)
 const HELP = '<kbd>A</kbd> agents · <kbd>L</kbd> disposition · <kbd>O</kbd> orchestrateur · <kbd>T</kbd> terminal · <kbd>S</kbd> ship · <kbd>M</kbd> menu · <kbd>0</kbd>–<kbd>9</kbd> onglets · '
   + '<kbd>Espace</kbd> pause · <kbd>+</kbd> <kbd>−</kbd> vitesse · <kbd>U</kbd> mode boost · <kbd>F</kbd> plein écran · <kbd>H</kbd> aide';
 
@@ -9290,6 +9300,30 @@ xfCtxEl.addEventListener('keydown', e => {
 });
 addEventListener('pointerdown', e => { if (!xfCtxEl.hidden && !e.target.closest('#xf-ctx')) xfCtxClose(); }, true);
 addEventListener('contextmenu', e => { if (xfOn && e.target.closest('#xf-ctx, .xf-menu, .xf-panel, .xw-bar')) e.preventDefault(); });
+/* au doigt, l'appui long fait le clic droit : Safari d'iPhone n'envoie pas de contextmenu au doigt, on le fabrique au bout de 520 ms
+   sans bouger. Chrome d'Android en envoie un : le premier arrivé ouvre le menu, l'autre est avalé. Le toucher qui suit ne lance rien. */
+let lp = null, lpJust = 0;
+const lpOk = el => !el.closest('input, textarea, .wb, #shell') && (el.closest('.xw') ? !!el.closest('.xw-bar, .fm-list') : !!el.closest('.xf-panel, .xf-desk, .xf-icons, .xf-tasks'));
+const lpDone = () => { lpJust = performance.now(); buzz(12); ach('appuilong'); };
+xfceEl.addEventListener('pointerdown', e => {
+  if (e.pointerType !== 'touch' || !e.isPrimary || !lpOk(e.target)) return;
+  clearTimeout(lp?.t);
+  const el = e.target, x = e.clientX, y = e.clientY;
+  lp = { x, y, fired: 0, t: setTimeout(() => {
+    if (!lp) return;
+    lp.fired = performance.now();
+    el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 2, buttons: 2, view: window }));
+    lpDone();
+  }, 520) };
+}, { capture: true, passive: true });   // en capture : les icônes gardent leurs évènements pour le glisser
+xfceEl.addEventListener('pointermove', e => { if (lp && !lp.fired && Math.hypot(e.clientX - lp.x, e.clientY - lp.y) > 10) { clearTimeout(lp.t); lp = null; } }, { capture: true, passive: true });
+['pointerup', 'pointercancel'].forEach(k => xfceEl.addEventListener(k, () => { if (!lp) return; if (!lp.fired) { clearTimeout(lp.t); lp = null; } else { const l = lp; setTimeout(() => { if (lp === l) lp = null; }, 800); } }, true));
+xfceEl.addEventListener('contextmenu', e => {
+  if (!e.isTrusted || !lp) return;
+  if (lp.fired) { e.preventDefault(); e.stopImmediatePropagation(); return; }   // le menu est déjà ouvert : Android le redemande
+  clearTimeout(lp.t); lp.fired = performance.now(); lpDone();                   // Android a été le plus rapide : son menu suffit
+}, true);
+xfceEl.addEventListener('click', e => { if (performance.now() - lpJust < 700) { e.preventDefault(); e.stopPropagation(); lpJust = 0; } }, true);   // le doigt se lève : rien ne se lance
 deskEl.addEventListener('contextmenu', e => {    // clic droit sur le fond d'écran : le menu du bureau
   if (e.target !== deskEl) return;
   e.preventDefault();
