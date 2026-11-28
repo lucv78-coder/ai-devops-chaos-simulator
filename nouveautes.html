@@ -137,9 +137,9 @@ footer p + p { margin-top: .5em; }
   </nav>
 
   <div class="stats" role="list" aria-label="En chiffres">
-    <div role="listitem"><b>85</b><span>mises à jour</span></div>
-    <div role="listitem"><b>151 h 39</b><span>du premier au dernier commit</span></div>
-    <div role="listitem"><b>6 492 → 17 705</b><span>lignes dans index.html</span></div>
+    <div role="listitem"><b>86</b><span>mises à jour</span></div>
+    <div role="listitem"><b>152 h 12</b><span>du premier au dernier commit</span></div>
+    <div role="listitem"><b>6 492 → 17 796</b><span>lignes dans index.html</span></div>
     <div role="listitem"><b>0</b><span>ligne relue (stable)</span></div>
   </div>
   <p class="legend"><b class="p">+</b> ajouté · <b class="t">~</b> modifié · <b class="m">−</b> retiré</p>
@@ -147,6 +147,7 @@ footer p + p { margin-top: .5em; }
   <nav class="toc" aria-labelledby="toc-t">
     <h2 id="toc-t">Sommaire</h2>
     <ol>
+      <li><span class="n">#86</span><time datetime="2026-11-28T19:39">19 h 39</time><a href="#pouce">La barre du pouce</a></li>
       <li><span class="n">#85</span><time datetime="2026-11-28T19:06">19 h 06</time><a href="#lisible">Lisible au doigt</a></li>
       <li><span class="n">#84</span><time datetime="2026-11-28T14:28">14 h 28</time><a href="#xfce-bureaux">Quatre espaces de travail, et un écran verrouillé</a></li>
       <li><span class="n">#83</span><time datetime="2026-11-28T13:54">13 h 54</time><a href="#xfce-reglages">Le tableau de bord se règle</a></li>
@@ -235,8 +236,26 @@ footer p + p { margin-top: .5em; }
     </ol>
   </nav>
 
-  <article class="maj latest" id="lisible" aria-labelledby="t85">
-    <p class="meta"><span class="n">#85</span><span class="new">dernière</span><span class="v">alpha 0.85</span><time datetime="2026-11-28T19:06">28 nov. 2026 · 19 h 06</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/764994d">764994d</a><span>17 658 → 17 705 lignes</span></p>
+  <article class="maj latest" id="pouce" aria-labelledby="t86">
+    <p class="meta"><span class="n">#86</span><span class="new">dernière</span><span class="v">alpha 0.86</span><time datetime="2026-11-28T19:39">28 nov. 2026 · 19 h 39</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/e19a823">e19a823</a><span>17 705 → 17 796 lignes</span></p>
+    <h2 id="t86"><a href="#pouce">La barre du pouce</a></h2>
+    <ul>
+      <li>Au doigt, en bas de l’écran : Agents, Store, Ship, Terminal, Menu, et Boost une fois acheté (avec son compte à rebours). Des boutons de 56 px, avec leur mot, à la place des lettres A L O T M S de la barre du haut (16 × 18 px, il fallait viser).</li>
+      <li>En paysage sur téléphone, la barre devient une colonne à droite : les agents gardent toute la hauteur.</li>
+      <li>Terminal et Ship ouvrent le terminal sans faire surgir le clavier : npm run ship s’écrit tout seul, et on touche la ligne pour taper. Clavier ouvert, la barre s’efface.</li>
+      <li>Glissez de côté sur les agents ou le terminal : l’onglet suivant, le précédent. Pas depuis le bord de l’écran (c’est le « retour » du téléphone).</li>
+      <li>Les aides parlent du doigt : au lancement, sur l’écran titre (« Touchez une ligne »), dans les réglages (◀ ▶, touchez un nom pour le modifier), dans /agents, dans le zsh et après un ship. Plus de Tab, d’Échap ni d’Entrée quand on n’a pas de clavier.</li>
+      <li>Un succès Steam : Livré au pouce.</li>
+    </ul>
+    <blockquote>« « Tu shippes d’une seule main ? » « L’autre tient le café. » Les agents, eux, n’ont pas de mains, et ils shippent quand même. »<cite>l’agent, 19 h 39</cite></blockquote>
+    <div class="shots">
+      <figure><a href="assets/screen-pouce.png" title="Voir en grand"><img src="assets/screen-pouce.png" width="900" height="540" loading="lazy" alt="Trois écrans de téléphone. La partie : en bas, la barre du pouce (Agents, Store, Ship en ambre, flash, Terminal, Menu) sous les onglets ; en haut, l’aide du lancement au doigt. Ship touché : le terminal s’ouvre, npm run ship s’est écrit tout seul (« atlas n’en est qu’à 62 % »), sans clavier. /agents : « <Annuler> : retour au terminal », des lignes de 44 px."></a><figcaption>La barre du pouce, Ship, et /agents au doigt.</figcaption></figure>
+      <figure><a href="assets/screen-pouce-paysage.png" title="Voir en grand"><img src="assets/screen-pouce-paysage.png" width="900" height="540" loading="lazy" alt="Le téléphone en paysage : les agents sur toute la hauteur, et la barre du pouce en colonne à droite (Agents, Store, Ship, Terminal, Menu)."></a><figcaption>En paysage : une colonne à droite.</figcaption></figure>
+    </div>
+  </article>
+
+  <article class="maj" id="lisible" aria-labelledby="t85">
+    <p class="meta"><span class="n">#85</span><span class="v">alpha 0.85</span><time datetime="2026-11-28T19:06">28 nov. 2026 · 19 h 06</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/764994d">764994d</a><span>17 658 → 17 705 lignes</span></p>
     <h2 id="t85"><a href="#lisible">Lisible au doigt</a></h2>
     <ul>
       <li>Sur un téléphone ou une tablette, le texte fait au moins 12 px (9 avant : il fallait plisser les yeux pour lire la facture). La taille « Petite » des réglages reste là pour qui veut tout voir.</li>
