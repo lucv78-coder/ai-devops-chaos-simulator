@@ -1678,7 +1678,9 @@ body.xfce .xw-body > .prog { position: absolute; inset: 0; z-index: auto; }
 .hud-money { flex: none; }
 .hud-money b { color: var(--green); }
 .hud-money.neg b { color: var(--red); }
-.hud-ship { flex: 1 1 40ch; display: flex; align-items: center; gap: 1ch; min-width: 0; }
+.hud-ship { flex: 1 1 40ch; display: flex; align-items: center; gap: 1ch; min-width: 0; overflow: hidden; }
+#hud-ver, #hud-eta { min-width: 0; overflow: hidden; text-overflow: ellipsis; }   /* trop étroit : le projet et l'estimation se coupent (…) au lieu de passer sous les badges */
+#hud-pct { flex: none; }
 .hud-bar { position: relative; flex: 1; min-width: 8ch; max-width: 56ch; height: .85em; border: 1px solid var(--rule); background: var(--bg2); overflow: hidden; }
 .hud-fill { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--green); transition: width .25s linear, background-color .2s; }
 #hud.bug .hud-fill { background: var(--red); }
@@ -1722,6 +1724,12 @@ body.xfce .xw-body > .prog { position: absolute; inset: 0; z-index: auto; }
 .sto-buy:disabled { background: none; border-color: var(--rule); color: var(--dim); font-weight: 400; cursor: default; }
 .sto-buy.owned:disabled { border-color: transparent; color: var(--green); }
 @media (max-width: 760px) { .hud-info { display: none; } .sto-row { grid-template-columns: minmax(0, 1fr) auto; } .sto-ic { display: none; } }
+@media (max-width: 760px) {   /* écran étroit : les badges (boost, incident, panne, clé exposée) passent sur une deuxième ligne, sous la barre de ship */
+  #hud { flex-wrap: wrap; height: auto; min-height: calc(var(--lh) + .4em); gap: .25em 2ch; padding-block: .2em; }
+  .hud-ship { flex: 1 1 60%; }
+  .hud-boost, .hud-inc, .hud-world { order: 1; }   /* le bouton du store (à la souris) reste en haut, au bout de la ligne */
+  .hud-boost, .hud-inc, .hud-world { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+}
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @keyframes blink { 50% { opacity: .2; } }
 @keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
@@ -2072,7 +2080,7 @@ const B = () => ri(2, 14);                       // delay between lines of a bur
 const H = (...parts) => ({ h: parts.map(p => Array.isArray(p) ? `<span class="${p[1]}">${esc(p[0])}</span>` : esc(p)).join('') });
 let capt = null, shIn = null, shErrs = 0;   // le shell : capt, la sortie d'une étape de tube (ou d'une redirection) gardée au lieu d'être affichée ; shIn, son entrée standard ; shErrs, les erreurs affichées (pour && et ||)
 
-const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.89', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
+const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.90', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
 /* réglages du joueur, gardés dans ce navigateur (la liste modulable SETTINGS est plus bas) */
 const PREFS_KEY = 'aidcs:prefs';
 const PREFS = (() => { try { const o = JSON.parse(localStorage.getItem(PREFS_KEY)); return o && typeof o === 'object' ? o : {}; } catch { return {}; } })();
@@ -3620,6 +3628,7 @@ const HELP_TOUCH = 'Au doigt : <b>Store</b> pour équiper l’équipe · <b>Ship
   + 'glissez sur les agents pour changer d’onglet';
 const helpMsg = () => COARSE.matches ? HELP_TOUCH : HELP;
 const buzz = ms => { if (prefs.vib === 'non' || !COARSE.matches || navigator.userActivation?.hasBeenActive === false) return; try { if (navigator.vibrate) navigator.vibrate(ms); } catch {} };   // une vibration, au doigt (Android), après un premier toucher ; Paramètres › Vibrations
+function lineFocus() { if (!COARSE.matches || document.body.classList.contains('kbd')) shellIn.focus({ preventScroll: true }); }   // le jeu rend la main à la ligne ; au doigt, seulement si le clavier est déjà ouvert (sinon il surgirait à chaque onglet : on touche la ligne pour taper)
 const HELP = '<kbd>A</kbd> agents · <kbd>L</kbd> disposition · <kbd>O</kbd> orchestrateur · <kbd>T</kbd> terminal · <kbd>S</kbd> ship · <kbd>M</kbd> menu · <kbd>0</kbd>–<kbd>9</kbd> onglets · '
   + '<kbd>Espace</kbd> pause · <kbd>+</kbd> <kbd>−</kbd> vitesse · <kbd>U</kbd> mode boost · <kbd>F</kbd> plein écran · <kbd>H</kbd> aide';
 
@@ -4835,11 +4844,11 @@ function openShell(focus = true) {
       shellPrint(H(['zsh ', 'dim'], `· ~/code/${PROJ} · tapez `, ['help', 'org'], ' pour la liste des commandes.'));
     }
   }
-  if (focus) shellIn.focus({ preventScroll: true });
+  if (focus) lineFocus();
 }
 function closeShell() {
   if (xfOn || view !== 'claude') return;                 // dans l'onglet zsh, le terminal est tout l'écran
-  if (mode === 'gameover' || mode === 'shipping') { toast('Impossible de fermer : il faut d’abord taper <kbd>restart</kbd>.'); shellIn.focus(); return; }
+  if (mode === 'gameover' || mode === 'shipping') { toast('Impossible de fermer : il faut d’abord taper <kbd>restart</kbd>.'); lineFocus(); return; }
   shell.hidden = true;
   shellIn.blur();
   requestAnimationFrame(relayout);
@@ -7059,7 +7068,7 @@ async function stopAgents(word) {                // le CLI s'arrête : retour au
   updateLabels();                                // titre du navigateur et barre du bas reviennent au zsh
   shellPrint(H(['✓ ', 'okc'], `${label} arrêté. Facture de la session : `, [`$${usd(total)}`, 'wrn'], ' · projets shippés : ', [String(shipped), shipped ? 'okc' : 'errc'], '.'));
   shellPrint(H(['Tapez ', 'dim'], ['claude', 'org'], [', ', 'dim'], ['codex', 'org'], [' ou ', 'dim'], ['mistral', 'org'], [' pour relancer des agents (ou pas).', 'dim']));
-  shellIn.focus({ preventScroll: true });
+  lineFocus();
 }
 
 /* ---------- onglets façon tmux (barre du bas) : zsh, claude, puis les faux programmes ----------
@@ -7117,10 +7126,10 @@ function switchTab(name) {
   document.body.classList.remove('idle');
   if (name === 'claude') {
     relayout();
-    if (!shell.hidden) shellIn.focus({ preventScroll: true });
+    if (!shell.hidden) lineFocus();
   } else if (isTerm(name)) {
     if (!shellOut.childElementCount) loginBanner();
-    if (!shellForm.hidden) shellIn.focus({ preventScroll: true });
+    if (!shellForm.hidden) lineFocus();
     shellOut.scrollTop = shellOut.scrollHeight;
   } else {
     const p = PROGS[name];
@@ -8096,7 +8105,7 @@ function xfEnsure(n) {
   w.ro.observe(w.body);
   const bar = el.querySelector('.xw-bar');
   el.addEventListener('pointerdown', () => xfFocus(n, false), true);   // un clic dans une fenêtre la passe devant
-  el.addEventListener('click', e => { if (isTerm(n) && n === liveTerm && !e.target.closest('button') && !String(getSelection())) shellIn.focus({ preventScroll: true }); });
+  el.addEventListener('click', e => { if (isTerm(n) && n === liveTerm && !e.target.closest('button') && !String(getSelection())) lineFocus(); });
   bar.addEventListener('pointerdown', e => xfDrag(e, w, 'move'));
   bar.addEventListener('dblclick', e => { if (!e.target.closest('button')) xfMax(n); });
   bar.addEventListener('contextmenu', e => { if (e.target.closest('button')) return; e.preventDefault(); xfFocus(n, false); xfWinMenu(n, e.clientX, e.clientY); });
@@ -8190,7 +8199,7 @@ function xfFocus(n, domFocus = true) {           // passe la fenêtre devant, en
   for (const k in xw) xw[k].el.classList.toggle('on', k === n);
   if (isTerm(n)) {
     if (!shellOut.childElementCount) loginBanner();
-    if (domFocus && !shellForm.hidden) shellIn.focus({ preventScroll: true });
+    if (domFocus && !shellForm.hidden) lineFocus();
     if (fresh) shellOut.scrollTop = shellOut.scrollHeight;
   } else {
     if (document.activeElement === shellIn) shellIn.blur();   // les raccourcis des agents et de htop reprennent la main
@@ -14877,7 +14886,7 @@ function hackLose() {
 }
 shellOut.addEventListener('click', e => {        // cliquer sur un mot candidat le propose
   const w = e.target.closest('[data-hack]');
-  if (w && hackGame && !String(getSelection())) { shellIn.focus({ preventScroll: true }); submit(w.dataset.hack); }
+  if (w && hackGame && !String(getSelection())) { lineFocus(); submit(w.dataset.hack); }
 });
 
 /* ---------- écran titre ---------- */
@@ -14928,7 +14937,7 @@ function startGame() {
   titleEl.classList.add('out');
   $('#app').inert = false;
   setTimeout(() => { titleEl.hidden = true; titleEl.classList.remove('out'); }, reducedMotion.matches ? 0 : 300);
-  if (isTerm(view) && !shellForm.hidden) shellIn.focus({ preventScroll: true });
+  if (isTerm(view) && !shellForm.hidden) lineFocus();
 }
 titleEl.addEventListener('click', e => {
   const b = e.target.closest('[data-t]');
@@ -15333,7 +15342,7 @@ async function restart() {
     loginBanner(wasPanic ? H('[  ', ['OK', 'okc'], `  ] Système restauré depuis la sauvegarde de jeudi. Évitez ${crashCmd}.`) : '');
     mode = 'idle';
     updateFoot();
-    shellIn.focus({ preventScroll: true });
+    lineFocus();
     return;
   }
   await printLines([
@@ -15356,7 +15365,7 @@ async function restart() {
   shellPrint(H(['✓ ', 'okc'], wasPanic ? `Système restauré, ${panes.length} agents de nouveau en ligne. Évitez ${crashCmd}.`
     : `${panes.length} agents de nouveau en ligne. Shipper reste une mauvaise idée.`));
   toast(wasPanic ? 'Système restauré. Les agents gardent leurs permissions, évidemment.' : 'Nouvelle tentative. Évitez le vendredi.', 2400);
-  shellIn.focus({ preventScroll: true });
+  lineFocus();
 }
 
 /* ---------- sélecteur d'agents ---------- */
@@ -15488,7 +15497,7 @@ let shipQueued = false;
 function act(name) {
   if (name === 'fullscreen') {                   // toujours permis, même en game over
     toggleFullscreen();
-    if (isTerm(view) && !xfOn && !shellForm.hidden) shellIn.focus({ preventScroll: true });   // la frappe reste au terminal
+    if (isTerm(view) && !xfOn && !shellForm.hidden) lineFocus();   // la frappe reste au terminal
     return;
   }
   if (mode === 'gameover' && !['term', 'ship', 'settings', 'store'].includes(name)) { toast('Game over : tapez <kbd>restart</kbd> dans le terminal.'); openShell(); return; }
@@ -15527,8 +15536,10 @@ addEventListener('pointerup', e => {
 }, { passive: true });
 /* au doigt : le clavier du téléphone est-il ouvert ? (body.kbd) Le champ peut avoir le focus sans lui : au chargement, ou après le bouton
    retour d'Android qui referme le clavier sans quitter le champ. Il s'ouvre quand on touche la ligne ; il s'est refermé quand l'écran
-   retrouve sa hauteur (Android réduit la page, l'iPhone sa partie visible) ou quand le champ perd le focus. */
-let kbdFull = innerHeight, kbdSeen = false, kbdTap = -1e9;
+   retrouve sa hauteur (Android réduit la page, l'iPhone sa partie visible) ou quand le champ perd le focus. S'il s'ouvre autrement (un
+   navigateur qui ouvre le clavier sur un focus donné par le jeu), l'écran qui rétrécit de plus de 150 px, champ en main, le dit aussi. */
+let kbdSeen = false, kbdTap = -1e9;
+const kbdMax = { [innerWidth]: innerHeight };     // la plus grande hauteur vue, par largeur (une rotation change de référence)
 const kbdSet = on => { document.body.classList.toggle('kbd', on); if (!on) kbdSeen = false; };
 [shellIn, $('#shell-form .prompt')].forEach(el => el.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') kbdTap = performance.now(); }));
 const kbdOn = () => { if (performance.now() - kbdTap < 1000) kbdSet(true); };   // à la fin du toucher seulement : effacer la barre plus tôt décalerait la ligne sous le doigt
@@ -15536,10 +15547,13 @@ shellIn.addEventListener('focus', kbdOn);
 shellIn.addEventListener('click', kbdOn);          // le champ avait déjà le focus (au chargement) : pas de focus, mais le clavier s'ouvre
 shellIn.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== shellIn) kbdSet(false); }, performance.now() - kbdTap < 700 ? 700 : 0));   // le toucher qui ouvre le clavier peut passer par un blur
 const kbdFit = () => {
-  const h = Math.min(innerHeight, window.visualViewport?.height ?? innerHeight);
-  if (!document.body.classList.contains('kbd')) { kbdFull = h; return; }   // sans clavier : la vraie hauteur de l'écran
-  if (h < kbdFull - 80) kbdSeen = true;
-  else if (kbdSeen) kbdSet(false);                 // le clavier s'est refermé, le champ a gardé le focus
+  const vv = window.visualViewport, h = Math.min(innerHeight, vv?.height ?? innerHeight);
+  if (vv && Math.abs(vv.scale - 1) > .01) return;  // un zoom à deux doigts rétrécit la partie visible : ce n'est pas le clavier
+  const full = kbdMax[innerWidth] = Math.max(kbdMax[innerWidth] || 0, h);   // sans clavier : la vraie hauteur de l'écran
+  if (document.body.classList.contains('kbd')) {
+    if (h < full - 80) kbdSeen = true;
+    else if (kbdSeen) kbdSet(false);               // le clavier s'est refermé, le champ a gardé le focus
+  } else if (COARSE.matches && document.activeElement === shellIn && h < full - 150) { kbdSet(true); kbdSeen = true; }   // ouvert sans toucher la ligne : ouvert quand même
 };
 addEventListener('resize', kbdFit);
 window.visualViewport?.addEventListener('resize', kbdFit);
@@ -15582,7 +15596,7 @@ addEventListener('keydown', e => {
   else if (k === 'escape' && !shell.hidden) closeShell();
 });
 shell.addEventListener('click', () => {          // zsh plein écran : un clic n'importe où remet le curseur dans l'invite
-  if (isTerm(view) && !shellForm.hidden && !String(getSelection()) && !COARSE.matches) shellIn.focus({ preventScroll: true });   // au doigt : on touche la ligne (sinon le clavier surgit)
+  if (isTerm(view) && !shellForm.hidden && !String(getSelection()) && !COARSE.matches) lineFocus();   // au doigt : on touche la ligne (sinon le clavier surgit)
 });
 
 let idleTimer = 0;
@@ -16630,7 +16644,7 @@ $('#sto-list').addEventListener('click', e => {
   $('#sto-msg').textContent = m;
 });
 $('#sto-close').addEventListener('click', () => storeDlg.close());
-storeDlg.addEventListener('close', () => { if (isTerm(view) && !shellForm.hidden) shellIn.focus({ preventScroll: true }); });
+storeDlg.addEventListener('close', () => { if (isTerm(view) && !shellForm.hidden) lineFocus(); });
 
 /* ---------- allumage : BIOS (Energy Star compris), GRUB, noyau, logo de Vibian, systemd, puis le terminal ----------
    Nouvelle partie, Continuer, et chaque fois que le PC tombe. La durée suit le matériel (un disque dur, c'est long).
@@ -17498,7 +17512,7 @@ async function pcCrash(kind, L, opt = {}) {
         'Achetez mieux (', ['B', 'org'], ', ou matos.vibe dans Firefaux) ou relancez moins d’agents (', [`${G.ai} --agents 1`, 'org'], ').'));
     }
     shellPrint(H(['  htop', 'org'], [', ', 'dim'], ['sensors', 'org'], [' et ', 'dim'], ['free', 'org'], [' : pour voir si le PC est à terre.', 'dim']));
-    if (isTerm(view) && !shellForm.hidden) shellIn.focus({ preventScroll: true });
+    if (isTerm(view) && !shellForm.hidden) lineFocus();
   } });
 }
 async function pcReboot() {                      // reboot : un redémarrage propre, BIOS compris (DEL pendant le POST : le setup)
@@ -17521,7 +17535,7 @@ async function pcReboot() {                      // reboot : un redémarrage pro
     shellPrint(H(['✓ ', 'okc'], 'Le PC a redémarré.', set.length ? [` BIOS : ${set.join(', ')}.`, 'dim'] : ''));
     if (was && noAgents) shellPrint(H(['  ', ''], ['Mode sans agents', 'wrn'], ' (choisi dans GRUB) : les agents restent arrêtés jusqu’au prochain démarrage.'));
     else if (was) { shellPrint(H(['tmux attach ', 'dim'], '· vos agents repartent.')); submit(IDLE ? G.ai : provider); }
-    if (isTerm(view) && !shellForm.hidden) shellIn.focus({ preventScroll: true });
+    if (isTerm(view) && !shellForm.hidden) lineFocus();
   } });
 }
 function raidFail() {                            // RAID 0 : quatre fois plus vite, quatre fois plus de risques
