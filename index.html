@@ -241,7 +241,7 @@ body[data-view="zsh"] #shell.out { opacity: 0; pointer-events: none; }
 /* Paramètres et /agents en jeu : une fenêtre sous Xfce, ou un écran du terminal façon nmtui (cadre double, sélection en vidéo inverse, <boutons>) */
 .dlgw { overflow: auto; padding: 1em 2ch; background: var(--panel); line-height: 1.5; }
 .dlgw:not(.tui) .pk-title { display: none; }     /* la barre de la fenêtre porte déjà le titre */
-.dlgw.tui { display: grid; align-content: start; justify-items: center; padding: 1em 1ch 1.6em; background: var(--bg); }
+.dlgw.tui { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: center; padding: 1em 1ch 1.6em; background: var(--bg); }   /* la colonne ne suit pas la ligne la plus longue : rien ne déborde d'un écran étroit */
 .tui-top { width: min(80ch, 100%); margin-bottom: 1.4em; color: var(--dim); white-space: normal; }
 .dlgw.tui > .st-panel, .dlgw.tui > .pk-form { position: relative; width: min(78ch, 100%); padding: 1.4em 2ch 1em; border: 3px double var(--fg); background: var(--bg); box-shadow: 1.2ch .9em 0 rgba(0, 0, 0, .55); }
 .dlgw.tui .pk-title { position: absolute; top: -.85em; left: 50%; transform: translateX(-50%); padding: 0 1ch; background: var(--bg); white-space: nowrap; }
@@ -780,7 +780,7 @@ body.crt-on { animation: crton .7s ease-out; }                      /* allumage 
 .xf-menu hr { margin: .35em 0; border: 0; border-top: 1px solid var(--sep); }
 /* fenêtres (xfwm4) : barre de titre déplaçable, réduire · agrandir · fermer, poignée de redimensionnement */
 .xw {
-  position: absolute; display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0;
+  position: absolute; display: grid; grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); min-width: 0;   /* la colonne ne suit pas la longueur du titre */
   background: var(--bg); border: 1px solid var(--rule); border-radius: 4px 4px 0 0; box-shadow: 0 .6em 2em rgba(0, 0, 0, .55); overflow: hidden;
 }
 .xw[hidden] { display: none; }
@@ -1740,6 +1740,51 @@ body.xfce .xw-body > .prog { position: absolute; inset: 0; z-index: auto; }
   #work[data-lead="droite"] #lead { order: 0; }
   #work[data-lead="gauche"] #lead .pb, #work[data-lead="droite"] #lead .pb { height: calc(var(--lh) * 4); }
 }
+/* au doigt (téléphone, tablette) : le texte d'au moins 12 px, des cibles de 44 px, des champs à 16 px (en dessous, l'iPhone zoome dans le
+   champ et ne dézoome plus), l'encoche et la barre d'accueil ; partout : ni rechargement en tirant la page, ni zoom au double toucher */
+html, body { overscroll-behavior: none; }
+button, a[href], label, summary, select, textarea, input:not([type="range"]), [role="button"], [role="tab"], [role="menuitem"] { touch-action: manipulation; }
+@media (pointer: coarse) {
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: color-mix(in srgb, var(--orange) 22%, transparent); }
+  body { font-size: calc(clamp(12px, calc(.55vw + .5vh), 16px) * var(--fs, 1)); }
+  body input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), body textarea, body select, #shell-form { font-size: max(16px, 1em); }
+  #app { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  #xfce { padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  #title { padding: max(1em, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(1em, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  #foot { height: 44px; }
+  body[data-view="zsh"] #shell, .prog { top: env(safe-area-inset-top); left: env(safe-area-inset-left); right: env(safe-area-inset-right); bottom: calc(44px + env(safe-area-inset-bottom)); }   /* les programmes plein écran s'arrêtent au-dessus de la barre du bas */
+  #ach-pop { bottom: calc(44px + 3.4em + env(safe-area-inset-bottom)); }
+  #tabs { gap: .4ch; }
+  .tab, #foot .fs-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; height: 40px; padding: 0 1.2ch; }
+  .t-menu { min-width: min(30ch, 100%); gap: .1em; }
+  .t-menu button { min-height: 44px; }
+  .st-row, .pk-row { min-height: 44px; }
+  .st-arr { display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; }
+  .pk-row input { flex: none; width: 5ch; height: 44px; }
+  #shell-form, #shell-in { height: 44px; }
+  .pk-actions { flex-wrap: wrap-reverse; gap: .6em 2ch; }
+  .pk-actions button, .st-save button, .sto-buy, .sto-tabs button { min-height: 44px; }
+  .sto-tabs { flex-wrap: wrap; }
+}
+@media (pointer: coarse) and (max-width: 1100px) { .tbtn .lbl, .files-count { display: none; } }   /* au doigt, la barre du haut tient : les lettres, sans leurs mots */
+@media (pointer: coarse) { @container (max-width: 60ch) { .wb-marks { display: flex; } } }   /* au doigt, les marque-pages de Firefaux restent (ils défilent de côté) */
+@media (pointer: coarse) and (min-width: 761px) { #toast { bottom: calc(44px + .8em + env(safe-area-inset-bottom)); } }   /* au-dessus de la barre du bas (sur téléphone, le toast est en haut) */
+@media (pointer: coarse) {
+  .pk-hint { white-space: normal; }
+  #store > .pk-actions, #settings .pk-actions { position: sticky; bottom: -1em; margin: .8em -2ch -1em; padding: .5em 2ch; border-top: 1px solid var(--sep); background: var(--panel); }   /* « Fermer » reste en vue */
+}
+@media (pointer: coarse) and (max-width: 640px) {   /* sur téléphone : une ligne de réglage sur deux lignes (le nom, puis ◀ la valeur ▶) ;
+     l'invite sans « dev@prod-01 » (la place va à la commande) ; en bas, les onglets d'abord, sans ce que le HUD dit déjà */
+  #shell-user, .fp, .fr-dup { display: none; }
+  #foot { gap: 1ch; }
+  #foot .l { min-width: 0; display: flex; align-items: center; overflow-x: auto; scrollbar-width: none; text-overflow: clip; }
+  .tab { padding: 0 1ch; }
+  .pk-row { white-space: normal; }
+  .st-row { flex-wrap: wrap; row-gap: 0; padding: .2em .5ch; }
+  .st-lbl { width: calc(100% - 3ch); }
+  .st-row > .st-arr:first-of-type { margin-left: 2ch; }
+  .st-val { flex: 1; }
+}
 @media (prefers-reduced-motion: reduce) {
   .vb, .tool.run .dot, .inp .cur, .caret::after, .go-word svg, .t-w2, :root[data-gfx="ultra"] body::after,
   :root[data-theme="abri"] body::before, :root[data-theme="abri"] #shell-out .ln:last-child, body.crt-on { animation: none; }
@@ -1806,7 +1851,7 @@ body.xfce .xw-body > .prog { position: absolute; inset: 0; z-index: auto; }
     </form>
   </section>
   <div id="foot" class="bar">
-    <span class="l">[<span class="proj"></span>] <nav id="tabs" aria-label="Onglets"></nav></span>
+    <span class="l"><span class="fp">[<span class="proj"></span>] </span><nav id="tabs" aria-label="Onglets"></nav></span>
     <span class="r"><span id="foot-r"></span><button type="button" class="fs-btn" data-act="fullscreen" title="Plein écran (F)" aria-label="Plein écran" aria-pressed="false">⤢</button></span>
   </div>
 </div>
@@ -1939,7 +1984,7 @@ const B = () => ri(2, 14);                       // delay between lines of a bur
 const H = (...parts) => ({ h: parts.map(p => Array.isArray(p) ? `<span class="${p[1]}">${esc(p[0])}</span>` : esc(p)).join('') });
 let capt = null, shIn = null, shErrs = 0;   // le shell : capt, la sortie d'une étape de tube (ou d'une redirection) gardée au lieu d'être affichée ; shIn, son entrée standard ; shErrs, les erreurs affichées (pour && et ||)
 
-const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.84', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
+const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.85', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
 /* réglages du joueur, gardés dans ce navigateur (la liste modulable SETTINGS est plus bas) */
 const PREFS_KEY = 'aidcs:prefs';
 const PREFS = (() => { try { const o = JSON.parse(localStorage.getItem(PREFS_KEY)); return o && typeof o === 'object' ? o : {}; } catch { return {}; } })();
@@ -2780,6 +2825,7 @@ const ACH = [
   { id: 'xfpanel', g: '↻', n: 'Le tableau de bord est revenu', d: 'Relancer xfce4-panel depuis le terminal, après qu’il s’est fermé de manière inattendue.', p: 3.9 },
   { id: 'xflock', g: '◫', n: 'Pendant ce temps', d: 'Verrouiller l’écran, et retrouver en revenant un ship de plus. Personne n’a rien vu.', p: 12.3 },
   { id: 'loinyeux', g: '⇢', n: 'Loin des yeux', d: 'Shipper pendant que la fenêtre des agents est sur un autre espace de travail.', p: 5.1, h: 1 },
+  { id: 'pouce', g: '⊙', n: 'Sur le pouce', d: 'Jouer au doigt, sur un téléphone ou une tablette. En réunion, sans doute.', p: 17.6 },
   { id: 'xfoff', g: '○', n: 'Arrêt annulé', d: 'Essayer d’éteindre le PC pendant que les agents travaillent. Ils ont dit non.', p: 6.8, h: 1 },
   { id: 'clignote', g: '!', n: 'Ça clignote', d: 'Laisser le bouton des agents clignoter cinq minutes pendant un incident. Il finira bien par se régler tout seul.', p: 4.4, h: 1 },
   { id: 'recherche', g: '?', n: 'Je cherche, donc je trouve', d: 'Lancer une appli ou une commande depuis la recherche du menu Applications.', p: 21.7 },
@@ -3002,8 +3048,8 @@ function updateFoot() {
   } else if (mode === 'gameover') f.innerHTML = `<span class="errc">0 running · ${n} crashed · game over</span>`;
   else if (leadOn()) f.innerHTML = `<span class="dim">○</span> ${panes.filter(p => p.state === 'done').length}/${n} done <span class="dim">·</span> ${n} agents · <span id="clock"></span>`;
   else f.innerHTML = `${n} running <span class="dim">·</span> <span id="clock"></span>`;
-  f.insertAdjacentHTML('afterbegin', (IDLE ? `<span class="${G.money < 0 ? 'errc' : 'okc'}" title="Trésorerie">$${usd(G.money)}</span> <span class="dim">·</span> ${Math.floor(Math.max(0, G.prog) * 100)} % <span class="dim">·</span> ` : '')
-    + `<span class="okc" title="Score : projets shippés">${shipped} shipped</span> <span class="dim">·</span> `);
+  f.insertAdjacentHTML('afterbegin', '<span class="fr-dup">' + (IDLE ? `<span class="${G.money < 0 ? 'errc' : 'okc'}" title="Trésorerie">$${usd(G.money)}</span> <span class="dim">·</span> ${Math.floor(Math.max(0, G.prog) * 100)} % <span class="dim">·</span> ` : '')
+    + `<span class="okc" title="Score : projets shippés">${shipped} shipped</span> <span class="dim">·</span> </span>`);   // .fr-dup : masqué sur téléphone (le HUD et la barre du haut le disent)
   const c = $('#clock');
   if (c) c.textContent = new Date().toTimeString().slice(0, 5);
 }
@@ -15929,6 +15975,7 @@ function ecoTick() {
 setInterval(ecoTick, 250);
 addEventListener('pagehide', saveGame);
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
+addEventListener('pointerdown', e => { if (e.pointerType === 'touch') ach('pouce'); }, { capture: true, passive: true });   // au doigt : le succès Sur le pouce
 
 /* le store : trois onglets. Agents IA (équipe, orchestrateur, terminal, modèles, modes boost, skills), Plateformes (licences, premier plan,
    arrière-plan, lancement des modes), Matériel PC */
