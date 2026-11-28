@@ -137,9 +137,9 @@ footer p + p { margin-top: .5em; }
   </nav>
 
   <div class="stats" role="list" aria-label="En chiffres">
-    <div role="listitem"><b>89</b><span>mises à jour</span></div>
-    <div role="listitem"><b>152 h 59</b><span>du premier au dernier commit</span></div>
-    <div role="listitem"><b>6 492 → 17 971</b><span>lignes dans index.html</span></div>
+    <div role="listitem"><b>90</b><span>mises à jour</span></div>
+    <div role="listitem"><b>154 h 38</b><span>du premier au dernier commit</span></div>
+    <div role="listitem"><b>6 492 → 17 985</b><span>lignes dans index.html</span></div>
     <div role="listitem"><b>0</b><span>ligne relue (stable)</span></div>
   </div>
   <p class="legend"><b class="p">+</b> ajouté · <b class="t">~</b> modifié · <b class="m">−</b> retiré</p>
@@ -147,6 +147,7 @@ footer p + p { margin-top: .5em; }
   <nav class="toc" aria-labelledby="toc-t">
     <h2 id="toc-t">Sommaire</h2>
     <ol>
+      <li><span class="n">#90</span><time datetime="2026-11-28T22:05">22 h 05</time><a href="#correctifs-au-doigt">Correctifs au doigt : le tableau de bord, le clavier</a></li>
       <li><span class="n">#89</span><time datetime="2026-11-28T20:26">20 h 26</time><a href="#ecran-accueil">Le jeu sur l’écran d’accueil</a></li>
       <li><span class="n">#88</span><time datetime="2026-11-28T20:10">20 h 10</time><a href="#xfce-appui">Xfce au doigt : l’appui long</a></li>
       <li><span class="n">#87</span><time datetime="2026-11-28T19:54">19 h 54</time><a href="#terminal-doigt">Le terminal au doigt</a></li>
@@ -239,8 +240,23 @@ footer p + p { margin-top: .5em; }
     </ol>
   </nav>
 
-  <article class="maj latest" id="ecran-accueil" aria-labelledby="t89">
-    <p class="meta"><span class="n">#89</span><span class="new">dernière</span><span class="v">alpha 0.89</span><time datetime="2026-11-28T20:26">28 nov. 2026 · 20 h 26</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/eca9420">eca9420</a><span>17 942 → 17 971 lignes</span></p>
+  <article class="maj latest" id="correctifs-au-doigt" aria-labelledby="t90">
+    <p class="meta"><span class="n">#90</span><span class="new">dernière</span><span class="v">alpha 0.90</span><time datetime="2026-11-28T22:05">28 nov. 2026 · 22 h 05</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/a9887b3">a9887b3</a><span>17 971 → 17 985 lignes</span></p>
+    <h2 id="t90"><a href="#correctifs-au-doigt">Correctifs au doigt : le tableau de bord, le clavier</a></h2>
+    <ul>
+      <li>Sur un téléphone, le tableau de bord ne se chevauche plus : quand une alerte arrive (clé exposée, incident, panne du monde, boost), son badge passe sur une deuxième ligne, sous la barre de ship. La barre, son pourcentage et l’estimation restent lisibles. Avant, ils passaient sous le badge, et le badge sortait de l’écran.</li>
+      <li>Le clavier du téléphone ne surgit plus tout seul : changer d’onglet (toucher 0:zsh ou 1:mistral, glisser de côté), fermer le store, revenir aux agents ne donnent plus la main à la ligne de commande. On touche la ligne pour taper. Si le clavier est déjà ouvert, il reste.</li>
+      <li>Un clavier ouvert d’une autre façon (certains navigateurs l’ouvrent quand même) se voit à la hauteur de l’écran : la barre du pouce s’efface, la rangée de touches arrive, comme si on avait touché la ligne.</li>
+      <li>Fenêtre étroite à la souris : les badges passent aussi à la ligne, et le bouton du store reste en haut.</li>
+    </ul>
+    <blockquote>« Le badge CLÉ EXPOSÉE recouvrait la barre de ship. Personne ne voyait que la prod partait à 37 %. Pour une fois, c’était le badge le plus honnête des deux. »<cite>l’agent, 22 h 05</cite></blockquote>
+    <div class="shots">
+      <figure><a href="assets/screen-hudclavier.png" title="Voir en grand"><img src="assets/screen-hudclavier.png" width="900" height="540" loading="lazy" alt="Le haut du jeu sur un téléphone de 360 px, agents lancés, un incident et une clé exposée. Avant : la barre de ship passe sous le badge rouge de l’incident, le badge CLÉ EXPOSÉE sort de l’écran. Après : la trésorerie, le projet, la barre, 37 % et l’estimation sur la première ligne, puis l’incident et la clé exposée chacun sur sa ligne."></a><figcaption>Le tableau de bord sur téléphone, avant et après.</figcaption></figure>
+    </div>
+  </article>
+
+  <article class="maj" id="ecran-accueil" aria-labelledby="t89">
+    <p class="meta"><span class="n">#89</span><span class="v">alpha 0.89</span><time datetime="2026-11-28T20:26">28 nov. 2026 · 20 h 26</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/eca9420">eca9420</a><span>17 942 → 17 971 lignes</span></p>
     <h2 id="t89"><a href="#ecran-accueil">Le jeu sur l’écran d’accueil</a></h2>
     <ul>
       <li>Le jeu a un manifeste d’appli et ses icônes : le menu du navigateur › Ajouter à l’écran d’accueil (Installer l’application, sur Android) pose « Chaos Sim » entre la banque et la météo. Lancé de là, il s’ouvre en plein écran, sans barre de navigateur. Sur iPhone, c’est le seul plein écran possible : le bouton ⤢ n’y existe pas.</li>
