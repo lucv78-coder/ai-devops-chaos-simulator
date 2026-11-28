@@ -85,7 +85,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 :focus-visible { outline: 1px solid var(--orange); outline-offset: 2px; }
 
 #app { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto auto; height: 100vh; height: 100dvh; }
-#top { grid-row: 1; } #hud { grid-row: 2; } #work { grid-row: 3; } #shell { grid-row: 4; } #foot { grid-row: 5; }   /* rangées fixes : un élément masqué ne décale rien */
+#top { grid-row: 1; } #hud { grid-row: 2; } #work { grid-row: 3; } #shell { grid-row: 4; } #foot { grid-row: 5; } #thumb { grid-row: 6; }   /* rangées fixes : un élément masqué ne décale rien */
 .bar {
   display: flex; justify-content: space-between; align-items: center; gap: 2ch;
   height: calc(var(--lh) + .35em); padding: 0 1ch; white-space: pre; overflow: hidden;
@@ -1773,6 +1773,39 @@ button, a[href], label, summary, select, textarea, input:not([type="range"]), [r
   .pk-hint { white-space: normal; }
   #store > .pk-actions, #settings .pk-actions { position: sticky; bottom: -1em; margin: .8em -2ch -1em; padding: .5em 2ch; border-top: 1px solid var(--sep); background: var(--panel); }   /* « Fermer » reste en vue */
 }
+/* la barre du pouce : au doigt, les actions en bas de l'écran, avec leur mot (les lettres A L O T M S restent au clavier) */
+#thumb { display: none; }
+.th { display: none; }                         /* les aides au doigt (.th) et au clavier (.kh) : chacune son écran */
+@media (pointer: coarse) {
+  .kh { display: none !important; }
+  .th { display: revert; }
+  #app { grid-template-rows: auto auto minmax(0, 1fr) auto auto auto; }
+  #top .tools, .hud-store { display: none; }
+  #thumb { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); height: 56px; border-top: 1px solid var(--sep); background: var(--bar); }
+  #thumb button { display: grid; align-content: center; justify-items: center; gap: 3px; min-width: 0; padding: 0 2px; color: var(--dim); font-size: max(11px, .9em); white-space: nowrap; overflow: hidden; }
+  #thumb button[hidden] { display: none; }
+  #thumb .i { color: var(--orange); font-size: 1.55em; line-height: 1; }
+  #thumb button:active { background: rgba(255, 255, 255, .1); color: var(--fg); }
+  #thumb .ship { background: var(--orange); color: var(--ink); font-weight: 700; }
+  #thumb .ship .i { color: var(--ink); }
+  #thumb .ship:active { background: var(--orange-hi); }
+  #thumb .boost.on { background: var(--yellow); color: var(--ink); font-weight: 700; }
+  #thumb .boost.on .i { color: var(--ink); }
+  body.kbd #thumb { display: none; }   /* le clavier est ouvert (body.kbd) : la place va à la saisie */
+  #work, #shell-out { touch-action: pan-y; }   /* le glissé de côté change d'onglet ; le défilement, lui, reste vertical */
+  body[data-view="zsh"] #shell, .prog { bottom: calc(100px + env(safe-area-inset-bottom)); }   /* au-dessus de la barre tmux et de celle du pouce */
+  body.kbd[data-view="zsh"] #shell, body.kbd .prog { bottom: calc(44px + env(safe-area-inset-bottom)); }
+  #ach-pop { bottom: calc(100px + 1em + env(safe-area-inset-bottom)); }
+}
+@media (pointer: coarse) and (min-width: 761px) { #toast { bottom: calc(100px + .8em + env(safe-area-inset-bottom)); } }
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {   /* téléphone en paysage : une colonne à droite */
+  #app { grid-template-columns: minmax(0, 1fr) auto; }
+  #top, #hud, #work, #shell, #foot { grid-column: 1; }
+  #thumb { grid-column: 2; grid-row: 1 / -1; grid-auto-flow: row; grid-auto-rows: minmax(0, 1fr); width: 68px; height: auto; border-top: 0; border-left: 1px solid var(--sep); }
+  body[data-view="zsh"] #shell, .prog { right: calc(68px + env(safe-area-inset-right)); bottom: calc(44px + env(safe-area-inset-bottom)); }
+  #toast { right: calc(68px + 1.5ch + env(safe-area-inset-right)); bottom: calc(44px + .8em + env(safe-area-inset-bottom)); max-width: calc(100vw - 68px - 3ch); }
+  #ach-pop { right: calc(68px + 1.5ch + env(safe-area-inset-right)); bottom: calc(44px + 1em + env(safe-area-inset-bottom)); }
+}
 @media (pointer: coarse) and (max-width: 640px) {   /* sur téléphone : une ligne de réglage sur deux lignes (le nom, puis ◀ la valeur ▶) ;
      l'invite sans « dev@prod-01 » (la place va à la commande) ; en bas, les onglets d'abord, sans ce que le HUD dit déjà */
   #shell-user, .fp, .fr-dup { display: none; }
@@ -1839,11 +1872,11 @@ button, a[href], label, summary, select, textarea, input:not([type="range"]), [r
       <div class="art" aria-hidden="true"><div class="go-word" id="sh-word"></div></div>
       <p class="visually-hidden" role="status">Projet shippé en production</p>
       <p class="stats" id="sh-stats"></p>
-      <p class="hint">Les agents attaquent déjà la v<span id="sh-next"></span> · un clic ou une touche pour reprendre</p>
+      <p class="hint">Les agents attaquent déjà la v<span id="sh-next"></span> · <span class="kh">un clic ou une touche pour reprendre</span><span class="th">touchez l’écran pour reprendre</span></p>
     </div>
   </div>
   <section id="shell" hidden aria-label="Terminal">
-    <div class="ph"><span class="g">❯</span>zsh <span class="dim">&nbsp;<span id="shell-cwd"></span></span><span class="fill"></span><span class="dim">help · Tab complète · Échap masque</span></div>
+    <div class="ph"><span class="g">❯</span>zsh <span class="dim">&nbsp;<span id="shell-cwd"></span></span><span class="fill"></span><span class="dim kh">help · Tab complète · Échap masque</span><span class="dim th">help · ❯ Terminal le masque</span></div>
     <div id="shell-out" role="log" aria-live="polite"></div>
     <form id="shell-form" autocomplete="off">
       <label class="prompt" for="shell-in"><span id="shell-user"></span><span id="shell-dir"></span><span id="shell-info" hidden></span><span id="shell-sym">❯</span><span id="shell-rs"></span></label>
@@ -1854,6 +1887,14 @@ button, a[href], label, summary, select, textarea, input:not([type="range"]), [r
     <span class="l"><span class="fp">[<span class="proj"></span>] </span><nav id="tabs" aria-label="Onglets"></nav></span>
     <span class="r"><span id="foot-r"></span><button type="button" class="fs-btn" data-act="fullscreen" title="Plein écran (F)" aria-label="Plein écran" aria-pressed="false">⤢</button></span>
   </div>
+  <nav id="thumb" aria-label="Actions">
+    <button type="button" data-act="agents"><span class="i" aria-hidden="true">◎</span>Agents</button>
+    <button type="button" data-act="store"><span class="i" aria-hidden="true">$</span>Store</button>
+    <button type="button" class="ship" data-act="ship"><span class="i" aria-hidden="true">▲</span>Ship</button>
+    <button type="button" class="boost" data-act="boost" hidden><span class="i" aria-hidden="true">↯</span><span class="bl">boost</span></button>
+    <button type="button" data-act="term"><span class="i" aria-hidden="true">❯</span>Terminal</button>
+    <button type="button" data-act="settings"><span class="i" aria-hidden="true">≡</span>Menu</button>
+  </nav>
 </div>
 <div id="xfce" hidden>
   <div class="xf-panel" role="toolbar" aria-label="Tableau de bord Xfce">
@@ -1888,7 +1929,7 @@ button, a[href], label, summary, select, textarea, input:not([type="range"]), [r
     <fieldset><legend>Modèle des agents · tarif par million de tokens, entrée / sortie</legend><div class="pk-inline" id="pk-model"></div></fieldset>
     <fieldset><legend>Orchestrateur</legend><div class="pk-inline" id="pk-lead"></div></fieldset>
     <fieldset><legend>Disposition</legend><div class="pk-inline" id="pk-layout"></div></fieldset>
-    <p class="pk-hint">Tab : naviguer · Espace : cocher · Entrée : lancer · Échap : annuler</p>
+    <p class="pk-hint"><span class="kh">Tab : naviguer · Espace : cocher · Entrée : lancer · Échap : annuler</span><span class="th">Touchez une ligne pour la cocher, puis Lancer l’équipe</span></p>
     <div class="pk-actions">
       <button value="ok" class="primary">Lancer l’équipe ↵</button>
       <button value="cancel" formnovalidate>Annuler</button>
@@ -1910,7 +1951,7 @@ button, a[href], label, summary, select, textarea, input:not([type="range"]), [r
     <button type="button" data-t="quit">Quitter</button>
   </nav>
   <p class="t-msg" role="status"></p>
-  <p class="t-foot">↑↓ choisir · Entrée valider</p>
+  <p class="t-foot"><span class="kh">↑↓ choisir · Entrée valider</span><span class="th">Touchez une ligne</span></p>
   <p class="t-credit">Créé par <b>LVT-DEV</b> · © 2026 · parodie · CC BY-NC 4.0, pas d’usage commercial</p>
 </section>
 <dialog id="settings" aria-labelledby="st-title"><div class="st-panel" id="st-panel">
@@ -1918,7 +1959,7 @@ button, a[href], label, summary, select, textarea, input:not([type="range"]), [r
   <p class="pk-sub">Les réglages sont gardés dans ce navigateur.</p>
   <div id="st-rows"></div>
   <p class="st-desc" id="st-desc" aria-live="polite"></p>
-  <p class="pk-hint">↑↓ choisir · ←→ changer · Entrée modifier · Échap fermer</p>
+  <p class="pk-hint"><span class="kh">↑↓ choisir · ←→ changer · Entrée modifier · Échap fermer</span><span class="th">◀ ▶ changent la valeur · touchez un nom pour le modifier</span></p>
   <div class="st-save" id="st-save" hidden>
     <p>Partie <span class="dim">· à emporter dans un autre navigateur, ou à garder au chaud</span></p>
     <div class="st-save-btns">
@@ -1984,7 +2025,7 @@ const B = () => ri(2, 14);                       // delay between lines of a bur
 const H = (...parts) => ({ h: parts.map(p => Array.isArray(p) ? `<span class="${p[1]}">${esc(p[0])}</span>` : esc(p)).join('') });
 let capt = null, shIn = null, shErrs = 0;   // le shell : capt, la sortie d'une étape de tube (ou d'une redirection) gardée au lieu d'être affichée ; shIn, son entrée standard ; shErrs, les erreurs affichées (pour && et ||)
 
-const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.85', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
+const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.86', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
 /* réglages du joueur, gardés dans ce navigateur (la liste modulable SETTINGS est plus bas) */
 const PREFS_KEY = 'aidcs:prefs';
 const PREFS = (() => { try { const o = JSON.parse(localStorage.getItem(PREFS_KEY)); return o && typeof o === 'object' ? o : {}; } catch { return {}; } })();
@@ -2826,6 +2867,7 @@ const ACH = [
   { id: 'xflock', g: '◫', n: 'Pendant ce temps', d: 'Verrouiller l’écran, et retrouver en revenant un ship de plus. Personne n’a rien vu.', p: 12.3 },
   { id: 'loinyeux', g: '⇢', n: 'Loin des yeux', d: 'Shipper pendant que la fenêtre des agents est sur un autre espace de travail.', p: 5.1, h: 1 },
   { id: 'pouce', g: '⊙', n: 'Sur le pouce', d: 'Jouer au doigt, sur un téléphone ou une tablette. En réunion, sans doute.', p: 17.6 },
+  { id: 'pouceship', g: '▲', n: 'Livré au pouce', d: 'Lancer un ship depuis la barre du pouce. Le pouce non plus n’a pas relu le code.', p: 11.3 },
   { id: 'xfoff', g: '○', n: 'Arrêt annulé', d: 'Essayer d’éteindre le PC pendant que les agents travaillent. Ils ont dit non.', p: 6.8, h: 1 },
   { id: 'clignote', g: '!', n: 'Ça clignote', d: 'Laisser le bouton des agents clignoter cinq minutes pendant un incident. Il finira bien par se régler tout seul.', p: 4.4, h: 1 },
   { id: 'recherche', g: '?', n: 'Je cherche, donc je trouve', d: 'Lancer une appli ou une commande depuis la recherche du menu Applications.', p: 21.7 },
@@ -3522,6 +3564,10 @@ function toast(h, ms = 1600) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => toastEl.classList.remove('on'), ms);
 }
+const COARSE = matchMedia('(pointer: coarse)');   // au doigt : téléphone, tablette
+const HELP_TOUCH = 'Au doigt : <b>Store</b> pour équiper l’équipe · <b>Ship</b> pour livrer · <b>❯ Terminal</b> pour les commandes · <b>Menu</b> pour les réglages · '
+  + 'glissez sur les agents pour changer d’onglet';
+const helpMsg = () => COARSE.matches ? HELP_TOUCH : HELP;
 const HELP = '<kbd>A</kbd> agents · <kbd>L</kbd> disposition · <kbd>O</kbd> orchestrateur · <kbd>T</kbd> terminal · <kbd>S</kbd> ship · <kbd>M</kbd> menu · <kbd>0</kbd>–<kbd>9</kbd> onglets · '
   + '<kbd>Espace</kbd> pause · <kbd>+</kbd> <kbd>−</kbd> vitesse · <kbd>U</kbd> mode boost · <kbd>F</kbd> plein écran · <kbd>H</kbd> aide';
 
@@ -4746,10 +4792,10 @@ function closeShell() {
   shellIn.blur();
   requestAnimationFrame(relayout);
 }
-function toggleShell() { if (xfOn || shell.hidden) openShell(); else closeShell(); }
+function toggleShell() { if (xfOn || shell.hidden) openShell(!COARSE.matches); else closeShell(); }   // au doigt : sans le clavier, on touche la ligne pour taper
 
 async function typeIntoShell(text) {
-  openShell();
+  openShell(!COARSE.matches);              // au doigt : la commande s'écrit toute seule, sans clavier
   shellIn.value = '';
   for (let i = 1; i <= text.length; i++) { shellIn.value = text.slice(0, i); await sleep(ri(28, 70)); }
   await sleep(220);
@@ -11276,7 +11322,7 @@ function makeDlgHost(kind) {
   el.className = 'prog dlgw' + (tui ? ' tui' : '');
   el.tabIndex = -1;
   el.setAttribute('aria-label', st ? 'Paramètres' : 'Composer l’équipe d’agents');
-  if (tui) el.innerHTML = `<p class="tui-top">${esc(USER)}@prod-01 · ${st ? 'réglages' : '/agents'} (ncurses) · Échap : retour au terminal</p>`;
+  if (tui) el.innerHTML = `<p class="tui-top">${esc(USER)}@prod-01 · ${st ? 'réglages' : '/agents'} (ncurses) · ${COARSE.matches ? (st ? '&lt;Fermer&gt;' : '&lt;Annuler&gt;') : 'Échap'} : retour au terminal</p>`;
   el.appendChild(panel);
   el.addEventListener('focus', () => { if (st) stRender(true); else pkFocus(); });   // la fenêtre prend la main : le curseur entre dans le panneau
   return { el, key: () => {}, render: () => {}, close: () => { home.appendChild(panel); if (st) stCleanup(); },
@@ -14360,7 +14406,7 @@ function stRender(focus = true) {
       ? `<button type="button" class="st-arr" data-d="-1" tabindex="-1" aria-label="Précédent">◀</button><span class="st-val">${esc(val)}</span>`
         + `<button type="button" class="st-arr" data-d="1" tabindex="-1" aria-label="Suivant">▶</button>`
       : on && stEdit ? `<input class="st-in" maxlength="${s.max}" value="${esc(stDraft)}" aria-label="${esc(s.label)}" spellcheck="false" autocapitalize="off" autocomplete="off">`
-      : `<span class="st-val">${esc(val)}</span><span class="dim">  Entrée pour modifier</span>`;
+      : `<span class="st-val">${esc(val)}</span><span class="dim">  ${COARSE.matches ? 'touchez pour modifier' : 'Entrée pour modifier'}</span>`;
     return `<div class="st-row${on ? ' on' : ''}" data-i="${i}" role="group" tabindex="${on ? 0 : -1}" aria-label="${esc(s.label)} : ${esc(val)}">`
       + `<span class="st-cur">${on ? '▶' : ''}</span><span class="st-lbl">${esc(s.label)}</span>${body}</div>`;
   }).join('');
@@ -14860,7 +14906,7 @@ async function launchAgents() {                  // claude ou codex : même équ
   shell.classList.remove('out');
   updateLabels();                                // titre de l'onglet du navigateur et barre du bas
   tick();
-  if (Q.get('help') !== '0') setTimeout(() => toast(HELP, 5000), 600);
+  if (Q.get('help') !== '0') setTimeout(() => toast(helpMsg(), 5000), 600);
 }
 
 let chain = Promise.resolve();
@@ -15286,6 +15332,44 @@ function act(name) {
   }
 }
 document.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', () => act(b.dataset.act)));
+if (!IDLE) $('#thumb [data-act="store"]').hidden = true;   // le store n'existe qu'en partie idle
+$('#thumb').addEventListener('click', e => { if (e.target.closest('[data-act="ship"]') && mode === 'idle' && claudeOn) ach('pouceship'); });
+/* au doigt : glisser à gauche ou à droite sur les agents (ou le terminal, htop…) passe à l'onglet suivant ou précédent ;
+   pas depuis les bords (le geste « retour » du téléphone), pas sous Xfce (ses fenêtres se glissent), pas dans une boîte de dialogue */
+let swipe = null;
+addEventListener('pointerdown', e => {
+  swipe = null;
+  if (e.pointerType !== 'touch' || xfOn || !titleEl.hidden || stDlg.open || storeDlg.open || picker.open || tabs.length < 2) return;
+  if (!e.target.closest('#work, #shell-out, .prog') || e.target.closest('input, textarea, button, .dlgw') || e.clientX < 24 || e.clientX > innerWidth - 24) return;
+  swipe = { x: e.clientX, y: e.clientY, t: performance.now() };
+}, { passive: true });
+addEventListener('pointercancel', () => { swipe = null; });
+addEventListener('pointerup', e => {
+  const s = swipe; swipe = null;
+  if (!s || e.pointerType !== 'touch') return;
+  const dx = e.clientX - s.x, dy = e.clientY - s.y;
+  if (Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) * .6 || performance.now() - s.t > 800) return;
+  const i = tabs.indexOf(view);
+  switchTab(tabs[(i + (dx < 0 ? 1 : -1) + tabs.length) % tabs.length]);
+}, { passive: true });
+/* au doigt : le clavier du téléphone est-il ouvert ? (body.kbd) Le champ peut avoir le focus sans lui : au chargement, ou après le bouton
+   retour d'Android qui referme le clavier sans quitter le champ. Il s'ouvre quand on touche la ligne ; il s'est refermé quand l'écran
+   retrouve sa hauteur (Android réduit la page, l'iPhone sa partie visible) ou quand le champ perd le focus. */
+let kbdFull = innerHeight, kbdSeen = false, kbdTap = -1e9;
+const kbdSet = on => { document.body.classList.toggle('kbd', on); if (!on) kbdSeen = false; };
+[shellIn, $('#shell-form .prompt')].forEach(el => el.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') kbdTap = performance.now(); }));
+const kbdOn = () => { if (performance.now() - kbdTap < 1000) kbdSet(true); };   // à la fin du toucher seulement : effacer la barre plus tôt décalerait la ligne sous le doigt
+shellIn.addEventListener('focus', kbdOn);
+shellIn.addEventListener('click', kbdOn);          // le champ avait déjà le focus (au chargement) : pas de focus, mais le clavier s'ouvre
+shellIn.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== shellIn) kbdSet(false); }, performance.now() - kbdTap < 700 ? 700 : 0));   // le toucher qui ouvre le clavier peut passer par un blur
+const kbdFit = () => {
+  const h = Math.min(innerHeight, window.visualViewport?.height ?? innerHeight);
+  if (!document.body.classList.contains('kbd')) { kbdFull = h; return; }   // sans clavier : la vraie hauteur de l'écran
+  if (h < kbdFull - 80) kbdSeen = true;
+  else if (kbdSeen) kbdSet(false);                 // le clavier s'est refermé, le champ a gardé le focus
+};
+addEventListener('resize', kbdFit);
+window.visualViewport?.addEventListener('resize', kbdFit);
 
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -15940,6 +16024,13 @@ function renderHud() {
   if (on.length) hb.textContent = on.map(p => `${CLIS[p].glyph} ${BOOST[p].cmd} ${mmss(G.boost[p].left)}`).join(' · ');
   hudEl.classList.toggle('boost', claudeOn && boostOn(provider));
   ub.hidden = !own;
+  const tb = $('#thumb .boost');                  // la barre du pouce : le même bouton, son nom, son compte à rebours
+  tb.hidden = !own;
+  if (own) {
+    const t = boostOn(provider) ? mmss(G.boost[provider].left) : BOOST[provider].cmd;
+    if (tb.lastChild.textContent !== t) tb.lastChild.textContent = t;
+    tb.classList.toggle('on', boostOn(provider));
+  }
   if (own) {
     const lbl = ' ' + BOOST[provider].cmd + (boostOn(provider) ? ` ${mmss(G.boost[provider].left)}` : '');
     if (ub.querySelector('.lbl').textContent !== lbl) ub.querySelector('.lbl').textContent = lbl;
@@ -17687,7 +17778,7 @@ seedUsage();
 tick();
 requestAnimationFrame(frame);
 initTabs();                                      // zsh d'abord : on tape « claude » pour lancer les agents (?boot=0 : directement claude)
-if (claudeOn && Q.get('help') !== '0') setTimeout(() => toast(HELP, 5000), 600);
+if (claudeOn && Q.get('help') !== '0') setTimeout(() => toast(helpMsg(), 5000), 600);
 if (!claudeOn && Q.get('title') !== '0') showTitle();   // l'écran titre ouvre le jeu (?title=0 : directement le zsh)
 try {                                            // retour d'une introduction en bourse : la cloche a sonné
   const x = JSON.parse(sessionStorage.getItem('aidcs:ipo') || 'null');
