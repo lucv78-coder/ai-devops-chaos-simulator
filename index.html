@@ -16,7 +16,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>AI DevOps Chaos Simulator</title>
 <meta name="author" content="LVT-DEV">
 <meta name="description" content="Parodie : des agents IA déploient en prod un vendredi. Une satire du vibecoding, elle-même vibecodée.">
@@ -1806,6 +1806,28 @@ button, a[href], label, summary, select, textarea, input:not([type="range"]), [r
   #toast { right: calc(68px + 1.5ch + env(safe-area-inset-right)); bottom: calc(44px + .8em + env(safe-area-inset-bottom)); max-width: calc(100vw - 68px - 3ch); }
   #ach-pop { right: calc(68px + 1.5ch + env(safe-area-inset-right)); bottom: calc(44px + 1em + env(safe-area-inset-bottom)); }
 }
+/* le terminal au doigt : les suggestions, ↵, la rangée de touches au-dessus du clavier ; --kb : la hauteur du clavier de l'iPhone */
+#shell-sugg, #tkeys, #shell-go { display: none; }
+@media (pointer: coarse) {
+  #shell { grid-template-rows: auto minmax(0, 1fr) auto auto auto; }
+  body.kbd:not(.xfce):not([data-view="zsh"]) #shell { height: 62dvh; }   /* on tape : le terminal prend la place */
+  #shell-sugg { display: flex; gap: .6ch; padding: .35em 0 .15em; overflow-x: auto; scrollbar-width: none; }
+  #shell-sugg:empty { display: none; }
+  #shell-sugg::-webkit-scrollbar, #tkeys::-webkit-scrollbar { display: none; }
+  #shell-sugg button { flex: none; min-height: 36px; padding: 0 1.3ch; border: 1px solid var(--rule); border-radius: 18px; color: var(--orange); white-space: nowrap; }
+  #shell-sugg button:active, #shell-go:active { background: color-mix(in srgb, var(--orange) 22%, transparent); }
+  #shell-go { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 4px; color: var(--orange); font-size: 1.35em; }
+  body.kbd #tkeys { display: flex; }
+  #tkeys { gap: 3px; margin-top: auto; padding-top: .3em; overflow-x: auto; scrollbar-width: none; }
+  #tkeys button { flex: none; min-width: 44px; height: 44px; padding: 0 .9ch; border: 1px solid var(--sep); border-radius: 4px; background: var(--bar); color: var(--fg); }
+  #tkeys button:active { background: var(--orange); color: var(--ink); }
+  #shell-form.flash { animation: shflash .6s ease-out; }
+  body.kbd #ach-pop { visibility: hidden; }   /* on tape : la bulle des succès ne cache pas la ligne (ils restent dans Steam) */
+  #app { height: calc(100dvh - var(--kb, 0px)); }   /* l'iPhone : le clavier recouvre la page au lieu de la réduire */
+  #xfce { bottom: var(--kb, 0px); }
+  body.kbd[data-view="zsh"] #shell, body.kbd .prog { bottom: calc(44px + env(safe-area-inset-bottom) + var(--kb, 0px)); }
+}
+@keyframes shflash { from { background: color-mix(in srgb, var(--orange) 30%, transparent); } }
 @media (pointer: coarse) and (max-width: 640px) {   /* sur téléphone : une ligne de réglage sur deux lignes (le nom, puis ◀ la valeur ▶) ;
      l'invite sans « dev@prod-01 » (la place va à la commande) ; en bas, les onglets d'abord, sans ce que le HUD dit déjà */
   #shell-user, .fp, .fr-dup { display: none; }
@@ -1878,10 +1900,13 @@ button, a[href], label, summary, select, textarea, input:not([type="range"]), [r
   <section id="shell" hidden aria-label="Terminal">
     <div class="ph"><span class="g">❯</span>zsh <span class="dim">&nbsp;<span id="shell-cwd"></span></span><span class="fill"></span><span class="dim kh">help · Tab complète · Échap masque</span><span class="dim th">help · ❯ Terminal le masque</span></div>
     <div id="shell-out" role="log" aria-live="polite"></div>
+    <div id="shell-sugg" role="toolbar" aria-label="Suggestions de commandes"></div>
     <form id="shell-form" autocomplete="off">
       <label class="prompt" for="shell-in"><span id="shell-user"></span><span id="shell-dir"></span><span id="shell-info" hidden></span><span id="shell-sym">❯</span><span id="shell-rs"></span></label>
-      <input id="shell-in" type="text" spellcheck="false" autocapitalize="off" enterkeyhint="go" aria-label="Commande du terminal">
+      <input id="shell-in" type="text" spellcheck="false" autocapitalize="off" autocorrect="off" enterkeyhint="go" aria-label="Commande du terminal">
+      <button type="submit" id="shell-go" tabindex="-1" aria-label="Lancer la commande">↵</button>
     </form>
+    <div id="tkeys" role="toolbar" aria-label="Touches du terminal"></div>
   </section>
   <div id="foot" class="bar">
     <span class="l"><span class="fp">[<span class="proj"></span>] </span><nav id="tabs" aria-label="Onglets"></nav></span>
@@ -2025,7 +2050,7 @@ const B = () => ri(2, 14);                       // delay between lines of a bur
 const H = (...parts) => ({ h: parts.map(p => Array.isArray(p) ? `<span class="${p[1]}">${esc(p[0])}</span>` : esc(p)).join('') });
 let capt = null, shIn = null, shErrs = 0;   // le shell : capt, la sortie d'une étape de tube (ou d'une redirection) gardée au lieu d'être affichée ; shIn, son entrée standard ; shErrs, les erreurs affichées (pour && et ||)
 
-const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.86', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
+const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.87', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
 /* réglages du joueur, gardés dans ce navigateur (la liste modulable SETTINGS est plus bas) */
 const PREFS_KEY = 'aidcs:prefs';
 const PREFS = (() => { try { const o = JSON.parse(localStorage.getItem(PREFS_KEY)); return o && typeof o === 'object' ? o : {}; } catch { return {}; } })();
@@ -2868,6 +2893,7 @@ const ACH = [
   { id: 'loinyeux', g: '⇢', n: 'Loin des yeux', d: 'Shipper pendant que la fenêtre des agents est sur un autre espace de travail.', p: 5.1, h: 1 },
   { id: 'pouce', g: '⊙', n: 'Sur le pouce', d: 'Jouer au doigt, sur un téléphone ou une tablette. En réunion, sans doute.', p: 17.6 },
   { id: 'pouceship', g: '▲', n: 'Livré au pouce', d: 'Lancer un ship depuis la barre du pouce. Le pouce non plus n’a pas relu le code.', p: 11.3 },
+  { id: 'sansclavier', g: '↵', n: 'Sans clavier', d: 'Lancer une commande sans ouvrir le clavier : la toucher, puis ↵. Comme les agents : sans rien taper.', p: 8.9 },
   { id: 'xfoff', g: '○', n: 'Arrêt annulé', d: 'Essayer d’éteindre le PC pendant que les agents travaillent. Ils ont dit non.', p: 6.8, h: 1 },
   { id: 'clignote', g: '!', n: 'Ça clignote', d: 'Laisser le bouton des agents clignoter cinq minutes pendant un incident. Il finira bien par se régler tout seul.', p: 4.4, h: 1 },
   { id: 'recherche', g: '?', n: 'Je cherche, donc je trouve', d: 'Lancer une appli ou une commande depuis la recherche du menu Applications.', p: 21.7 },
@@ -14934,6 +14960,92 @@ shellIn.addEventListener('keydown', e => {
   else if (e.key === 'ArrowDown' && history_.length) { e.preventDefault(); hi = Math.min(history_.length, hi + 1); shellIn.value = history_[hi] || ''; }
 });
 
+/* ---------- le terminal au doigt : toucher une commande affichée (ou une suggestion) la pose sur la ligne, sans la lancer ; ↵ la lance sans
+   clavier ; la rangée de touches au-dessus du clavier ; --kb, la hauteur du clavier de l'iPhone (il recouvre la page sans la réduire) ---------- */
+let placeTip = false, goTap = 0, goVal = '';
+function shPlace(c) {                            // « tout ce que vous tapez ici part en production » : posée, pas lancée
+  shellIn.value = c;
+  shellForm.classList.remove('flash'); void shellForm.offsetWidth; shellForm.classList.add('flash');
+  if (document.body.classList.contains('kbd')) shellIn.setSelectionRange(c.length, c.length);
+  else if (!placeTip) { placeTip = true; toast('Posée sur la ligne, pas lancée : <b>↵</b> pour l’envoyer en production.', 3200); }
+}
+function shPick(t, off) {                        // la commande sous le doigt : dans « ls · ll · tree », la bonne ; « tskill <nom|PID> » : « tskill »
+  let a = 0, s = t;
+  for (const x of t.split(' · ')) { if (off <= a + x.length) { s = x; break; } a += x.length + 3; }
+  let c = s.trim();
+  const ph = /\s*[<[]/.exec(c);                     // un paramètre à fournir : la commande, et un espace pour le reste
+  if (ph && ph.index > 0) c = c.slice(0, ph.index).trim() + ' ';
+  return /^[a-z0-9.\/~_!:-]/.test(c) && c.trim().length <= 80 && !/^(ctrl|alt|maj|shift|f\d)\b/i.test(c) ? c : '';
+}
+function shSugg() {                              // selon l'avancement : installer, lancer, ce qui brûle, le store, les dernières commandes
+  const s = [];
+  if (IDLE && !cliHas(G.ai)) s.push(CLI_INST[G.ai].cmd);
+  else if (!claudeOn) s.push(IDLE ? G.ai : 'claude');
+  if (!$('#hud-inc').hidden) s.push('incident');
+  if (!$('#hud-leak').hidden) s.push('keys');
+  if (!$('#hud-world').hidden) s.push('actu');
+  if (IDLE && mailUnread()) s.push('mail');
+  if (G.pr?.open?.length) s.push('pr list');
+  if (IDLE) s.push('store');
+  s.push('help');
+  history_.slice(-8).reverse().forEach(h => { if (h && h.length <= 40) s.push(h); });
+  s.push('clear');
+  return [...new Set(s)].slice(0, 8);
+}
+function shSuggDraw() {
+  const el = $('#shell-sugg');
+  if (!COARSE.matches || !el) return;
+  const s = shSugg(), k = s.join('\n');
+  if (el.dataset.k === k) return;
+  el.dataset.k = k;
+  el.innerHTML = s.map(c => `<button type="button" tabindex="-1" data-sg="${esc(c)}">${esc(c)}</button>`).join('');
+}
+setInterval(shSuggDraw, 2000);
+const TKEYS = [['Tab', 'Tab'], ['↑', 'ArrowUp'], ['↓', 'ArrowDown'], ['^C', 'c', 1], ['|', '|'], ['/', '/'], ['-', '-'], ['~', '~'],
+  ['←', 'ArrowLeft'], ['→', 'ArrowRight'], ['^R', 'r', 1], ['Échap', 'Escape']];
+$('#tkeys').innerHTML = TKEYS.map(([l], i) => `<button type="button" tabindex="-1" data-tk="${i}">${esc(l)}</button>`).join('');
+['#tkeys', '#shell-sugg'].forEach(s => $(s).addEventListener('pointerdown', e => { if (e.target.closest('button')) e.preventDefault(); }));   // le champ garde le focus : le clavier reste
+$('#shell-sugg').addEventListener('click', e => { const b = e.target.closest('[data-sg]'); if (b) shPlace(b.dataset.sg); });
+$('#tkeys').addEventListener('click', e => {
+  const b = e.target.closest('[data-tk]');
+  if (!b) return;
+  const [, k, ctrl] = TKEYS[+b.dataset.tk], a = shellIn.selectionStart ?? shellIn.value.length, z = shellIn.selectionEnd ?? a;
+  if (k.length === 1 && !ctrl) shellIn.setRangeText(k, a, z, 'end');
+  else if (k === 'ArrowLeft' || k === 'ArrowRight') { const p = Math.max(0, Math.min(shellIn.value.length, a + (k === 'ArrowLeft' ? -1 : 1))); shellIn.setSelectionRange(p, p); }
+  else {
+    const ev = new KeyboardEvent('keydown', { key: k, ctrlKey: !!ctrl, bubbles: true, cancelable: true });
+    shellIn.dispatchEvent(ev);
+    if (ctrl && k === 'c' && !ev.defaultPrevented) shellIn.value = '';   // ^C sans commande longue : la ligne s'efface, comme dans un vrai shell
+  }
+  if (k !== 'Escape') shellIn.focus({ preventScroll: true });
+});
+shellOut.addEventListener('click', e => {        // au doigt : une commande en orange se touche
+  if (!COARSE.matches || String(getSelection())) return;
+  const sp = e.target.closest('.org');
+  if (!sp) return;
+  const r = document.caretRangeFromPoint?.(e.clientX, e.clientY);
+  const c = shPick(sp.textContent, r && sp.contains(r.startContainer) ? r.startOffset : 0);
+  if (c) shPlace(c);
+});
+$('#shell-go').addEventListener('pointerdown', e => { e.preventDefault(); goTap = performance.now(); goVal = shellIn.value.trim(); });   // ↵ : sans voler le focus
+shellForm.addEventListener('submit', () => {
+  if (goVal && performance.now() - goTap < 1500 && !document.body.classList.contains('kbd')) ach('sansclavier');
+  goTap = 0; goVal = '';
+  setTimeout(shSuggDraw, 500);
+});
+shellIn.addEventListener('focus', () => { if (COARSE.matches) setTimeout(() => { shellOut.scrollTop = shellOut.scrollHeight; shSuggDraw(); }, 350); });
+if (window.visualViewport) {                      // l'iPhone : le clavier recouvre la page ; --kb, sa hauteur, remonte l'interface
+  const vv = visualViewport, kb = () => {
+    const typing = COARSE.matches && (document.body.classList.contains('kbd') || document.activeElement?.matches?.('input:not(#shell-in), textarea')) && Math.abs(vv.scale - 1) < .01;
+    const h = typing ? Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop)) : 0;
+    if (root.style.getPropertyValue('--kb') !== h + 'px') root.style.setProperty('--kb', h + 'px');
+    if (h && scrollY) scrollTo(0, 0);
+  };
+  vv.addEventListener('resize', kb); vv.addEventListener('scroll', kb);
+  addEventListener('focusin', () => setTimeout(kb, 300)); addEventListener('focusout', () => setTimeout(kb, 120));
+}
+shSuggDraw();
+
 /* ---------- ship : en prod (Claude Code, Codex) ou catastrophe puis game over (Mistral) ---------- */
 function startChaos() {
   chaos = true;
@@ -15323,7 +15435,7 @@ function act(name) {
   else if (name === 'agents') openPicker();
   else if (name === 'layout') cycleLayout();
   else if (name === 'lead') cycleLead();
-  else if (name === 'term') toggleShell();
+  else if (name === 'term') { toggleShell(); shSuggDraw(); }
   else if (name === 'store') openStore();
   else if (name === 'boost') { const r = boostStart(provider); toast(esc(r.msg), 3600); }
   else if (name === 'ship') {
@@ -15409,7 +15521,7 @@ addEventListener('keydown', e => {
   else if (k === 'escape' && !shell.hidden) closeShell();
 });
 shell.addEventListener('click', () => {          // zsh plein écran : un clic n'importe où remet le curseur dans l'invite
-  if (isTerm(view) && !shellForm.hidden && !String(getSelection())) shellIn.focus({ preventScroll: true });
+  if (isTerm(view) && !shellForm.hidden && !String(getSelection()) && !COARSE.matches) shellIn.focus({ preventScroll: true });   // au doigt : on touche la ligne (sinon le clavier surgit)
 });
 
 let idleTimer = 0;
