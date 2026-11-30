@@ -2452,7 +2452,7 @@ const B = () => ri(2, 14);                       // delay between lines of a bur
 const H = (...parts) => ({ h: parts.map(p => Array.isArray(p) ? `<span class="${p[1]}">${esc(p[0])}</span>` : esc(p)).join('') });
 let capt = null, shIn = null, shErrs = 0;   // le shell : capt, la sortie d'une étape de tube (ou d'une redirection) gardée au lieu d'être affichée ; shIn, son entrée standard ; shErrs, les erreurs affichées (pour && et ||)
 
-const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.95', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
+const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.96', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
 /* réglages du joueur, gardés dans ce navigateur (la liste modulable SETTINGS est plus bas) */
 const PREFS_KEY = 'aidcs:prefs';
 const PREFS = (() => { try { const o = JSON.parse(localStorage.getItem(PREFS_KEY)); return o && typeof o === 'object' ? o : {}; } catch { return {}; } })();
@@ -4002,7 +4002,7 @@ const HELP_TOUCH = 'Au doigt : <b>Store</b> pour équiper l’équipe · <b>Ship
   + 'glissez sur les agents pour changer d’onglet';
 const helpMsg = () => COARSE.matches ? HELP_TOUCH : HELP;
 const buzz = ms => { if (prefs.vib === 'non' || !COARSE.matches || navigator.userActivation?.hasBeenActive === false) return; try { if (navigator.vibrate) navigator.vibrate(ms); } catch {} };   // une vibration, au doigt (Android), après un premier toucher ; Paramètres › Vibrations
-function lineFocus() { if (!COARSE.matches || document.body.classList.contains('kbd')) shellIn.focus({ preventScroll: true }); }   // le jeu rend la main à la ligne ; au doigt, seulement si le clavier est déjà ouvert (sinon il surgirait à chaque onglet : on touche la ligne pour taper)
+function lineFocus() { if (document.getElementById('xf-lock').hidden && (!COARSE.matches || document.body.classList.contains('kbd'))) shellIn.focus({ preventScroll: true }); }   // le jeu rend la main à la ligne ; au doigt, seulement si le clavier est déjà ouvert (sinon il surgirait à chaque onglet : on touche la ligne pour taper) ; jamais derrière l'écran verrouillé
 const HELP = '<kbd>A</kbd> agents · <kbd>L</kbd> disposition · <kbd>O</kbd> orchestrateur · <kbd>T</kbd> terminal · <kbd>S</kbd> ship · <kbd>M</kbd> menu · <kbd>0</kbd>–<kbd>9</kbd> onglets · '
   + '<kbd>Espace</kbd> pause · <kbd>+</kbd> <kbd>−</kbd> vitesse · <kbd>U</kbd> mode boost · <kbd>F</kbd> plein écran · <kbd>H</kbd> aide';
 
@@ -7600,7 +7600,7 @@ tabsEl.addEventListener('click', e => { const b = e.target.closest('[data-tab]')
 // préfixe tmux : Ctrl+B puis 0-9 (onglet), n (suivant), p (précédent), l (dernier), c (nouveau terminal), & (le fermer), w (la liste). Capturé avant le terminal.
 let prefixAt = 0;
 addEventListener('keydown', e => {
-  if (!panicEl.hidden || picker.open || stDlg.open || storeDlg.open || !titleEl.hidden || mode === 'launching') return;
+  if (!panicEl.hidden || picker.open || stDlg.open || storeDlg.open || !titleEl.hidden || mode === 'launching' || xfLocked) return;
   if (e.ctrlKey && !e.altKey && !e.metaKey && e.key.toLowerCase() === 'b') {
     e.preventDefault();
     e.stopPropagation();
@@ -9504,7 +9504,7 @@ function xfLockTick() {
 }
 function xfUnlock(pw) {                            // n'importe quel mot de passe, pourvu qu'il y en ait un
   const err = xfLockEl.querySelector('.xl-err');
-  if (!pw.trim()) { err.textContent = 'Mot de passe vide. Même les agents en mettent un (password123).'; err.hidden = false; return false; }
+  if (!pw.trim()) { err.textContent = 'Mot de passe vide. Même les agents en mettent un (password123).'; err.hidden = false; xfLockEl.querySelector('input').focus({ preventScroll: true }); return false; }
   const n = shipped - xfLocked.ship;
   if (n > 0) ach('xflock');
   xfLocked = null;
@@ -9520,7 +9520,15 @@ function xfWake() {                               // en veille : une touche, un 
   setTimeout(() => xfLockEl.querySelector('input')?.focus({ preventScroll: true }), 30);
 }
 xfLockEl.addEventListener('pointerdown', xfWake);
-addEventListener('keydown', xfWake, true);
+addEventListener('keydown', e => {                 // en capture : l'écran verrouillé prend le clavier, comme light-locker ; rien ne passe derrière
+  if (!xfLocked) return;
+  xfWake();
+  const inp = xfLockEl.querySelector('input'), btn = xfLockEl.querySelector('button');
+  if (e.key === 'Tab') { e.preventDefault(); (document.activeElement === inp ? btn : inp).focus({ preventScroll: true }); return; }   // le champ, le bouton, et rien d'autre
+  if (e.target === inp || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.target === btn && (e.key === ' ' || e.key === 'Enter')) return;   // le bouton garde Espace et Entrée
+  if (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Enter') inp.focus({ preventScroll: true });   // la touche s'écrit dans le champ, où qu'on ait cliqué
+}, true);
 function xfShutdown() {                            // Éteindre : avec la facture en cours ; si les agents travaillent, ils annulent l'arrêt
   const act = '<div class="pk-actions"><button type="button" class="danger" data-c="ok">Éteindre</button><button type="button" data-c="no">Annuler</button></div>';
   if (!claudeOn) {
@@ -16329,8 +16337,8 @@ addEventListener('keydown', e => {
     if (!titleEl.contains(e.target) && ['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(e.key)) { e.preventDefault(); tBtns()[0].focus(); }
     return;
   }
-  // bureau Xfce : menu ouvert, aucune fenêtre active, ou bouton du bureau (barre, titre) : pas de raccourci
-  if (xfOn && (!xfMenuEl.hidden || !xfCtxEl.hidden || !xfShown(view) || e.target.closest?.('.xf-panel, .xw-bar, .xf-menu, .xf-ctx, .xf-dlg'))) return;
+  // bureau Xfce : écran verrouillé (la frappe va au mot de passe), menu ouvert, aucune fenêtre active, ou bouton du bureau (barre, titre) : pas de raccourci
+  if (xfOn && (xfLocked || !xfMenuEl.hidden || !xfCtxEl.hidden || !xfShown(view) || e.target.closest?.('.xf-panel, .xw-bar, .xf-menu, .xf-ctx, .xf-dlg'))) return;
   if (isTerm(view)) {                          // zsh plein écran : pas de raccourcis, la frappe va au terminal
     if (!shellForm.hidden && e.target !== shellIn && (e.key.length === 1 || e.key === 'Backspace')) shellIn.focus({ preventScroll: true });
     return;
