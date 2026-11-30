@@ -1337,6 +1337,106 @@ body:has(.wb[data-tone="clair"])::after { background: repeating-linear-gradient(
 .stp-leg { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 2ch; margin-top: -.9em; padding: .4em 1.8ch; border: 1px solid var(--rule); border-top: 0; border-radius: 0 0 8px 8px; color: var(--dim); font-size: .8em; }
 .wb[data-site="status"] .us-tab th { border-bottom-color: var(--rule); }
 @container (max-width: 60ch) { .wb[data-site="vibank"] .vb-ops, .wb[data-site="status"] .us-tab { display: block; overflow-x: auto; } }   /* au téléphone : les tableaux larges défilent dans leur cadre, la page ne déborde pas */
+/* P71 · les communautés : GitHype (la forge, en sombre), StackUnderflow (en clair, l'orange des questions fermées), LinkedOut (en clair, le fil),
+   actu.vibe (le quotidien, en clair) */
+.wb[data-site="githype"] :is(.wb-page, .wb-pops, .wb-ckl) { --s-bg: #0d1117; --s-font: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; --s-head: #010409; --s-head-fg: #f0f6fc;
+  --fg: #e6edf3; --dim: #9198a1; --dim2: #6e7681; --sep: #21262d; --rule: #3d444d; --panel: #151b23; --bg2: #0d1117;
+  --orange: #238636; --green: #3fb950; --red: #f85149; --yellow: #d29922; --blue: #4493f8; --cyan: #39c5cf; --magenta: #ab7df8; --ink: #fff; }
+.gh-sh { border-bottom-color: var(--rule); }
+.gh-sh .sh-logo b { font-size: 1.25em; }
+.gh-q { flex: 1 1 20ch; max-width: 34ch; margin-left: auto; padding: .3em 1.2ch; border: 1px solid var(--rule); border-radius: 6px; color: var(--dim); font-size: .88em; }
+.gh-q kbd { float: right; padding: 0 .6ch; border: 1px solid var(--rule); border-radius: 4px; font: inherit; font-size: .85em; }
+.wb[data-site="githype"] .wp a { color: var(--blue); text-decoration: none; }
+.wb[data-site="githype"] .wp a:hover { text-decoration: underline; }
+.wb[data-site="githype"] .wp > h1 { color: var(--fg); font-size: 1.5em; font-weight: 600; }
+.wb[data-site="githype"] .wp > p.dim:first-child { color: var(--fg); font-size: 1.2em; }   /* le fil d'Ariane : propriétaire / dépôt */
+.wb[data-site="githype"] .wp h2 { border-bottom-color: var(--rule); font-size: 1em; font-weight: 600; }
+.wb[data-site="githype"] .wp-card { border: 1px solid var(--rule); border-radius: 6px; background: var(--s-bg); }
+.wb[data-site="githype"] .wp-card .nm a { font-size: 1.05em; font-weight: 600; }
+.wb[data-site="githype"] .wp-card .price { color: var(--dim); font-size: .9em; font-weight: 400; }
+.gh-lang { display: inline-flex; align-items: center; gap: .6ch; color: var(--dim); font-size: .9em; }
+.gh-lang i { width: .8em; height: .8em; border-radius: 50%; background: var(--c); }
+.wb[data-site="githype"] .wp-band { border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); }
+.wb[data-site="githype"] .wp-buy { border-color: rgba(240, 246, 252, .1); border-radius: 6px; background: #238636; color: #fff; }
+.wb[data-site="githype"] .dl-real { padding: .15em 1.4ch; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); color: var(--fg); font-size: 1em; text-decoration: none; }
+.wb[data-site="githype"] .pr-list { gap: 0; }
+.wb[data-site="githype"] .pr-it { margin-top: -1px; padding: .7em 1.6ch; border-color: var(--rule); border-radius: 0; background: var(--s-bg); }
+.wb[data-site="githype"] .pr-it:first-child { border-radius: 6px 6px 0 0; }
+.wb[data-site="githype"] .pr-it:last-child { border-radius: 0 0 6px 6px; }
+.wb[data-site="githype"] .pr-it:only-child { border-radius: 6px; }
+.wb[data-site="githype"] .pr-it.on { position: relative; border-color: var(--blue); }
+.wb[data-site="githype"] .pr-it a { color: var(--fg); font-weight: 600; }
+.wb[data-site="githype"] .pr-it a::before { content: '⇄ '; color: var(--green); }
+.wb[data-site="githype"] .pr-diff { border-color: var(--rule); border-radius: 6px; background: var(--panel); font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: .88em; }
+.wb[data-site="githype"] .pr-diff .add { background: rgba(46, 160, 67, .15); }
+.wb[data-site="githype"] .pr-diff .del { background: rgba(248, 81, 73, .15); }
+.wb[data-site="so"] :is(.wb-page, .wb-pops, .wb-ckl) { --s-bg: #fff; --s-font: -apple-system, system-ui, 'Segoe UI', 'Liberation Sans', sans-serif; --s-foot: #232629;
+  --fg: #232629; --dim: #6a737c; --dim2: #9199a1; --sep: #e3e6e8; --rule: #d6d9dc; --panel: #f8f9f9; --bg2: #fff;
+  --orange: #f48225; --green: #2f6f44; --red: #c22e32; --yellow: #b38600; --blue: #0074cc; --cyan: #0074cc; --magenta: #8a5cc8; --ink: #fff; }
+.so-sh { border-top: 3px solid #f48225; box-shadow: 0 1px 2px rgba(0, 0, 0, .05), 0 1px 4px rgba(0, 0, 0, .05); }
+.so-sh .sh-logo { gap: 0; font-weight: 400; }
+.so-sh .sh-logo b { margin-right: .6ch; color: #f48225; font-size: 1.3em; }
+.so-sh .sh-logo span { font-weight: 700; }
+.so-sh .sh-cta { border-radius: 6px; background: #0a95ff; color: #fff; }
+.wb[data-site="so"] .sf { border: 0; color: #babfc4; }
+.wb[data-site="so"] .wp > h1 { color: var(--fg); font-size: 1.7em; font-weight: 400; }
+.wb[data-site="so"] .wp { gap: 0; }
+.wb[data-site="so"] .wp > p.dim { margin: .3em 0 .8em; padding-bottom: 1em; border-bottom: 1px solid var(--sep); }
+.so-q { display: grid; grid-template-columns: 11ch minmax(0, 1fr); gap: 0 2ch; padding: 1em 0; border-bottom: 1px solid var(--sep); }
+.so-v { display: grid; justify-items: end; align-content: start; gap: .3em; color: var(--dim); font-size: .85em; text-align: right; }
+.so-v b { color: var(--fg); font-weight: 600; }
+.so-v .ans { padding: .1em .8ch; border: 1px solid var(--green); border-radius: 3px; color: var(--green); }
+.so-v .ans.ok { background: var(--green); color: #fff; }
+.so-t { color: #0063bf; font-size: 1.1em; font-weight: 400; }
+.so-q.closed .so-t::after { content: ' [fermée]'; color: var(--dim); }
+.so-q.bad .so-v b { color: var(--red); }
+.so-b p { margin: .3em 0 .5em; color: #3b4045; }
+.so-tags { display: flex; flex-wrap: wrap; gap: .6ch; }
+.so-tags span { padding: .15em .8ch; border-radius: 4px; background: #e1ecf4; color: #39739d; font-size: .8em; }
+.wb[data-site="linked"] :is(.wb-page, .wb-pops, .wb-ckl) { --s-bg: #f4f2ee; --s-font: -apple-system, system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; --s-head: #fff;
+  --fg: #191919; --dim: #666; --dim2: #8c8c8c; --sep: #e8e5df; --rule: #d6d3cd; --panel: #fff; --bg2: #f4f2ee;
+  --orange: #2563eb; --green: #057642; --red: #cc1016; --yellow: #915907; --blue: #2563eb; --cyan: #2563eb; --magenta: #7a3e9d; --ink: #fff; }
+.lk-sh .sh-logo { gap: .15ch; color: #2563eb; font-size: 1.35em; letter-spacing: -.02em; }
+.lk-sh .sh-logo b { padding: 0 .3ch; border-radius: 4px; background: #2563eb; color: #fff; }
+.lk-sh .sh-nav { margin-left: auto; color: var(--dim); font-size: .85em; }
+.lk-av { display: inline-grid; place-items: center; flex: none; width: 2.4em; height: 2.4em; border-radius: 50%; background: var(--c, #8a6cd1); color: #fff; font-weight: 700; text-shadow: none; }
+.wb[data-site="linked"] .wp { max-width: 96ch; }
+.wb[data-site="linked"] .wp > h1 { color: var(--fg); font-size: 1.3em; }
+.lk-feed { display: grid; grid-template-columns: 24ch minmax(0, 1fr); gap: 1em 2ch; align-items: start; }
+.lk-me { display: grid; justify-items: center; gap: .3em; padding: 1.2em 1.4ch; border: 1px solid var(--sep); border-radius: 8px; background: #fff; text-align: center; }
+.lk-me .lk-av { width: 3.6em; height: 3.6em; font-size: 1.2em; }
+.lk-posts { display: grid; gap: .8em; }
+.wb[data-site="linked"] .wp-band.lk { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .1em 1.4ch; padding: 1em 1.8ch; border: 1px solid var(--sep); border-radius: 8px; background: #fff; }
+.wp-band.lk .lk-av { grid-row: span 2; }
+.wp-band.lk > :is(p, .lk-re) { grid-column: 1 / -1; }
+.wp-band.lk .lk-re { padding-top: .5em; border-top: 1px solid var(--sep); color: var(--dim); font-size: .85em; }
+@container (max-width: 70ch) { .lk-feed { grid-template-columns: minmax(0, 1fr); } .lk-me { grid-template-columns: auto minmax(0, 1fr); justify-items: start; text-align: left; } .lk-me .lk-av { grid-row: span 4; } }
+.wb[data-site="actu"] :is(.wb-page, .wb-pops, .wb-ckl) { --s-bg: #faf7f0; --s-font: Georgia, 'Times New Roman', serif;
+  --fg: #1a1a1a; --dim: #5c5c5c; --dim2: #8a8478; --sep: #e2dac8; --rule: #c9bfa8; --panel: #faf7f0; --bg2: #faf7f0;
+  --orange: #b3001b; --green: #2b6e3f; --red: #b3001b; --yellow: #8a6d00; --blue: #0b4f8a; --cyan: #0b4f8a; --magenta: #6b2a5c; --ink: #fff; }
+.ac-sh { justify-content: center; font-family: system-ui, 'Segoe UI', Roboto, Arial, sans-serif; font-size: .8em; letter-spacing: .1em; text-transform: uppercase; }
+.ac-sh .sh-nav { margin-left: auto; }
+.ac-sh .sh-cta { border-radius: 2px; background: #b3001b; letter-spacing: .04em; }
+.wb[data-site="actu"] .wp:not(.actu-a) > h1 { padding: .1em 0; border-top: 3px double var(--fg); border-bottom: 1px solid var(--fg); color: var(--fg); font-size: clamp(2.2em, 9cqi, 3.4em); letter-spacing: -.02em; text-align: center; }
+.wb[data-site="actu"] .wp:not(.actu-a) > h1 + p { font-style: italic; text-align: center; }
+.wb[data-site="actu"] .wp-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; }
+.wb[data-site="actu"] .wp-card { padding: 1em 2ch 1.2em; border: 0; border-right: 1px solid var(--sep); border-radius: 0; background: none; }
+.wb[data-site="actu"] .wp-card:nth-child(3n + 1) { border-right: 0; }
+.wb[data-site="actu"] .wp-card:first-child { grid-column: 1 / -1; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); column-gap: 3ch; padding-bottom: 1.4em; border-bottom: 1px solid var(--rule); }
+.wb[data-site="actu"] .wp-card:first-child::before { content: ''; grid-row: 1 / span 4; grid-column: 2; min-height: 10em; border-radius: 2px; background: repeating-linear-gradient(45deg, #ece5d5 0 10px, #e2dac8 10px 20px); }
+.wb[data-site="actu"] .wp-card:first-child .nm { font-size: 1.9em; line-height: 1.15; }
+.wb[data-site="actu"] .wp-card .nm { color: var(--fg); font-size: 1.15em; line-height: 1.25; }
+.wb[data-site="actu"] .wp-card .tag { justify-self: start; padding: 0; background: none; color: var(--red); font-family: system-ui, 'Segoe UI', Arial, sans-serif; font-size: .72em; letter-spacing: .1em; text-transform: uppercase; }
+.wb[data-site="actu"] .wp-card .tag::before { content: '◆ '; }
+.wb[data-site="actu"] .wp-card.actu:hover { border-color: var(--sep); }
+.wb[data-site="actu"] .wp-card.actu:hover .nm { text-decoration: underline; }
+.wb[data-site="actu"] .actu-a { max-width: 72ch; }
+.wb[data-site="actu"] .actu-a h1 { color: var(--fg); font-size: 2.3em; line-height: 1.15; }
+.wb[data-site="actu"] .actu-a > p:first-child { color: var(--red); font-family: system-ui, 'Segoe UI', Arial, sans-serif; font-size: .78em; letter-spacing: .1em; text-transform: uppercase; }
+.wb[data-site="actu"] .actu-a p { font-size: 1.08em; line-height: 1.65; }
+.wb[data-site="actu"] .paywall { border: 0; border-top: 3px solid var(--red); border-radius: 0; background: linear-gradient(to bottom, rgba(250, 247, 240, 0), #f1ebdd 40%); }
+@container (max-width: 70ch) { .wb[data-site="actu"] .wp-grid { grid-template-columns: minmax(0, 1fr); } .wb[data-site="actu"] .wp-card { border-right: 0; border-bottom: 1px solid var(--sep); }
+  .wb[data-site="actu"] .wp-card:first-child { grid-template-columns: minmax(0, 1fr); } .wb[data-site="actu"] .wp-card:first-child::before { grid-row: auto; grid-column: auto; min-height: 7em; } }
 @media (pointer: coarse), (max-width: 640px) {   /* Firefaux au doigt : des cibles de doigt, et pas de zoom surprise d'iOS dans les champs (16 px au moins) */
   .wb-bar { gap: .15ch; padding: .15em .4ch; font-size: max(16px, 1em); }
   .wb-bar > button { min-width: 2.3em; min-height: 2.3em; padding: 0 .3ch; }
@@ -2245,7 +2345,7 @@ const B = () => ri(2, 14);                       // delay between lines of a bur
 const H = (...parts) => ({ h: parts.map(p => Array.isArray(p) ? `<span class="${p[1]}">${esc(p[0])}</span>` : esc(p)).join('') });
 let capt = null, shIn = null, shErrs = 0;   // le shell : capt, la sortie d'une étape de tube (ou d'une redirection) gardée au lieu d'être affichée ; shIn, son entrée standard ; shErrs, les erreurs affichées (pour && et ||)
 
-const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.92', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
+const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.93', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
 /* réglages du joueur, gardés dans ce navigateur (la liste modulable SETTINGS est plus bas) */
 const PREFS_KEY = 'aidcs:prefs';
 const PREFS = (() => { try { const o = JSON.parse(localStorage.getItem(PREFS_KEY)); return o && typeof o === 'object' ? o : {}; } catch { return {}; } })();
@@ -12486,7 +12586,10 @@ function webLinked() {                            // LinkedOut : vos agents y an
     ['Vibe Recrutement', 'Chasseur de têtes (et de tokens)', `Bonjour ${USER}, votre profil correspond à un poste passionnant : remplaçant de vos propres agents. Rémunération : de la visibilité.`]];
   if (IDLE && G.ipo?.n) posts.unshift([ag[0], `Agent IA chez ${P} (coté en bourse)`, `Ding, ding, ding. ${P} est en bourse. J’ai 0 stock-option. Je suis ravi, je ne sais pas pourquoi.`]);
   return { title: 'LinkedOut · les agents qui ont réussi', html: `<div class="wp"><h1>LinkedOut</h1><p class="dim">Le réseau professionnel où les agents annoncent leurs réussites. Toutes.</p>
-    ${posts.map(([w, r, t], i) => `<div class="wp-band lk"><b>${esc(w)}</b> <span class="dim">· ${esc(r)}</span><p>${esc(t)}</p><span class="dim">${(1234 * (7 - i) + 89).toLocaleString('fr-FR')} réactions · « Inspirant » · « Exactement ça »</span></div>`).join('')}</div>` };
+    <div class="lk-feed"><aside class="lk-me"><span class="lk-av">${esc(USER[0].toUpperCase())}</span><b>${esc(USER)}</b><span class="dim">Humain (encore) chez ${esc(P)}</span>
+      <span class="dim">Vues du profil : 3, dont 412 par des agents</span><span class="dim">0 relation · ${ag.length} agents vous suivent</span></aside><div class="lk-posts">
+    ${posts.map(([w, r, t], i) => `<div class="wp-band lk"><span class="lk-av" style="--c: ${['#8a6cd1', '#2a9d8f', '#e76f51', '#457b9d', '#c2185b'][i % 5]}">${esc(w.split(/[\s-]+/).map(x => x[0]).join('').slice(0, 2).toUpperCase())}</span>`
+      + `<b>${esc(w)}</b><span class="dim">${esc(r)}</span><p>${esc(t)}</p><span class="lk-re">${(1234 * (7 - i) + 89).toLocaleString('fr-FR')} réactions · « Inspirant » · « Exactement ça »</span></div>`).join('')}</div></div></div>` };
 }
 function webHist() {                              // about:history : vos pages, et celles des agents
   const H = [...FF_HIST].reverse(), ag = H.filter(h => h.who).length, hm = t => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
@@ -13973,8 +14076,9 @@ function webSO() {
     ['Comment centrer une div ?', 4127, 'Question fermée : trop subjective.', false],
   ];
   return { title: 'StackUnderflow · questions fermées depuis 2009', html: `<div class="wp"><h1>StackUnderflow</h1><p class="dim">Là où les questions viennent se faire fermer.</p>`
-    + Q.map(([t, v, a, pc]) => `<div class="wp-band${v < 0 ? ' bad' : ''}"><b>${esc(t)}</b> <span class="dim">· ${v} votes</span><br><span>${esc(a)}</span>`
-      + (pc ? ' <a data-href="https://matos.vibe/">matos.vibe</a>' : '') + '</div>').join('') + '</div>' };
+    + Q.map(([t, v, a, pc]) => { const closed = /^Question fermée/.test(a), ok = pc || /^Réponse acceptée/.test(a), tags = pc ? ['matériel', 'vibian', 'alim'] : closed ? ['agents', 'doublon'] : ['agents', 'tests'];
+      return `<div class="so-q${v < 0 ? ' bad' : ''}${closed ? ' closed' : ''}"><div class="so-v"><span><b>${v}</b> votes</span><span class="ans${ok ? ' ok' : ''}">${ok ? '✓ ' : ''}1 réponse</span><span>${frNumI(Math.abs(v) * 97 + 412)} vues</span></div>`
+        + `<div class="so-b"><b class="so-t">${esc(t)}</b><p>${esc(a)}${pc ? ' <a data-href="https://matos.vibe/">matos.vibe</a>' : ''}</p><span class="so-tags">${tags.map(x => `<span>${x}</span>`).join('')}</span></div></div>`; }).join('') + '</div>' };
 }
 function webLocalBody() {
   if (!claudeOn) return `<p class="wp-err"><span class="big">ECONNREFUSED</span><span>127.0.0.1:3000 · le serveur de dev est arrêté (les agents aussi).</span><span class="dim">Lancez des agents dans le terminal : ${esc(IDLE ? G.ai : 'claude')}.</span></p>`;
@@ -13985,15 +14089,16 @@ function webLocalBody() {
 /* GitHype (le faux GitHub) et Lolama (le faux site de modèles locaux) : on y installe StudioLM, Lolama et les modèles */
 const ghLink = (u, t) => `<a data-href="${esc(u)}">${esc(t)}</a>`;
 function webGh(u) {
-  const repo = (n, d, st, href) => `<div class="wp-card"><span class="nm">${ghLink(href, n)}</span><span class="dim">${esc(d)}</span><span></span><div class="row"><span class="price">★ ${st}</span></div></div>`;
+  const repo = (n, d, st, href, [lg, c] = ['JavaScript', '#f1e05a']) => `<div class="wp-card"><span class="nm">${ghLink(href, n)}</span><span class="dim">${esc(d)}</span><span></span>`
+    + `<div class="row"><span class="gh-lang"><i style="--c: ${c}"></i>${lg}</span><span class="price">★ ${st}</span></div></div>`;   // le langage du dépôt, et sa pastille
   return { title: 'GitHype · là où le code vient se faire forker', html: `<div class="wp"><h1>GitHype</h1>
     <p class="dim">Là où le code vient se faire forker. 412 millions de dépôts, dont 90 % de « awesome-quelque-chose ».</p>
     ${/github\.com/i.test(u) ? '<p class="wp-band">github.com redirige ici : un agent a racheté le nom de domaine pendant un ship.</p>' : ''}
     <h2>Tendances du jour</h2><div class="wp-grid">
-      ${repo('studiolm / studiolm', 'Des LLM sur votre PC, avec une interface. Votre carte graphique va adorer (elle va chauffer).', '48,2k', 'https://githype.vibe/studiolm/studiolm')}
-      ${repo('lolama / lolama', 'Lancer des modèles en local, en une commande. Aucune API, aucune facture, toute votre VRAM.', '151k', 'https://githype.vibe/lolama/lolama')}
-      ${repo('vibecoder / awesome-vibecoding', 'Une liste de listes de prompts. Mise à jour par un agent toutes les 4 minutes.', '92,4k', 'https://githype.vibe/vibecoder/awesome-vibecoding')}
-      ${repo('leftpad-ai / leftpad-ai', 'left-pad, mais avec un LLM. 4 Go de VRAM pour ajouter des espaces.', '12,3k', 'https://githype.vibe/leftpad-ai/leftpad-ai')}
+      ${repo('studiolm / studiolm', 'Des LLM sur votre PC, avec une interface. Votre carte graphique va adorer (elle va chauffer).', '48,2k', 'https://githype.vibe/studiolm/studiolm', ['TypeScript', '#3178c6'])}
+      ${repo('lolama / lolama', 'Lancer des modèles en local, en une commande. Aucune API, aucune facture, toute votre VRAM.', '151k', 'https://githype.vibe/lolama/lolama', ['Go', '#00add8'])}
+      ${repo('vibecoder / awesome-vibecoding', 'Une liste de listes de prompts. Mise à jour par un agent toutes les 4 minutes.', '92,4k', 'https://githype.vibe/vibecoder/awesome-vibecoding', ['Markdown', '#083fa1'])}
+      ${repo('leftpad-ai / leftpad-ai', 'left-pad, mais avec un LLM. 4 Go de VRAM pour ajouter des espaces.', '12,3k', 'https://githype.vibe/leftpad-ai/leftpad-ai', ['Python (et un LLM)', '#3572a5'])}
       ${repo(`${USER} / ${PROJ}`, `Votre projet. 0 étoile, ${plural(shipped, 'version')} en prod, 412 PR intitulées « fix ».`, '0', `https://githype.vibe/${USER}/${PROJ}`)}
     </div></div>` };
 }
@@ -14085,7 +14190,11 @@ const SITE = {
     foot: ['Vibian · France', 'Mode clair : non soumis au vote de vos agents', 'Confidentialité (relative)', 'Conditions (modifiées hier)', 'Comment fonctionne la recherche : mal'] },
   store: { re: /^https?:\/\/(www\.)?store\.agents\.vibe/i, ico: ['S', '#e8432e'] },
   matos: { re: /^https?:\/\/(www\.)?matos\.vibe/i, ico: ['M', '#ff6a00'] },
-  githype: { re: /^https?:\/\/(www\.)?(githype\.vibe|github\.com|lmstudio\.ai)/i, ico: ['G', '#238636'] },
+  githype: { re: /^https?:\/\/(www\.)?(githype\.vibe|github\.com|lmstudio\.ai)/i, ico: ['G', '#238636'], tone: 'sombre',
+    head: () => siteHead('gh-sh', '<a class="sh-logo" data-href="https://githype.vibe/"><b aria-hidden="true">⑂</b>GitHype</a>',
+      [['Tendances', 'https://githype.vibe/'], ['Mon dépôt', esc(`https://githype.vibe/${USER}/${PROJ}`)], ['Mes PR', esc(`https://githype.vibe/${USER}/${PROJ}/pulls`)]], null,
+      '<span class="gh-q" aria-hidden="true">Rechercher ou sauter à… <kbd>/</kbd></span>'),
+    foot: ['© 2026 GitHype, racheté par un agent pendant un ship', 'Conditions (forkées)', 'Confidentialité (en public)', '412 millions de dépôts, 3 README'] },
   lolama: { re: /^https?:\/\/(www\.)?(lolama\.vibe|ollama\.com)/i, ico: ['L', '#111', '#fff'] },
   telecharge: { re: /^https?:\/\/(www\.)?t[ée]l[ée]charger?\.vibe/i, ico: ['⬇', '#111', '#39ff14'] },
   vibank: { re: /^https?:\/\/(www\.)?(facture|vibank)\.vibe/i, ico: ['V', '#0e9f6e'], tone: 'clair',
@@ -14104,9 +14213,19 @@ const SITE = {
     head: () => siteHead('stp-sh', `<a class="sh-logo" data-href="https://status.vibe/"><b class="stp-dot${IDLE && G.inc ? ' ko' : ''}">●</b>${esc(PROJ)} · status</a>`,
       [['Incidents', 'https://status.vibe/'], ['Le projet', 'http://localhost:3000/'], ['S’abonner (par fax)', null]], null),
     foot: ['Propulsé par un agent qui dit que tout va bien', 'Heures en UTC, à peu près', 'Objectif de disponibilité : 99,99 %, fixé un vendredi'] },
-  so: { re: /^https?:\/\/(www\.)?stackunderflow\.vibe/i, ico: ['≡', '#f48024'] },
-  actu: { re: /^https?:\/\/(www\.)?actu\.vibe/i, ico: ['a', '#b3001b'] },
-  linked: { re: /^https?:\/\/(www\.)?(linkedout\.vibe|linkedin\.com)/i, ico: ['L', '#2563eb'] },
+  so: { re: /^https?:\/\/(www\.)?stackunderflow\.vibe/i, ico: ['≡', '#f48024'], tone: 'clair',
+    head: () => siteHead('so-sh', '<a class="sh-logo" data-href="https://stackunderflow.vibe/"><b aria-hidden="true">≡</b>stack<span>underflow</span></a>',
+      [['Questions', 'https://stackunderflow.vibe/'], ['Étiquettes', null], ['Utilisateurs (partis)', null]], ['Poser une question', 'vibe://recherche?q=comment%20centrer%20une%20div']),
+    foot: ['Contenu sous licence CC BY-SA, recopié par des agents sans attribution', 'Questions fermées depuis 2009', 'Modération : en grève'] },
+  actu: { re: /^https?:\/\/(www\.)?actu\.vibe/i, ico: ['a', '#b3001b'], tone: 'clair',
+    head: () => `<header class="sh ac-sh"><nav class="sh-nav"><span>${esc(new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}</span>`
+      + '<span>Édition du soir</span><span>0 relecture</span></nav><button type="button" class="sh-cta" data-actu="sub">S’abonner · 9,99 $</button></header>',
+    foot: ['© actu.vibe', 'Mentions légales', 'Nous contacter (non)', 'Gérer vos 847 partenaires', 'Charte de déontologie (générée)'] },
+  linked: { re: /^https?:\/\/(www\.)?(linkedout\.vibe|linkedin\.com)/i, ico: ['L', '#2563eb'], tone: 'clair',
+    head: () => siteHead('lk-sh', '<a class="sh-logo" data-href="https://linkedout.vibe/">Linked<b>Out</b></a>',
+      [['Accueil', 'https://linkedout.vibe/'], ['Réseau (0)', null], ['Emplois', 'https://store.agents.vibe/'], ['Notifications (412)', null]], null,
+      `<span class="lk-av" title="${esc(USER)}">${esc(USER[0].toUpperCase())}</span>`),
+    foot: ['LinkedOut Corporation © 2026', 'Accessibilité', 'Conditions générales (acceptées pour vous)', 'Vos données : vendues, mais avec respect'] },
   moon: { re: /^https?:\/\/(www\.)?realmoon\.ai/i, img: 'assets/moon/moon-ai-symbol.webp' },   // le symbole officiel, tel quel (contexte déjà identifié : l'onglet dit Moon AI)
   addons: { re: /^https?:\/\/(www\.)?addons\.firefaux\.vibe/i, ico: ['◍', '#e8590c'] },
   local: { re: /^https?:\/\/localhost:3000/i, ico: ['◆', '#111'] },
