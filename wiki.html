@@ -2,7 +2,7 @@
 <!--
   AI DevOps Chaos Simulator : le wiki (l'aide complète).
   © 2026 LVT-DEV, licence CC BY-NC 4.0. Parodie.
-  Les tableaux sont générés depuis le jeu lui-même (18 753 lignes, version alpha 0.96).
+  Les tableaux sont générés depuis le jeu lui-même (18 786 lignes, version alpha 0.97).
 -->
 <html lang="fr" data-theme="ambre">
 <head>
@@ -313,7 +313,7 @@ body.searching .illus, body.searching .portal, body.searching .hero { display: n
     <div class="herorow"><div class="intro">
     <p class="prompt"><span class="u">dev@prod-01</span> ~/code/atlas <span class="o">❯</span> man chaos-simulator | agent --résumer --ne-rien-oublier</p>
     <h1>Le wiki</h1>
-    <p class="lede">Toutes les commandes du terminal, les touches, l’installation, les plateformes, le store, le matériel et les pannes. Les tableaux sont extraits du jeu lui-même (18 753 lignes) : si le wiki et le jeu se contredisent, le jeu a raison, et c’est un bug du wiki. <span class="dim">L’agent l’a relu. Il dit qu’il l’a relu.</span></p>
+    <p class="lede">Toutes les commandes du terminal, les touches, l’installation, les plateformes, le store, le matériel et les pannes. Les tableaux sont extraits du jeu lui-même (18 786 lignes) : si le wiki et le jeu se contredisent, le jeu a raison, et c’est un bug du wiki. <span class="dim">L’agent l’a relu. Il dit qu’il l’a relu.</span></p>
     <p class="tip"><span class="cc demo" aria-hidden="true"><code>htop</code><span class="ci">⧉</span></span> Un clic sur une commande la copie, prête à coller dans le terminal du jeu.</p>
     <nav class="links" aria-label="Liens">
       <a class="play" href="index.html">❯ Jouer</a>
@@ -515,12 +515,12 @@ body.searching .illus, body.searching .portal, body.searching .hero { display: n
 </ul>
 <h3>Les incidents de prod (l’astreinte)</h3>
 <ul class="facts">
-  <li data-s><b>Après un ship, la prod peut tomber</b> (à partir du 3e) : 7 % de risque par ship, ×1,6 avec Mistral, ×1,4 avec l’IA locale, ×0,9 avec Claude, ×0,6 avec Moon AI ; ×2 le vendredi, ×1,5 entre minuit et 6 h. Les tests unitaires (−20 %), les hooks pre-commit (−15 %) et l’intégration continue (−50 %) le baissent. <button type="button" class="cc" data-copy="incident" aria-label="Copier : incident"><code>incident</code><span class="ci" aria-hidden="true">⧉</span></button> donne le risque du prochain ship.</li>
-  <li data-s><b>PagerDoudou sonne</b> : un badge rouge dans le tableau de bord, et tant que la prod est en panne, des clients se font rembourser chaque seconde (1,2 % d’un ship par seconde, quatre ships au plus, payés à la résolution, dans Vibank) et le ship suivant attend.</li>
+  <li data-s><b>Après un ship, la prod peut tomber</b> (à partir du 10e) : 7 % de risque par ship, ×1,6 avec Mistral, ×1,4 avec l’IA locale, ×0,9 avec Claude, ×0,6 avec Moon AI ; ×2 le vendredi, ×1,5 entre minuit et 6 h ; 25 % au plus. Une panne à la fois : huit minutes de calme après un incident, et rien pendant une fuite de clé ou la panne de votre API principale. Les tests unitaires (−20 %), les hooks pre-commit (−15 %) et l’intégration continue (−50 %) le baissent. <button type="button" class="cc" data-copy="incident" aria-label="Copier : incident"><code>incident</code><span class="ci" aria-hidden="true">⧉</span></button> donne le risque du prochain ship.</li>
+  <li data-s><b>PagerDoudou sonne</b> : un badge rouge dans le tableau de bord, et tant que la prod est en panne, des clients se font rembourser chaque seconde (0,6 % d’un ship par seconde, deux ships au plus, payés à la résolution, dans Vibank) et le ship suivant attend. Chaque panne coûte un point de la note des clients ; dix minutes sans panne, agents au travail, en rendent un (jusqu’à 70).</li>
   <li data-s><b>Le diagnostic</b> : <button type="button" class="cc" data-copy="incident" aria-label="Copier : incident"><code>incident</code><span class="ci" aria-hidden="true">⧉</span></button> donne le symptôme et les pistes. Six pannes : l’API tuée par l’OOM killer (<button type="button" class="cc" data-copy="systemctl status api" aria-label="Copier : systemctl status api"><code>systemctl status api</code><span class="ci" aria-hidden="true">⧉</span></button>), des pods en CrashLoopBackOff (<button type="button" class="cc" data-copy="kubectl get pods" aria-label="Copier : kubectl get pods"><code>kubectl get pods</code><span class="ci" aria-hidden="true">⧉</span></button>), le disque plein (<button type="button" class="cc" data-copy="df -h" aria-label="Copier : df -h"><code>df -h</code><span class="ci" aria-hidden="true">⧉</span></button>), le certificat expiré (<button type="button" class="cc" data-copy="certbot certificates" aria-label="Copier : certbot certificates"><code>certbot certificates</code><span class="ci" aria-hidden="true">⧉</span></button>), le DNS (<button type="button" class="cc" data-copy="dig atlas.vibe" aria-label="Copier : dig atlas.vibe"><code>dig atlas.vibe</code><span class="ci" aria-hidden="true">⧉</span></button>, puis <button type="button" class="cc" data-copy="git log" aria-label="Copier : git log"><code>git log</code><span class="ci" aria-hidden="true">⧉</span></button>), la base saturée (<button type="button" class="cc" data-copy="journalctl -u postgresql" aria-label="Copier : journalctl -u postgresql"><code>journalctl -u postgresql</code><span class="ci" aria-hidden="true">⧉</span></button>).</li>
-  <li data-s><b>La réparation</b> : la bonne commande, et elle seule (souvent avec sudo). Une autre ne sert à rien : « toujours en panne ». Moins d’une minute : un succès.</li>
-  <li data-s><b>La confier à un agent</b> : <button type="button" class="cc" data-copy="incident agent" aria-label="Copier : incident agent"><code>incident agent</code><span class="ci" aria-hidden="true">⧉</span></button>. Il relit tous les logs (deux millions de tokens) et répare souvent : 9 fois sur 10 avec Moon AI, 3 sur 4 avec Claude, 4 sur 10 avec Mistral. Sinon, il empire les choses : les remboursements accélèrent de moitié.</li>
-  <li data-s><b>Au bout de dix minutes</b>, quelqu’un redémarre tout au hasard, et ça marche. Hors de vue (onglet masqué), l’astreinte s’en charge. Le skill monitoring en prod donne la cause et réduit les remboursements de 40 % ; les runbooks donnent la commande, celle d’un autre incident une fois sur trois.</li>
+  <li data-s><b>La réparation</b> : la bonne commande, et elle seule (souvent avec sudo). Tant que vous n’en avez jamais réparé un vous-même, l’incident la donne. Une autre ne sert à rien : « toujours en panne ». Moins d’une minute : un succès.</li>
+  <li data-s><b>La confier à un agent</b> : <button type="button" class="cc" data-copy="incident agent" aria-label="Copier : incident agent"><code>incident agent</code><span class="ci" aria-hidden="true">⧉</span></button>. Il relit tous les logs (deux millions de tokens) et répare souvent : 9 fois sur 10 avec Moon AI, 3 sur 4 avec Claude, 4 sur 10 avec Mistral. Sinon, il empire les choses : les remboursements accélèrent de moitié (×2,25 au plus).</li>
+  <li data-s><b>Au bout de quatre minutes</b>, quelqu’un redémarre tout au hasard, et ça marche. Hors de vue (onglet masqué), l’astreinte s’en charge. Le skill monitoring en prod donne la cause et réduit les remboursements de 40 % ; les runbooks donnent la commande, celle d’un autre incident une fois sur trois.</li>
   <li data-s><b>status.vibe</b>, dans Firefaux : l’état des services, l’incident en cours, l’historique et la disponibilité. <button type="button" class="cc" data-copy="incident log" aria-label="Copier : incident log"><code>incident log</code><span class="ci" aria-hidden="true">⧉</span></button> : le même historique, dans le terminal.</li>
 </ul>
 <h3>La fin de partie : l’introduction en bourse</h3>
@@ -613,7 +613,7 @@ body.searching .illus, body.searching .portal, body.searching .hero { display: n
   </main>
 </div>
 <footer>
-  <p>Sources : le code du jeu (index.html, 18 753 lignes). Les prix, effets, modèles, pièces et paquets sont extraits automatiquement ; les temps de progression viennent d’une simulation qui achète toujours le bon objet au bon moment.</p>
+  <p>Sources : le code du jeu (index.html, 18 786 lignes). Les prix, effets, modèles, pièces et paquets sont extraits automatiquement ; les temps de progression viennent d’une simulation qui achète toujours le bon objet au bon moment.</p>
   <p>© 2026 LVT-DEV · <a href="https://creativecommons.org/licenses/by-nc/4.0/deed.fr">CC BY-NC 4.0</a>, pas d’usage commercial · parodie, sans lien avec Anthropic, OpenAI, Mistral AI, GitHub, Ollama, LM Studio ni le projet Xfce. Les couleurs suivent celles choisies dans le jeu.</p>
 </footer>
 <p id="copied" role="status" aria-live="polite"></p>

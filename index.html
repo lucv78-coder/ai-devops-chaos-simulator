@@ -2452,7 +2452,7 @@ const B = () => ri(2, 14);                       // delay between lines of a bur
 const H = (...parts) => ({ h: parts.map(p => Array.isArray(p) ? `<span class="${p[1]}">${esc(p[0])}</span>` : esc(p)).join('') });
 let capt = null, shIn = null, shErrs = 0;   // le shell : capt, la sortie d'une étape de tube (ou d'une redirection) gardée au lieu d'être affichée ; shIn, son entrée standard ; shErrs, les erreurs affichées (pour && et ||)
 
-const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.96', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
+const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.97', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
 /* réglages du joueur, gardés dans ce navigateur (la liste modulable SETTINGS est plus bas) */
 const PREFS_KEY = 'aidcs:prefs';
 const PREFS = (() => { try { const o = JSON.parse(localStorage.getItem(PREFS_KEY)); return o && typeof o === 'object' ? o : {}; } catch { return {}; } })();
@@ -3162,7 +3162,7 @@ function setupMig(o) {                            // sauvegarde d'avant la machi
 const G_DEF = () => ({ v: 1, t0: Date.now(), money: 0, shipped: 0, ai: 'mistral', own: { mistral: 1 }, cli: {}, pk: [], agents: 1, term: 0, sk: {}, lead: 0, pc: { cpu: 0, mobo: 0, ram: 0, gpu: 0, disk: 0, psu: 0, cool: 0 },
   prog: 0, bill: 0, model: '', running: 0, earned: 0, spent: 0, elec: 0, elecT: 0, elecTot: 0, kwh: 0, t: Date.now(),
   ff: { addons: {} }, mal: {}, tx: [], urssaf: { paid: 0, n: 0 }, ipo: { n: 0, so: 0, best: 0 }, vh: [],
-  inc: null, incS: { n: 0, fix: 0, best: 0, lost: 0, log: [] }, mail: { box: [], seq: 0, next: 0 }, rep: 70, dil: 1, debt: 0, chal: '',
+  inc: null, incS: { n: 0, fix: 0, best: 0, lost: 0, log: [], calm: 0, ok: 0 }, mail: { box: [], seq: 0, next: 0 }, rep: 70, dil: 1, debt: 0, chal: '',
   pr: { open: [], seq: 412, merged: 0, closed: 0, blind: 0, caught: 0, lines: 0, read: 0, next: 0 }, world: { ev: null, next: 0, n: 0, log: [] }, hum: {}, humS: { paid: 0, quit: 0 },
   key: { v: 1, tracked: 0, again: 0, next: 0 }, leak: null, leakS: { n: 0, best: 0, lost: 0 }, zrc: { next: 0, n: 0 }, cron: { u: '', root: '', ok: {}, saved: 0 }, git: { br: 'main', brs: [], st: 0, rv: -1 }, pt: { cur: 'classique', own: { classique: 1 } }, ep: {}, mkt: 0, xfw: {}, xfd: { wall: 'logo', ico: {}, boot: 0 }, xfp: {} });   // Firefaux, logiciels malveillants, Vibank, URSSAF : une partie neuve les a aussi
 let G = (() => { try { const o = JSON.parse(localStorage.getItem(SAVE_KEY)); return o?.v === 1 ? { ...G_DEF(), ...setupMig(o) } : G_DEF(); } catch { return G_DEF(); } })();
@@ -13409,11 +13409,17 @@ function webBourse() {
 }
 
 /* ---------- les incidents de prod (l'astreinte) : après un ship, la prod peut tomber ----------
-   Le risque : 7 % par ship (à partir du 3e), plus avec Mistral et l'IA locale, moins avec Claude et Moon AI ; ×2 le vendredi, ×1,5 la nuit ;
-   les tests, les hooks et l'intégration continue le baissent. PagerDoudou sonne ; tant que la prod est en panne, des clients se font
-   rembourser (payé à la résolution, dans Vibank, au plus quatre ships) et le ship suivant attend. On diagnostique dans le terminal
-   (incident, systemctl, journalctl, kubectl, df, dig, certbot, git log) et on répare avec la bonne commande, ou on confie l'incident
-   à un agent (il peut empirer les choses). Au bout de dix minutes, quelqu'un redémarre tout au hasard ; onglet masqué : l'astreinte s'en charge.
+   Le risque : 7 % par ship (à partir du 10e), plus avec Mistral et l'IA locale, moins avec Claude et Moon AI ; ×2 le vendredi, ×1,5 la nuit,
+   25 % au plus ; les tests, les hooks et l'intégration continue le baissent. Une panne à la fois : huit minutes de calme après un incident,
+   et rien pendant une fuite de clé ou la panne de l'API principale. PagerDoudou sonne ; tant que la prod est en panne, des clients se font
+   rembourser (0,6 % d'un ship par seconde, payé à la résolution, dans Vibank, au plus deux ships) et le ship suivant attend. On diagnostique
+   dans le terminal (incident, systemctl, journalctl, kubectl, df, dig, certbot, git log) et on répare avec la bonne commande (tant qu'on n'en
+   a jamais réparé un soi-même, le jeu la donne), ou on confie l'incident à un agent (il peut empirer les choses : ×2,25 au plus). Au bout de
+   quatre minutes, quelqu'un redémarre tout au hasard ; onglet masqué : l'astreinte s'en charge. Dix minutes sans panne, agents au travail :
+   la note des clients remonte d'un point (jusqu'à 70).
+   Équilibrage (P75, 30 nov. 2026) : avant, le risque partait du 3e ship, sans calme ni plafond (50 %), 1,2 % d'un ship par seconde jusqu'à
+   quatre ships, dix minutes avant le redémarrage, et la note ne remontait pas ; trois parties simulées : 4 à 5 incidents la première heure,
+   une partie enlisée (sim_partie.py).
    EV_ON : les événements au hasard, coupés quand un robot pilote le navigateur (les suites de test), sauf avec ?ev=1. */
 const EV_ON = Q.get('ev') === '1' || (Q.get('ev') !== '0' && !navigator.webdriver);
 const INC_KINDS = {
@@ -13440,16 +13446,38 @@ const INC_PM = ['Cause racine : un vendredi.', 'Action corrective : ajouter un a
 const INC_GIT = { oom: 'perf(cache): charger tout le catalogue en mémoire (plus rapide)', deploy: 'refactor(config): renommer config.prod en config.prod.final.v2 (presque partout)',
   disk: 'chore(logs): journaliser chaque token, pour la transparence', cert: 'chore(cron): couper certbot-renew.timer (il faisait du bruit)',
   db: 'perf(db): supprimer pgbouncer, inutile (on a déjà Postgres)', dns: 'chore(dns): nettoyer la zone (supprimé les enregistrements inutiles : A, AAAA)' };
-const INC_CAP = 4, INC_AUTO = 600, INC_AWAY = 90;   // INC_AWAY : absent, le temps qu’un agent d’astreinte remarque et redémarre (le SRE : moitié moins)                // les remboursements : au plus quatre ships ; dix minutes : quelqu'un redémarre tout au hasard
+const INC_CAP = 2, INC_AUTO = 240, INC_AWAY = 90, INC_RATE = .006;   // les remboursements : 0,6 % d'un ship par seconde, au plus deux ships ; quatre minutes : quelqu'un redémarre tout au hasard ; INC_AWAY : absent, le temps qu’un agent d’astreinte remarque et redémarre (le SRE : moitié moins)
+const INC_FROM = 10, INC_GAP = 480, INC_PMAX = .25, INC_XMAX = 2.25, INC_REP = 600;   // pas avant le 10e ship ; huit minutes de calme après un incident ; 25 % par ship au plus ; un agent raté : ×2,25 au plus ; dix minutes sans panne : la note des clients +1 (jusqu'à 70)
 const OPS = new Set(['systemctl', 'journalctl', 'kubectl', 'df', 'dig', 'nslookup', 'host', 'certbot', 'git']);
-const incRate = () => ECO.value(shipped) * .012 * (G.sk.sentry ? .6 : 1);   // $ remboursés par seconde de panne (le monitoring les repère plus tôt)
+const incRate = () => ECO.value(shipped) * INC_RATE * (G.sk.sentry ? .6 : 1);   // $ remboursés par seconde de panne (le monitoring les repère plus tôt)
 const incDur = I => Math.max(0, (Date.now() - I.t0) / 1000);
 const lcFirst = t => t.charAt(0).toLowerCase() + t.slice(1);
-function incRisk() {                               // la probabilité qu'un ship fasse tomber la prod
-  if (!IDLE || shipped < 3) return 0;
+function incRisk() {                               // la probabilité qu'un ship fasse tomber la prod (0 : voir incCalm)
+  if (!IDLE || incCalm()) return 0;
   const d = new Date(), plat = { mistral: 1.6, local: 1.4, codex: 1, claude: .9, moon: .6 }[G.ai] ?? 1;
-  return Math.min(.5, .07 * plat * (isFri() ? 2 : 1) * (d.getHours() < 6 ? 1.5 : 1) * skillMult('inc') * humanK('inc') * (G.git?.rv === shipped ? .6 : 1));   // relu (git log -p) : −40 %
+  return Math.min(INC_PMAX, .07 * plat * (isFri() ? 2 : 1) * (d.getHours() < 6 ? 1.5 : 1) * skillMult('inc') * humanK('inc') * (G.git?.rv === shipped ? .6 : 1));   // relu (git log -p) : −40 %
 }
+function incCalm() {                               // pourquoi la prod ne peut pas tomber au prochain ship ('' : elle peut)
+  if (shipped < INC_FROM) return `pas avant le ${INC_FROM}e ship`;
+  if (G.incS.calm > 0) return `calme après le dernier incident : encore ${fmtEta(Math.ceil(G.incS.calm))}`;
+  if (G.leak) return 'une clé fuit déjà : une panne à la fois';
+  if (worldOn('api') && G.world.ev.p === G.ai) return `l’API ${CLIS[G.ai].label} est déjà en panne : une panne à la fois`;
+  return '';
+}
+function incQuiet(dt) {                            // le temps qui passe, agents au travail : le calme après un incident s'écoule ; sans panne, la note des clients remonte
+  const S = G.incS;
+  if (!S) return;
+  if (S.calm > 0) S.calm = Math.max(0, S.calm - dt);
+  if (!IDLE || G.inc) { S.ok = 0; return; }
+  S.ok = (S.ok || 0) + dt;
+  while (S.ok >= INC_REP) {                        // un point toutes les dix minutes sans panne, jusqu'à 70 (la note du départ)
+    S.ok -= INC_REP;
+    if ((G.rep ?? 70) >= 70) continue;
+    G.rep = (G.rep ?? 70) + 1;
+    if (dt <= 2) hudNote(`★ dix minutes sans panne : la note des clients remonte (${repStars()})`, 'ok');
+  }
+}
+const incGuide = () => !G.ach?.pager && !G.sk.runbook;   // tant que vous n'avez jamais réparé un incident vous-même : le jeu donne la commande
 function incStart(k) {                             // PagerDoudou sonne
   if (!IDLE || G.inc) return false;
   if (!INC_KINDS[k]) k = pick(Object.keys(INC_KINDS));
@@ -13465,6 +13493,7 @@ function incStart(k) {                             // PagerDoudou sonne
   buzz([90, 60, 90, 60, 90]);                      // le pager, au doigt
   shellPrint(H(['  La prod est en panne : des clients se font rembourser chaque seconde, et le prochain ship attend. ', 'dim'], ['incident', 'org'],
     [' : le diagnostic · ', 'dim'], ['incident agent', 'org'], [' : le confier à un agent.', 'dim']));
+  if (incGuide()) shellPrint(H(['  Votre premier incident : ', 'okc'], 'la commande qui répare, c’est ', [K.how, 'org'], ['. Une fois réparé vous-même, ce sera à vous de la trouver.', 'dim']));
   if (leadOn()) leadLog(H(['▲ ', 'errc'], `${I.id}: production is down (${K.sym}). Not my code.`));
   hudNote(`▲ ${I.id} : ${lcFirst(K.t)} · incident`, 'bug');
   toast(`<b>PagerDoudou</b> · ${esc(I.id)} · ${esc(K.t)}`, 5000);
@@ -13476,6 +13505,7 @@ function incEnd(how) {                             // la prod repart : les rembo
   if (!I) return;
   const K = INC_KINDS[I.k], dur = incDur(I), lost = Math.round(I.lost * 100) / 100, S = G.incS;
   G.inc = null;
+  S.calm = INC_GAP; S.ok = 0;                      // huit minutes de calme : pas d'incident au prochain ship
   G.money -= lost;
   txAdd('incident', `Remboursements clients · ${I.id} (${lcFirst(K.t)})`, -lost);
   S.lost += lost;
@@ -13520,10 +13550,11 @@ function incAgent(force) {                         // confier l'incident à un a
       if (provider === 'moon') shellPrint(H(['☾ ', 'org'], 'Moon : résolu. Les autres agents en seraient encore à ouvrir un post-mortem pour en parler.'));
       return incEnd('agent');
     }
-    I.x *= 1.5;
+    const x0 = I.x;
+    I.x = Math.min(INC_XMAX, I.x * 1.5);
     ach('pire');
     shellPrint(H(['  ● ', 'errc'], `${who} : « ${pick(INC_WORSE)} »`));
-    shellPrint(H(['✗ ', 'errc'], `${I.id} : toujours en panne, et les remboursements accélèrent (×${frx(+I.x.toFixed(2))}). `, ['incident', 'org'], ' pour reprendre la main.'));
+    shellPrint(H(['✗ ', 'errc'], `${I.id} : toujours en panne, et les remboursements ${I.x > x0 ? 'accélèrent' : 'restent au plus haut'} (×${frx(+I.x.toFixed(2))}). `, ['incident', 'org'], ' pour reprendre la main.'));
     saveGame();
   });
 }
@@ -13537,7 +13568,7 @@ function incCmd(rest) {                            // incident : la panne en cou
       ...S.log.slice().reverse().map(([t, k, d, l, h]) => [`  ${txDate(t)}  ${(INC_KINDS[k]?.t || k).padEnd(44)} ${fmtEta(d).padStart(9)}  ${('−$' + usd(l)).padStart(12)}  ${INC_HOW[h] || h}`, '', 15])]);
   }
   if (!I) return printLines([[H(['✓ ', 'okc'], 'Aucun incident ouvert : la prod est verte (pour l’instant).'), '', 20],
-    [`${S.n ? `${plural(S.n, 'incident')} depuis le début de la startup · ` : ''}risque au prochain ship : ${Math.round(incRisk() * 100)} %${isFri() ? ' (vendredi : ×2)' : ''} · incident log : l’historique · status.vibe, dans Firefaux`, 'dim', 20]]);
+    [`${S.n ? `${plural(S.n, 'incident')} depuis le début de la startup · ` : ''}risque au prochain ship : ${Math.round(incRisk() * 100)} %${incCalm() ? ` (${incCalm()})` : isFri() ? ' (vendredi : ×2)' : ''} · incident log : l’historique · status.vibe, dans Firefaux`, 'dim', 20]]);
   const K = INC_KINDS[I.k];
   if (G.sk.runbook && !I.rb) I.rb = chance(1 / 3) ? pick(Object.keys(INC_KINDS).filter(x => x !== I.k)) : I.k;   // une fois sur trois, la procédure d'un autre incident
   return printLines([
@@ -13546,6 +13577,7 @@ function incCmd(rest) {                            // incident : la panne en cou
     [H('  Remboursements : ', [`−$${usd(I.lost)}`, 'errc'], ` (−$${usd(incRate() * I.x * 60)} par minute, au plus $${usd(ECO.value(shipped) * INC_CAP)}) · le prochain ship attend`), '', 20],
     ...(G.sk.sentry ? [[H('  Monitoring : ', [K.cause, 'org']), '', 20]] : []),
     ...(G.sk.runbook ? [[H('  Runbook (écrit par un agent) : ', [INC_KINDS[I.rb].how, 'org']), '', 20]] : []),
+    ...(incGuide() ? [[H('  La commande qui répare (votre premier incident) : ', [K.how, 'org']), '', 20]] : []),
     [H(['  Pistes : ', 'dim'], ['systemctl status <service>', 'org'], ' · ', ['journalctl -u <service>', 'org'], ' · ', ['kubectl get pods', 'org'], ' · ', ['df -h', 'org'], ' · ',
       [`dig ${PROJ}.vibe`, 'org'], ' · ', ['certbot certificates', 'org'], ' · ', ['git log', 'org']), '', 20],
     [H(['  Services : api, postgresql, pgbouncer, nginx · ', 'dim'], ['incident agent', 'org'], [' : le confier à un agent (il peut empirer les choses)', 'dim']), '', 20],
@@ -16875,7 +16907,7 @@ function ecoOffline(secs, session = true) {
   let work = 0, bugs = 0, costS = main.lead;
   teams.forEach(({ k, r }) => { const up = 1 / (1 + r.crash * r.down); work += r.per * k * up; bugs += r.bug * k * up; costS += r.cost * k * up; });
   const out = { ships: 0, gain: 0, cost: 0, fails: 0, elec: 0, urssaf: 0 }, loss = bugLossNow(), back = G.sk.flags ? .8 : .5, m0 = G.money;
-  const pay = s => { const c = costS * s; G.bill += c; G.spent += c; out.cost += c; out.elec += elecTick(hw, s); if (session) { usage.usd += c; } };
+  const pay = s => { const c = costS * s; G.bill += c; G.spent += c; out.cost += c; out.elec += elecTick(hw, s); if (session) { usage.usd += c; } incQuiet(s); };
   let t = secs;
   while (t > 0 && out.ships < 10000) {
     const w = ECO.work(shipped), net = Math.max(work * (1 - BUG_CAP), work - bugs * loss * w);
@@ -16899,6 +16931,7 @@ function ecoOffline(secs, session = true) {
       out.incLost = (out.incLost || 0) + l;
       Object.assign(G.incS, { n: G.incS.n + 1, lost: G.incS.lost + l, log: [...G.incS.log, [Date.now(), pick(Object.keys(INC_KINDS)), d, Math.round(l * 100) / 100, sre ? 'sre' : 'away']].slice(-12) });
       G.rep = Math.max(40, (G.rep ?? 70) - 1);
+      G.incS.calm = INC_GAP; G.incS.ok = 0;        // puis huit minutes de calme
       t -= d;                                      // la prod en panne : le ship suivant attend
     }
   }
@@ -17010,7 +17043,7 @@ function ecoTick() {
       const o = ecoOffline(Math.min(dt, ECO.offlineMax));
       if (o.inc) hudNote(`En arrière-plan : ${plural(o.inc, 'incident')} de prod, personne d’astreinte : −$${usd(o.incLost)}`, 'bug');
       else if (o.ships) hudNote(`En arrière-plan : ${plural(o.ships, 'projet')} shippé${o.ships > 1 ? 's' : ''}, +$${usd(o.gain)}`, 'ok');
-    } else ecoLive(dt, now);
+    } else { ecoLive(dt, now); incQuiet(dt); }
     if (dt <= 2 && !document.hidden) boostTick(dt);   // onglet masqué : le chrono attend votre retour (le bonus ne s'applique pas hors de vue)
   }
   renderHud();
