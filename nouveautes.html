@@ -137,9 +137,9 @@ footer p + p { margin-top: .5em; }
   </nav>
 
   <div class="stats" role="list" aria-label="En chiffres">
-    <div role="listitem"><b>95</b><span>mises à jour</span></div>
-    <div role="listitem"><b>193 h 00</b><span>du premier au dernier commit</span></div>
-    <div role="listitem"><b>6 492 → 18 745</b><span>lignes dans index.html</span></div>
+    <div role="listitem"><b>96</b><span>mises à jour</span></div>
+    <div role="listitem"><b>195 h 44</b><span>du premier au dernier commit</span></div>
+    <div role="listitem"><b>6 492 → 18 753</b><span>lignes dans index.html</span></div>
     <div role="listitem"><b>0</b><span>ligne relue (stable)</span></div>
   </div>
   <p class="legend"><b class="p">+</b> ajouté · <b class="t">~</b> modifié · <b class="m">−</b> retiré</p>
@@ -147,6 +147,7 @@ footer p + p { margin-top: .5em; }
   <nav class="toc" aria-labelledby="toc-t">
     <h2 id="toc-t">Sommaire</h2>
     <ol>
+      <li><span class="n">#96</span><time datetime="2026-11-30T15:11">15 h 11</time><a href="#correctif-verrou">Correctif : l’écran verrouillé, au clavier</a></li>
       <li><span class="n">#95</span><time datetime="2026-11-30T12:27">12 h 27</time><a href="#corbeille">La corbeille : elle garde enfin quelque chose</a></li>
       <li><span class="n">#94</span><time datetime="2026-11-30T09:19">09 h 19</time><a href="#web-boutiques">Le Web en couleurs : les boutiques (le store, matos.vibe, telecharge.vibe, localhost)</a></li>
       <li><span class="n">#93</span><time datetime="2026-11-30T09:14">09 h 14</time><a href="#web-communautes">Le Web en couleurs : les communautés (GitHype, StackUnderflow, LinkedOut, actu.vibe)</a></li>
@@ -245,8 +246,22 @@ footer p + p { margin-top: .5em; }
     </ol>
   </nav>
 
-  <article class="maj latest" id="corbeille" aria-labelledby="t95">
-    <p class="meta"><span class="n">#95</span><span class="new">dernière</span><span class="v">alpha 0.95</span><time datetime="2026-11-30T12:27">30 nov. 2026 · 12 h 27</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/8b9641d">8b9641d</a><span>18 453 → 18 745 lignes</span></p>
+  <article class="maj latest" id="correctif-verrou" aria-labelledby="t96">
+    <p class="meta"><span class="n">#96</span><span class="new">dernière</span><span class="v">alpha 0.96</span><time datetime="2026-11-30T15:11">30 nov. 2026 · 15 h 11</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/6ce2535">6ce2535</a><span>18 745 → 18 753 lignes</span></p>
+    <h2 id="t96"><a href="#correctif-verrou">Correctif : l’écran verrouillé, au clavier</a></h2>
+    <ul>
+      <li>L’écran verrouillé d’Xfce prend enfin le mot de passe. Quand un terminal était la fenêtre active derrière lui, chaque touche partait dans ce terminal caché : le champ restait vide, et Entrée y lançait la commande. La frappe va maintenant au champ.</li>
+      <li>Où que soit le focus : après un clic à côté du champ, sur le bouton Déverrouiller, ou en sortant de veille avec l’éditeur ouvert, la touche s’écrit dans le mot de passe. Tab passe du champ au bouton et ne sort plus de l’écran. Un mot de passe vide rend la main au champ.</li>
+      <li>Derrière l’écran, plus rien ne bouge au clavier : ni les onglets (0 à 9, Ctrl+B), ni la pause. Un ship ou un redémarrage pendant ce temps ne rend plus la main au terminal. Une fois déverrouillé, la frappe y retourne.</li>
+    </ul>
+    <blockquote>« Depuis la mise à jour 84, le mot de passe de l’écran verrouillé partait en clair dans le terminal de prod. Les agents ont trouvé ça normal : c’est là qu’ils rangent les leurs. »<cite>l’agent, 15 h 11</cite></blockquote>
+    <div class="shots">
+      <figure><a href="assets/screen-verrou-clavier.png" title="Voir en grand"><img src="assets/screen-verrou-clavier.png" width="900" height="540" loading="lazy" alt="L’écran verrouillé d’Xfce : l’heure en grand, la date, « dev · prod-01 », Session verrouillée, le champ du mot de passe rempli de sept points, le bouton Déverrouiller ; en dessous, « Pendant ce temps : 2 ships, $3,42 de tokens. Les agents n’ont pas besoin de vous. »"></a><figcaption>L’écran verrouillé : le mot de passe s’écrit enfin dans le champ.</figcaption></figure>
+    </div>
+  </article>
+
+  <article class="maj" id="corbeille" aria-labelledby="t95">
+    <p class="meta"><span class="n">#95</span><span class="v">alpha 0.95</span><time datetime="2026-11-30T12:27">30 nov. 2026 · 12 h 27</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/8b9641d">8b9641d</a><span>18 453 → 18 745 lignes</span></p>
     <h2 id="t95"><a href="#corbeille">La corbeille : elle garde enfin quelque chose</a></h2>
     <ul>
       <li>La Corbeille du bureau marche, comme sous Xfce : Suppr y met un fichier, sans confirmation, et la glisser dessus aussi ; Maj+Suppr supprime pour de bon, après confirmation. Pleine, son icône change. Le menu d’un fichier propose les deux.</li>

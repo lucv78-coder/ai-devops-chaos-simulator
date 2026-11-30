@@ -13,11 +13,11 @@
 <p align="center"><sub>Les chiffres sortent des <a href="https://lucv78-coder.github.io/ai-devops-chaos-simulator/nouveautes.html">nouveautés</a> : le journal des mises à jour, raconté par l'agent qui n'a rien relu.</sub></p>
 
 <p align="center">
-  <img src="assets/badges/version.svg" alt="version : alpha 0.95">
+  <img src="assets/badges/version.svg" alt="version : alpha 0.96">
   <img src="assets/badges/build.svg" alt="build : passing / failing / hallucinating / vibing">
   <img src="assets/badges/coverage.svg" alt="coverage : 98 % / 137 % / 420 % / NaN %">
   <img src="assets/badges/tests.svg" alt="tests : 0 / 0 passed">
-  <img src="assets/badges/relues.svg" alt="lignes relues : 0 / 18 745">
+  <img src="assets/badges/relues.svg" alt="lignes relues : 0 / 18 753">
   <br>
   <img src="assets/badges/review.svg" alt="code review : LGTM (par l'agent)">
   <img src="assets/badges/deploy.svg" alt="deploy : vendredi 17 h">
@@ -85,7 +85,7 @@ C'est un idle game : le jeu se joue tout seul. Comme votre carrière depuis 2025
 - **La zone de notifications.** Dans le tableau de bord de Xfce : les courriels non lus, l'incident en cours, les PR ouvertes, la panne du monde, la clé exposée. Un clic ouvre la bonne appli (Blunderbird, status.vibe, GitHype, le terminal), et le journal garde les notifications qui ont filé. Au doigt, sur téléphone, le tableau de bord grandit : un seul bouton « ▤ » pour toutes les fenêtres, et une seule icône pour les notifications, avec leur texte dans le journal.
 - **Des greffons dans le tableau de bord.** Le graphe du processeur (un clic ouvre htop), la météo de la prod (grand soleil, pluie de bugs, orage pendant un incident, tempête tous les vendredis ; la température est celle du processeur), un volume général pour VLC et la musique de l'ultracode, la facture détaillée par modèle, et un calendrier sous l'horloge : les vendredis, les jours d'incident, les jours sans incident et les prochaines tâches cron.
 - **Le tableau de bord se règle.** Clic droit, ou Paramètres du bureau › Tableau de bord : en haut ou en bas, trois tailles, le masquage automatique, le verrouillage, le regroupement des fenêtres, et les éléments à afficher, dans l'ordre que vous voulez. Vos agents l'« optimisent » de temps en temps, sans demander. Et quand le PC patate swappe : « Le tableau de bord s'est fermé de manière inattendue » ; `xfce4-panel` le relance.
-- **Quatre espaces de travail, et un écran verrouillé.** Prod, Dev, Réunions (personne ne vient) et Vendredi : `Ctrl+Alt+Page↑ Page↓` ou la molette pour passer de l'un à l'autre, `Ctrl+Alt+Maj+← →` pour emporter une fenêtre. Vos agents y emmènent parfois la leur, « pour se concentrer ». Le menu dev ▾ verrouille l'écran (les agents shippent pendant ce temps), met en veille, et propose d'éteindre, avec la facture en cours. Les agents annulent l'arrêt.
+- **Quatre espaces de travail, et un écran verrouillé.** Prod, Dev, Réunions (personne ne vient) et Vendredi : `Ctrl+Alt+Page↑ Page↓` ou la molette pour passer de l'un à l'autre, `Ctrl+Alt+Maj+← →` pour emporter une fenêtre. Vos agents y emmènent parfois la leur, « pour se concentrer ». Le menu dev ▾ verrouille l'écran (tapez n'importe quel mot de passe ; les agents shippent pendant ce temps), met en veille, et propose d'éteindre, avec la facture en cours. Les agents annulent l'arrêt.
 - **Hardware-in-the-loop.** Vous démarrez sur un PC patate, boîtier ouvert, posé par terre. Lancez trop d'agents et il rame, swappe, chauffe à 94 °C, puis part en kernel panic. L'agent appelle ça « un redémarrage planifié ».
 - **La facture d'électricité.** Le compteur tourne tant que les agents travaillent : ce que tire le PC, overclocking compris, divisé par le rendement de l'alim (la no-name en perd un tiers). Payée à chaque ship, avec les tokens. L'IA locale ne paie pas de tokens, mais elle paie l'électricité. Les contrats Vibe Énergie vont des heures creuses au petit réacteur modulaire.
 - **Les succès, dans Steam.** 129 succès (dont 31 cachés) : ships, trésorerie, matériel, BIOS, memtest86+, et quelques bêtises (rm -rf /, shipper un vendredi). Steam s'ouvre enfin dans Xfce, avec la fiche du jeu, le temps de jeu et des pourcentages de joueurs inventés. Une notification à chaque succès. Rien ne se débloque dans le bac à sable : c'est de la triche.
@@ -116,7 +116,7 @@ C'est un idle game : le jeu se joue tout seul. Comme votre carrière depuis 2025
 - **Bouton « tout effacer ».** Paramètres, Réinitialiser la partie, deux clics. L'agent a appris à demander confirmation. Une fois.
 - **Au doigt.** Sur un téléphone ou une tablette, le texte grandit (12 px au moins, 9 avant : il fallait plisser les yeux pour lire la facture), les boutons se touchent sans viser (44 px), et l'iPhone ne zoome plus dans le terminal à chaque commande. Le store garde « Fermer » en vue, les réglages se changent avec ◀ ▶, et la fenêtre des agents tient enfin dans l'écran. En bas, la barre du pouce remplace les lettres du clavier : Agents, Store, Ship, Terminal, Menu ; glissez de côté pour changer d'onglet. Dans le terminal, une commande affichée se touche (elle se pose sur la ligne, sans partir en prod), ↵ la lance sans ouvrir le clavier, et le clavier ouvert a sa rangée de touches : Tab, ↑ ↓, ^C, les tubes. Le clavier ne s'ouvre que si on touche la ligne, et les alertes du tableau de bord (clé exposée, incident) passent sous la barre de ship au lieu de lui marcher dessus. Sous Xfce, l'appui long fait le clic droit, même sur iPhone. Ajouté à l'écran d'accueil, le jeu s'ouvre en plein écran comme une appli (« Chaos Sim »), et le téléphone vibre pendant les incidents, comme un pager.
 - **Exporter, importer.** Paramètres, Exporter la partie : un fichier .vibe, et le même code dans le presse-papiers. Dans un autre navigateur, Importer une partie la reprend, disque, succès et temps de jeu compris. Les agents, eux, n'ont toujours pas de sauvegarde.
-- **Monolithe artisanal.** 1 fichier, 18 745 lignes, 0 dépendance. Une seule exception : une police d'écriture, l'agent a insisté. Le [journal des mises à jour](https://lucv78-coder.github.io/ai-devops-chaos-simulator/nouveautes.html) a eu droit à sa propre page : l'agent venait de découvrir qu'on pouvait créer un deuxième fichier. Puis un troisième : le [wiki](https://lucv78-coder.github.io/ai-devops-chaos-simulator/wiki.html), illustré, avec toutes les commandes (chacune se copie d'un clic), le store et le matériel. Puis un manifeste d'appli et quatre icônes : le jeu voulait son icône sur l'écran d'accueil des téléphones.
+- **Monolithe artisanal.** 1 fichier, 18 753 lignes, 0 dépendance. Une seule exception : une police d'écriture, l'agent a insisté. Le [journal des mises à jour](https://lucv78-coder.github.io/ai-devops-chaos-simulator/nouveautes.html) a eu droit à sa propre page : l'agent venait de découvrir qu'on pouvait créer un deuxième fichier. Puis un troisième : le [wiki](https://lucv78-coder.github.io/ai-devops-chaos-simulator/wiki.html), illustré, avec toutes les commandes (chacune se copie d'un clic), le store et le matériel. Puis un manifeste d'appli et quatre icônes : le jeu voulait son icône sur l'écran d'accueil des téléphones.
 
 ## <img src="assets/readme/g-hardware.svg" width="30" height="30" align="top" alt=""> Le matériel
 
@@ -184,7 +184,7 @@ Livraison en 0 seconde, installation à chaud, garantie zéro jour. Ne faites pa
 
 ## <img src="assets/readme/g-architecture.svg" width="30" height="30" align="top" alt=""> Architecture
 
-<p align="center"><img src="assets/architecture.svg" width="100%" alt="Schéma : vous, puis l'agent IA en mode YOLO, puis index.html (18 745 lignes), puis la prod en feu. Une boucle relie la prod à l'agent : bug, « corrige », deux bugs. Sur le côté, barrés : tests, revue de code, Kubernetes, microservices, documentation, promis par l'agent et jamais livrés."></p>
+<p align="center"><img src="assets/architecture.svg" width="100%" alt="Schéma : vous, puis l'agent IA en mode YOLO, puis index.html (18 753 lignes), puis la prod en feu. Une boucle relie la prod à l'agent : bug, « corrige », deux bugs. Sur le côté, barrés : tests, revue de code, Kubernetes, microservices, documentation, promis par l'agent et jamais livrés."></p>
 
 > Architecture validée par l'agent qui l'a écrite. Revue par les pairs : le même agent, dans une autre fenêtre de contexte. Conclusion : « excellente architecture, rien à signaler ».
 
@@ -346,14 +346,14 @@ Ou, plus simple : **[jouez en ligne](https://lucv78-coder.github.io/ai-devops-ch
 **Le code a-t-il été relu ?**
 Non. Question suivante.
 
-**Pourquoi un seul fichier de 18 745 lignes ?**
+**Pourquoi un seul fichier de 18 753 lignes ?**
 L'agent ne savait pas qu'on pouvait créer d'autres fichiers. On n'a pas voulu le contrarier. Il l'a découvert le jour où il a fallu écrire [les nouveautés](https://lucv78-coder.github.io/ai-devops-chaos-simulator/nouveautes.html). Le jeu, lui, tient toujours dans un seul fichier.
 
 **Est-ce que ça scale ?**
 Ça tient dans un onglet de navigateur. C'est plus que la plupart des startups. Et maintenant, ça scale horizontalement : il suffit d'acheter une alim plus grosse.
 
 **Pourquoi le jeu démarre-t-il avec un BIOS ?**
-Charger 18 745 lignes de HTML prend 0,1 seconde. C'était trop rapide pour être crédible.
+Charger 18 753 lignes de HTML prend 0,1 seconde. C'était trop rapide pour être crédible.
 
 **Mon PC siffle, c'est normal ?**
 Dans le jeu, c'est l'alim no-name : changez-la. Dans la vraie vie, aussi.
