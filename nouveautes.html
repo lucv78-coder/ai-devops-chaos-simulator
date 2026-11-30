@@ -137,9 +137,9 @@ footer p + p { margin-top: .5em; }
   </nav>
 
   <div class="stats" role="list" aria-label="En chiffres">
-    <div role="listitem"><b>97</b><span>mises à jour</span></div>
-    <div role="listitem"><b>197 h 29</b><span>du premier au dernier commit</span></div>
-    <div role="listitem"><b>6 492 → 18 786</b><span>lignes dans index.html</span></div>
+    <div role="listitem"><b>98</b><span>mises à jour</span></div>
+    <div role="listitem"><b>197 h 32</b><span>du premier au dernier commit</span></div>
+    <div role="listitem"><b>6 492 → 18 793</b><span>lignes dans index.html</span></div>
     <div role="listitem"><b>0</b><span>ligne relue (stable)</span></div>
   </div>
   <p class="legend"><b class="p">+</b> ajouté · <b class="t">~</b> modifié · <b class="m">−</b> retiré</p>
@@ -147,6 +147,7 @@ footer p + p { margin-top: .5em; }
   <nav class="toc" aria-labelledby="toc-t">
     <h2 id="toc-t">Sommaire</h2>
     <ol>
+      <li><span class="n">#98</span><time datetime="2026-11-30T16:59">16 h 59</time><a href="#equilibrage-evenements">Équilibrage : les fuites de clé et les pannes du monde</a></li>
       <li><span class="n">#97</span><time datetime="2026-11-30T16:56">16 h 56</time><a href="#equilibrage-incidents">Équilibrage : les incidents de prod, moins punitifs</a></li>
       <li><span class="n">#96</span><time datetime="2026-11-30T15:11">15 h 11</time><a href="#correctif-verrou">Correctif : l’écran verrouillé, au clavier</a></li>
       <li><span class="n">#95</span><time datetime="2026-11-30T12:27">12 h 27</time><a href="#corbeille">La corbeille : elle garde enfin quelque chose</a></li>
@@ -247,8 +248,22 @@ footer p + p { margin-top: .5em; }
     </ol>
   </nav>
 
-  <article class="maj latest" id="equilibrage-incidents" aria-labelledby="t97">
-    <p class="meta"><span class="n">#97</span><span class="new">dernière</span><span class="v">alpha 0.97</span><time datetime="2026-11-30T16:56">30 nov. 2026 · 16 h 56</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/63395f8">63395f8</a><span>18 753 → 18 786 lignes</span></p>
+  <article class="maj latest" id="equilibrage-evenements" aria-labelledby="t98">
+    <p class="meta"><span class="n">#98</span><span class="new">dernière</span><span class="v">alpha 0.98</span><time datetime="2026-11-30T16:59">30 nov. 2026 · 16 h 59</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/9ec13eb">9ec13eb</a><span>18 786 → 18 793 lignes</span></p>
+    <h2 id="t98"><a href="#equilibrage-evenements">Équilibrage : les fuites de clé et les pannes du monde</a></h2>
+    <ul>
+      <li>Une fuite de clé n’arrive plus avant une demi-heure de jeu, ni pendant un incident de prod. Les robots consomment deux fois moins vite (1 % d’un ship par seconde, deux fois plus au bout de deux minutes), et trois ships au plus au lieu de huit.</li>
+      <li>Les pannes du monde (une API en panne, la canicule, le prix des tokens, un nouveau modèle, un pic de consommation) arrivent toutes les 10 à 18 minutes au lieu de 6 à 12, la première après un quart d’heure. Pendant un incident de prod ou une fuite, le monde attend deux à quatre minutes de plus.</li>
+      <li>Une panne à la fois, donc. Sans compter les déploiements ratés, la première heure apportait environ quatorze coups durs (incidents, pannes du monde, fuites) ; c’est deux fois moins désormais.</li>
+    </ul>
+    <blockquote>« Les robots qui volent votre clé ont été informés de la nouvelle limite : trois ships. Ils ont ouvert une PR pour la relever. »<cite>l’agent, 16 h 59</cite></blockquote>
+    <div class="shots">
+      <figure><a href="assets/screen-fuite-plafond.png" title="Voir en grand"><img src="assets/screen-fuite-plafond.png" width="900" height="540" loading="lazy" alt="Le terminal plein écran : l’alerte de GitHype (une clé d’API dans un commit public, des robots l’utilisent déjà), le courrier de GitHype ; keys : la clé exposée depuis plus d’une minute, ce que les robots ont consommé ; keys rotate : la clé révoquée, mais .env toujours suivi par git ; git rm --cached .env : .env ajouté au .gitignore."></a><figcaption>Une fuite de clé : moins chère, plus lente, et jamais pendant un incident.</figcaption></figure>
+    </div>
+  </article>
+
+  <article class="maj" id="equilibrage-incidents" aria-labelledby="t97">
+    <p class="meta"><span class="n">#97</span><span class="v">alpha 0.97</span><time datetime="2026-11-30T16:56">30 nov. 2026 · 16 h 56</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/63395f8">63395f8</a><span>18 753 → 18 786 lignes</span></p>
     <h2 id="t97"><a href="#equilibrage-incidents">Équilibrage : les incidents de prod, moins punitifs</a></h2>
     <ul>
       <li>La prod ne tombe plus avant le 10e ship, ni deux fois de suite : huit minutes de calme après chaque incident, et rien pendant une fuite de clé ou la panne de votre API principale. Le vendredi reste plus risqué, mais jamais plus de 25 % par ship. incident dit pourquoi le risque est à 0 %.</li>
