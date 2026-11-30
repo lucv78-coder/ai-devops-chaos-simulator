@@ -1437,6 +1437,103 @@ body:has(.wb[data-tone="clair"])::after { background: repeating-linear-gradient(
 .wb[data-site="actu"] .paywall { border: 0; border-top: 3px solid var(--red); border-radius: 0; background: linear-gradient(to bottom, rgba(250, 247, 240, 0), #f1ebdd 40%); }
 @container (max-width: 70ch) { .wb[data-site="actu"] .wp-grid { grid-template-columns: minmax(0, 1fr); } .wb[data-site="actu"] .wp-card { border-right: 0; border-bottom: 1px solid var(--sep); }
   .wb[data-site="actu"] .wp-card:first-child { grid-template-columns: minmax(0, 1fr); } .wb[data-site="actu"] .wp-card:first-child::before { grid-row: auto; grid-column: auto; min-height: 7em; } }
+/* P72 · les boutiques : store.agents.vibe (l'hypermarché, en clair), matos.vibe (le matériel, en clair), lolama.vibe (minimal, en clair),
+   telecharge.vibe (le site louche, en sombre), addons.firefaux.vibe (les modules, en clair), localhost:3000 (un projet tout neuf, en sombre) */
+.wb[data-site="store"] :is(.wb-page, .wb-pops, .wb-ckl) { --s-bg: #f5f5f0; --s-font: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; --s-head: #e8432e; --s-head-fg: #fff;
+  --fg: #1d1d1b; --dim: #5f5f5a; --dim2: #8e8e86; --sep: #e6e4dc; --rule: #d4d1c4; --panel: #fff; --bg2: #f5f5f0;
+  --orange: #e8432e; --green: #1f8a4c; --red: #c8102e; --yellow: #ffd23f; --blue: #1f5fbf; --cyan: #1f5fbf; --magenta: #8a3ab9; --ink: #fff; }
+.sa-sh { border: 0; }
+.sa-sh .sh-logo { gap: .2ch; }
+.sa-sh .sh-logo b { padding: 0 .5ch; border-radius: 4px; background: #ffd23f; color: #1d1d1b; }
+.sa-sh .sh-cta { background: #fff; color: #e8432e; }
+.sa-cash { cursor: default; }
+.wb[data-site="store"] .wp h2 { justify-self: start; padding: .25em 1.4ch; border: 0; border-radius: 4px; background: #ffd23f; color: #1d1d1b; font-size: .95em; letter-spacing: .06em; text-transform: uppercase; }
+.wb[data-site="store"] .wp h2::before { content: 'Rayon · '; }
+.wb[data-site="store"] .wp > h1 { color: #e8432e; }
+.wb[data-site="store"] .wp-card { border: 0; border-radius: 10px; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .1); }
+.wb[data-site="store"] .wp-card.own { box-shadow: inset 0 0 0 2px var(--green); }
+.wb[data-site="store"] .wp-card .price { color: #c8102e; font-size: 1.4em; font-weight: 800; }
+.wb[data-site="store"] .wp-buy:not(:disabled) { border-color: #e5b800; border-radius: 999px; background: #ffd23f; color: #1d1d1b; }
+.wb[data-site="store"] .wp-buy:disabled { border-radius: 999px; }
+.wb[data-site="store"] .wp-band { border: 1px solid #f1d27a; border-left: 4px solid #ffd23f; border-radius: 6px; background: #fffbea; }
+.wb[data-site="matos"] :is(.wb-page, .wb-pops, .wb-ckl) { --s-bg: #f2f3f5; --s-font: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; --s-head: #1e2228; --s-head-fg: #fff;
+  --fg: #1b1b1b; --dim: #5c6370; --dim2: #8a919c; --sep: #e3e5e8; --rule: #cfd3d8; --panel: #fff; --bg2: #fff;
+  --orange: #ff6a00; --green: #128a3e; --red: #d92d20; --yellow: #c27c00; --blue: #0b63ce; --cyan: #0b63ce; --magenta: #7a42c8; --ink: #fff; }
+.mt-sh { border: 0; }
+.mt-sh .sh-logo { gap: 0; font-size: 1.3em; }
+.mt-sh .sh-logo b { color: #ff6a00; }
+.mt-q { flex: 1 1 20ch; min-width: 12ch; max-width: 40ch; overflow: hidden; padding: .35em 1.4ch; border-radius: 6px; background: #fff; color: #8a919c; font-size: .88em; white-space: nowrap; text-overflow: ellipsis; }
+.mt-sh .sh-cta { margin-left: 0; }
+.wb[data-site="matos"] .wp > h1 { color: var(--fg); }
+.wb[data-site="matos"] .wp-card { grid-template-rows: auto auto auto auto auto 1fr auto; border: 0; border-radius: 8px; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .08); }
+.wb[data-site="matos"] .wp-card.own { box-shadow: inset 0 0 0 2px var(--green); }
+.wb[data-site="matos"] .wp-card.in-cart { box-shadow: inset 0 0 0 2px var(--orange); }
+.mt-img { display: grid; place-items: center; height: 4.2em; margin: -.3em -.6ch .2em; border-radius: 6px; background: linear-gradient(135deg, #f4f5f7, #e6e8ec); color: #9aa1ab; font-size: 2em; }
+.mt-rate { color: #f5a623; font-size: .85em; letter-spacing: .05em; }
+.mt-rate span { color: var(--dim); letter-spacing: 0; }
+.wb[data-site="matos"] .wp-card .nm { font-weight: 600; }
+.wb[data-site="matos"] .wp-card .spec { color: var(--dim); font-size: .9em; }
+.wb[data-site="matos"] .wp-card .price { color: var(--fg); font-size: 1.35em; font-weight: 700; }
+.wb[data-site="matos"] .wp-buy { border-radius: 999px; }
+.wb[data-site="matos"] .wp-nav button { border-color: var(--rule); background: #fff; }
+.wb[data-site="matos"] :is(.wp-band, .pw, .wp-cartbar, .cart) { border-radius: 8px; background: #fff; }
+.wb[data-site="lolama"] :is(.wb-page, .wb-pops, .wb-ckl) { --s-bg: #fff; --s-font: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --fg: #0a0a0a; --dim: #737373; --dim2: #a3a3a3; --sep: #ededed; --rule: #d4d4d4; --panel: #fafafa; --bg2: #fff;
+  --orange: #0a0a0a; --green: #15803d; --red: #dc2626; --yellow: #a16207; --blue: #0a0a0a; --cyan: #0a0a0a; --magenta: #6b21a8; --ink: #fff; }
+.ll-sh { border: 0; }
+.ll-sh .sh-logo b { display: inline-grid; place-items: center; width: 1.5em; height: 1.5em; border-radius: 50%; background: #0a0a0a; color: #fff; font-size: .9em; }
+.ll-sh .sh-nav { margin-left: auto; }
+.wb[data-site="lolama"] .wp { max-width: 90ch; }
+.wb[data-site="lolama"] .wp > h1 { color: var(--fg); font-size: 2.2em; letter-spacing: -.03em; }
+.wb[data-site="lolama"] .wp-card { border: 1px solid var(--sep); border-radius: 14px; background: #fff; }
+.wb[data-site="lolama"] .wp-card .nm { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+.wb[data-site="lolama"] .wp-buy { border-radius: 999px; }
+.wb[data-site="lolama"] .wp-band { border: 1px solid var(--sep); border-radius: 14px; background: var(--panel); }
+.wb[data-site="telecharge"] :is(.wb-page, .wb-pops, .wb-ckl) { --s-bg: #000; --s-font: Verdana, Tahoma, 'DejaVu Sans', sans-serif; --s-head: #1a0033;
+  --fg: #f5f5f5; --dim: #b0b0b0; --dim2: #808080; --sep: #333; --rule: #555; --panel: #111; --bg2: #000;
+  --orange: #39ff14; --green: #39ff14; --red: #ff2d2d; --yellow: #ffff00; --blue: #00e5ff; --cyan: #00e5ff; --magenta: #ff00ff; --ink: #000; }
+.dl-sh { border-bottom: 3px ridge #ff00ff; }
+.dl-sh .sh-logo { color: #ffff00; font-style: italic; text-shadow: 2px 2px 0 #ff0000; letter-spacing: .02em; }
+.dl-sh .sh-logo b { padding: .05em .6ch; border-radius: 3px; background: #ff0000; color: #fff; font-size: .55em; font-style: normal; text-shadow: none; animation: dlblink 1s steps(1) infinite; }
+.dl-sh .sh-nav { color: #00e5ff; text-decoration: underline; }
+.dl-sh .sh-off { opacity: 1; }
+.dl-sh .dl-fake { margin-left: auto; padding: .4em 1.6ch; border: 2px outset #7dff5a; background: #39ff14; color: #000; font-weight: 700; letter-spacing: .04em; }
+@keyframes dlblink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .dl-sh .sh-logo b { animation: none; } }
+.wb[data-site="telecharge"] .wp > h1 { color: #ffff00; font-style: italic; text-shadow: 2px 2px 0 #ff0000; }
+.wb[data-site="telecharge"] .wp h2 { border-bottom: 1px dashed #ff00ff; color: #00e5ff; }
+.wb[data-site="telecharge"] .dl-file { border: 2px solid #39ff14; border-radius: 0; background: #0a0a0a; }
+.wb[data-site="telecharge"] .dl-ads { grid-template-columns: repeat(auto-fit, minmax(min(24ch, 100%), 1fr)); }   /* Verdana est plus large : les pubs se rangent en colonne au lieu de déborder */
+.wb[data-site="telecharge"] .dl-ad { min-width: 0; overflow-wrap: anywhere; }
+.wb[data-site="telecharge"] .wp-band { border: 1px dashed #ffff00; border-left: 3px solid #ffff00; border-radius: 0; background: #111; }
+.wb[data-site="telecharge"] .sf { border-top: 3px ridge #ff00ff; color: #00e5ff; }
+.wb[data-site="addons"] :is(.wb-page, .wb-pops, .wb-ckl) { --s-bg: #f9f9fb; --s-font: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; --s-head: linear-gradient(90deg, #e8590c, #b0318f); --s-head-fg: #fff;
+  --fg: #15141a; --dim: #5b5b66; --dim2: #8f8f9d; --sep: #e0e0e6; --rule: #cfcfd8; --panel: #fff; --bg2: #f9f9fb;
+  --orange: #e8590c; --green: #058b00; --red: #d70022; --yellow: #a47f00; --blue: #0061e0; --cyan: #0061e0; --magenta: #b0318f; --ink: #fff; }
+.ad-sh { border: 0; }
+.ad-sh .sh-nav { margin-left: auto; }
+.wb[data-site="addons"] .wp > h1 { color: var(--fg); }
+.wb[data-site="addons"] .wp-card { border: 0; border-radius: 10px; background: #fff; box-shadow: 0 1px 4px rgba(12, 12, 13, .12); }
+.wb[data-site="addons"] .wp-card.own { box-shadow: inset 0 0 0 2px var(--green), 0 1px 4px rgba(12, 12, 13, .12); }
+.wb[data-site="addons"] .wp-card .tag { background: #e8590c; }
+.wb[data-site="addons"] .wp-card .tag.bad { background: #d70022; }
+.wb[data-site="addons"] .wp-buy { border-radius: 6px; }
+.wb[data-site="local"] :is(.wb-page, .wb-pops, .wb-ckl) { --s-bg: #242424; --s-font: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --fg: rgba(255, 255, 255, .87); --dim: #a0a0a0; --dim2: #777; --sep: #333; --rule: #444; --panel: #1a1a1a; --bg2: #242424;
+  --orange: #646cff; --green: #4ade80; --red: #f87171; --yellow: #facc15; --blue: #747bff; --cyan: #61dafb; --magenta: #bd34fe; --ink: #fff; }
+.wb[data-site="local"][data-tone="sombre"] .wp { justify-items: center; max-width: 70ch; padding-top: 3em; text-align: center; }
+.lc-body { display: grid; gap: .9em; justify-items: center; width: 100%; }
+.wb[data-tone="ff"] .lc-logos { display: none; }   /* le serveur dort : la page d'erreur de Firefaux, sans les logos */
+.lc-logos { display: flex; gap: 4ch; font-size: 4em; line-height: 1; }
+.lc-logos span:first-child { color: #ffd62e; filter: drop-shadow(0 0 .25em rgba(189, 52, 254, .7)); }
+.lc-logos span:last-child { color: #61dafb; filter: drop-shadow(0 0 .25em rgba(97, 218, 251, .6)); animation: lcspin 20s linear infinite; }
+@keyframes lcspin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .lc-logos span:last-child { animation: none; } }
+.wb[data-site="local"][data-tone="sombre"] .wp h1 { color: #fff; font-size: 2.8em; font-weight: 700; }
+.wb[data-site="local"][data-tone="sombre"] .wp-band { border: 0; border-radius: 8px; background: var(--panel); }
+.lc-count { padding: .6em 2ch; border: 1px solid transparent; border-radius: 8px; background: #1a1a1a; color: #fff; font-weight: 500; }
+.lc-count:hover { border-color: #646cff; }
+.lc-edit code { padding: .1em .6ch; border-radius: 4px; background: #1a1a1a; font-family: 'JetBrains Mono', ui-monospace, monospace; }
 @media (pointer: coarse), (max-width: 640px) {   /* Firefaux au doigt : des cibles de doigt, et pas de zoom surprise d'iOS dans les champs (16 px au moins) */
   .wb-bar { gap: .15ch; padding: .15em .4ch; font-size: max(16px, 1em); }
   .wb-bar > button { min-width: 2.3em; min-height: 2.3em; padding: 0 .3ch; }
@@ -2345,7 +2442,7 @@ const B = () => ri(2, 14);                       // delay between lines of a bur
 const H = (...parts) => ({ h: parts.map(p => Array.isArray(p) ? `<span class="${p[1]}">${esc(p[0])}</span>` : esc(p)).join('') });
 let capt = null, shIn = null, shErrs = 0;   // le shell : capt, la sortie d'une étape de tube (ou d'une redirection) gardée au lieu d'être affichée ; shIn, son entrée standard ; shErrs, les erreurs affichées (pour && et ||)
 
-const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.93', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
+const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.94', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
 /* réglages du joueur, gardés dans ce navigateur (la liste modulable SETTINGS est plus bas) */
 const PREFS_KEY = 'aidcs:prefs';
 const PREFS = (() => { try { const o = JSON.parse(localStorage.getItem(PREFS_KEY)); return o && typeof o === 'object' ? o : {}; } catch { return {}; } })();
@@ -12761,6 +12858,7 @@ function matosBand(pc) {                         // le bandeau commun : config, 
   return `<div class="wp-band ${diag.label === 'patate' ? 'bad' : 'ok'}">Votre config : ${esc(pcLine(pc))}<br>Diagnostic du vendeur : <b>${esc(diag.label)}</b>.
       ${IDLE ? `Trésorerie : <b data-live="money">$${usd(G.money)}</b>.` : 'Mode libre : votre PC est déjà une machine de rêve.'}<br><span data-live="pcnow">${WEB_LIVE.pcnow()}</span></div>`;
 }
+const MT_ICO = { cpu: '▦', mobo: '▤', ram: '▥', gpu: '▰', disk: '◫', psu: 'ϟ', cool: '✻' };   // les vignettes de matos.vibe, une par rayon
 function webMatos() {                            // le catalogue : ajouter au panier ; une pièce incompatible ne s'ajoute pas
   const pc = PC(), n = cartLines().length, iss = n ? pcIssues(pcCart()) : [];
   const nav = SLOTS.map(s => `<button type="button" data-jump="${s}">${esc(PARTS[s].name)}</button>`).join('');
@@ -12774,7 +12872,8 @@ function webMatos() {                            // le catalogue : ajouter au pa
         : old ? '<span class="dim">moins bien que le vôtre</span>' : !IDLE ? '<span class="dim">mode libre</span>'
         : inCart ? `<span class="wp-in"><span class="tag">au panier</span><button type="button" class="cart-del" data-cart-del="${slot}">retirer</button></span>`
         : wbBuyBtn(blk ? '' : `data-cart-add="${slot}:${i}"`, blk ? blk.need : CART[slot] != null ? 'Remplacer dans le panier' : 'Ajouter au panier', !!blk);
-      return `<div class="wp-card${own ? ' own' : ''}${old || sold ? ' old' : ''}${inCart ? ' in-cart' : ''}"><span class="nm">${esc(p.n)}</span><span class="spec">${esc(p.s)}</span>`
+      return `<div class="wp-card${own ? ' own' : ''}${old || sold ? ' old' : ''}${inCart ? ' in-cart' : ''}"><span class="mt-img" aria-hidden="true">${MT_ICO[slot] || '▦'}</span><span class="nm">${esc(p.n)}</span><span class="spec">${esc(p.s)}</span>`
+        + `<span class="mt-rate">${'★★★★★☆☆☆☆☆'.slice(5 - (2 + (i * 7 + slot.length) % 4), 10 - (2 + (i * 7 + slot.length) % 4))} <span>(${(i + 1) * 37 + slot.length * 11} avis, dont ${i + 3} d’agents)</span></span>`
         + `<span class="dim">${esc(p.d)}</span>${note}<div class="row"><span class="price">${own || old || sold ? '' : money0(p.cost)}</span>${btn}</div></div>`;
     }).join('') + '</div>';
   }).join('');
@@ -14081,8 +14180,9 @@ function webSO() {
         + `<div class="so-b"><b class="so-t">${esc(t)}</b><p>${esc(a)}${pc ? ' <a data-href="https://matos.vibe/">matos.vibe</a>' : ''}</p><span class="so-tags">${tags.map(x => `<span>${x}</span>`).join('')}</span></div></div>`; }).join('') + '</div>' };
 }
 function webLocalBody() {
-  if (!claudeOn) return `<p class="wp-err"><span class="big">ECONNREFUSED</span><span>127.0.0.1:3000 · le serveur de dev est arrêté (les agents aussi).</span><span class="dim">Lancez des agents dans le terminal : ${esc(IDLE ? G.ai : 'claude')}.</span></p>`;
+  if (!claudeOn) return `<div class="wp-err"><h1>La connexion a échoué</h1><span class="big">ECONNREFUSED</span><span>127.0.0.1:3000 · le serveur de dev est arrêté (les agents aussi).</span><span class="dim">Lancez des agents dans le terminal : ${esc(IDLE ? G.ai : 'claude')}.</span></div>`;
   return `<h1>${esc(PROJ)} v${esc(verStr())}</h1><p class="dim">environnement de dev · ${plural(panes.length, 'agent')} ${esc(cfg.model)} en train de tout réécrire</p>
+    <p><span class="lc-count">count is ${frNumI(412 + shipped * 37)}</span></p><p class="lc-edit">Modifiez <code>src/App.jsx</code> et enregistrez pour tester le HMR. ${plural(panes.length, 'agent')} le ${panes.length > 1 ? 'font' : 'fait'} déjà, en même temps.</p>
     <p class="wp-band ok">Projets shippés : <b>${shipped}</b> · prochaine version : v${esc(verStr())} · avancement ${Math.floor(Math.max(0, IDLE ? G.prog : 0) * 100)} %</p>
     <p class="dim">Uptime de la prod : 99,9 % (vendredis exclus). Utilisateurs actifs : ${ri(3, 14)}, dont ${ri(2, 3)} agents.</p>`;
 }
@@ -14188,15 +14288,29 @@ const SITE = {
     head: u => /^vibe:\/\/recherche/i.test(u) ? `<header class="sh vg-sh res"><a class="vg-logo" data-href="${WEB_HOME}">${VG_LOGO}</a>${VG_NAV}</header>`
       : `<header class="sh vg-sh top">${VG_NAV}<span class="vg-av" title="dev">d</span></header>`,
     foot: ['Vibian · France', 'Mode clair : non soumis au vote de vos agents', 'Confidentialité (relative)', 'Conditions (modifiées hier)', 'Comment fonctionne la recherche : mal'] },
-  store: { re: /^https?:\/\/(www\.)?store\.agents\.vibe/i, ico: ['S', '#e8432e'] },
-  matos: { re: /^https?:\/\/(www\.)?matos\.vibe/i, ico: ['M', '#ff6a00'] },
+  store: { re: /^https?:\/\/(www\.)?store\.agents\.vibe/i, ico: ['S', '#e8432e'], tone: 'clair',
+    head: () => siteHead('sa-sh', '<a class="sh-logo" data-href="https://store.agents.vibe/">store.agents<b>.vibe</b></a>',
+      [['Tous les rayons', 'https://store.agents.vibe/'], ['Matériel', 'https://matos.vibe/'], ['Carte de fidélité (0 point)', null]], null,
+      IDLE ? `<span class="sh-cta sa-cash">Solde : <b data-live="money">$${usd(G.money)}</b></span>` : ''),
+    foot: ['Agents ni repris ni échangés', 'Prix TTC : Tokens Toutes Consommées', 'Ouvert 24 h sur 24, comme la facture', 'Offre non cumulable avec le bon sens'] },
+  matos: { re: /^https?:\/\/(www\.)?matos\.vibe/i, ico: ['M', '#ff6a00'], tone: 'clair',
+    head: () => siteHead('mt-sh', '<a class="sh-logo" data-href="https://matos.vibe/">matos<b>.vibe</b></a><span class="mt-q" aria-hidden="true">Rechercher un composant, une marque, un miracle…</span>',
+      [['Catalogue', 'https://matos.vibe/'], ['Ma commande', 'https://matos.vibe/commande']], IDLE ? [`Panier (${cartLines().length}) · ${money0(cartTotal())}`, 'https://matos.vibe/panier'] : null),
+    foot: ['Livraison en 0 seconde, garantie 0 jour', 'Retours refusés (le carton est jeté)', 'Paiement en tokens refusé', 'Service client : un agent, de bonne humeur'] },
   githype: { re: /^https?:\/\/(www\.)?(githype\.vibe|github\.com|lmstudio\.ai)/i, ico: ['G', '#238636'], tone: 'sombre',
     head: () => siteHead('gh-sh', '<a class="sh-logo" data-href="https://githype.vibe/"><b aria-hidden="true">⑂</b>GitHype</a>',
       [['Tendances', 'https://githype.vibe/'], ['Mon dépôt', esc(`https://githype.vibe/${USER}/${PROJ}`)], ['Mes PR', esc(`https://githype.vibe/${USER}/${PROJ}/pulls`)]], null,
       '<span class="gh-q" aria-hidden="true">Rechercher ou sauter à… <kbd>/</kbd></span>'),
     foot: ['© 2026 GitHype, racheté par un agent pendant un ship', 'Conditions (forkées)', 'Confidentialité (en public)', '412 millions de dépôts, 3 README'] },
-  lolama: { re: /^https?:\/\/(www\.)?(lolama\.vibe|ollama\.com)/i, ico: ['L', '#111', '#fff'] },
-  telecharge: { re: /^https?:\/\/(www\.)?t[ée]l[ée]charger?\.vibe/i, ico: ['⬇', '#111', '#39ff14'] },
+  lolama: { re: /^https?:\/\/(www\.)?(lolama\.vibe|ollama\.com)/i, ico: ['L', '#111', '#fff'], tone: 'clair',
+    head: () => siteHead('ll-sh', '<a class="sh-logo" data-href="https://lolama.vibe/"><b aria-hidden="true">λ</b>lolama</a>',
+      [['Modèles', 'https://lolama.vibe/'], ['GitHype', 'https://githype.vibe/lolama/lolama']], ['Télécharger', 'https://githype.vibe/lolama/lolama']),
+    foot: ['Aucune API, aucune facture, aucune garantie', 'Fait avec votre VRAM', 'Licence MIT : Modèles Incroyablement Tassés'] },
+  telecharge: { re: /^https?:\/\/(www\.)?t[ée]l[ée]charger?\.vibe/i, ico: ['⬇', '#111', '#39ff14'], tone: 'sombre',
+    head: () => siteHead('dl-sh', '<a class="sh-logo" data-href="https://telecharge.vibe/">TÉLÉCHARGE.vibe <b>100 % SÛR !!!</b></a>',
+      [['Top 100', null], ['Nouveautés', null], ['Logiciels', null], ['Films', null]], null,
+      ffAdsOn() ? '<button type="button" class="dl-fake" data-ad="dl">▼ TÉLÉCHARGER ▼</button>' : ''),   // une publicité de plus : uBlock la retire aussi
+    foot: ['© 2005-2026 Télécharge.vibe · hébergé aux îles Vibe', 'Aucun virus détecté (sur 1 analysé)', 'Webmaster : xX_agent_Xx', 'Vous êtes le visiteur n° 000412'] },
   vibank: { re: /^https?:\/\/(www\.)?(facture|vibank)\.vibe/i, ico: ['V', '#0e9f6e'], tone: 'clair',
     head: () => siteHead('vb-sh', '<a class="sh-logo" data-href="https://facture.vibe/"><i class="fi" style="--fi: linear-gradient(135deg, #12b76a, #0b6e99); --fo: #fff">V</i>Vibank</a>',
       [['Comptes', 'https://facture.vibe/'], ['Investir', 'https://bourse.vibe/'], ['Cotisations', 'https://urssaf.vibe/']], ['Mon espace', 'https://facture.vibe/']),
@@ -14227,8 +14341,11 @@ const SITE = {
       `<span class="lk-av" title="${esc(USER)}">${esc(USER[0].toUpperCase())}</span>`),
     foot: ['LinkedOut Corporation © 2026', 'Accessibilité', 'Conditions générales (acceptées pour vous)', 'Vos données : vendues, mais avec respect'] },
   moon: { re: /^https?:\/\/(www\.)?realmoon\.ai/i, img: 'assets/moon/moon-ai-symbol.webp' },   // le symbole officiel, tel quel (contexte déjà identifié : l'onglet dit Moon AI)
-  addons: { re: /^https?:\/\/(www\.)?addons\.firefaux\.vibe/i, ico: ['◍', '#e8590c'] },
-  local: { re: /^https?:\/\/localhost:3000/i, ico: ['◆', '#111'] },
+  addons: { re: /^https?:\/\/(www\.)?addons\.firefaux\.vibe/i, ico: ['◍', '#e8590c'], tone: 'clair',
+    head: () => siteHead('ad-sh', '<a class="sh-logo" data-href="https://addons.firefaux.vibe/"><b aria-hidden="true">◍</b>Modules pour Firefaux</a>',
+      [['Recommandés', 'https://addons.firefaux.vibe/'], ['Thèmes (0)', null], ['Mes modules', 'about:addons']], null),
+    foot: ['Modules vérifiés par une personne, le lundi', 'Signaler un module (personne ne lit)', 'Ce site ne marche bien que dans Firefaux'] },
+  local: { re: /^https?:\/\/localhost:3000/i, ico: ['◆', '#111'], tone: () => claudeOn ? 'sombre' : 'ff' },   // le serveur de dev arrêté : la page d'erreur de Firefaux
   err: { ico: ['!', '#4a4953', '#f4f3f8'], tone: 'ff' },   // une adresse hallucinée : la page d'erreur de Firefaux
 };
 const TOUR_WEB = ['store', 'matos', 'githype', 'lolama', 'telecharge', 'vibank', 'urssaf', 'bourse', 'status', 'so', 'actu', 'linked', 'local'];   // les treize tuiles de l'accueil (un succès)
@@ -14245,7 +14362,7 @@ const WEB_SITES = [
   [/^https?:\/\/(www\.)?githype\.vibe\/studiolm(\/|$)/i, () => webGhApp('studiolm')], [/^https?:\/\/(www\.)?githype\.vibe\/lolama(\/|$)/i, () => webGhApp('lolama')],
   [/^https?:\/\/(www\.)?githype\.vibe\/[^/?#]+\/[^/?#]+\/pulls?(\/|$)/i, webPulls], [/^https?:\/\/(www\.)?githype\.vibe\/[^/?#]+\/[^/?#]+/i, webGhRepo], [/^https?:\/\/(www\.)?(githype\.vibe|github\.com)/i, webGh],
   [/^https?:\/\/(www\.)?(lolama\.vibe|ollama\.com)/i, webLolama], [/^https?:\/\/(www\.)?t[ée]l[ée]charger?\.vibe/i, webDl], [/^https?:\/\/(www\.)?lmstudio\.ai/i, () => webGhApp('studiolm')],
-  [/^https?:\/\/localhost:3000/i, () => ({ title: `${PROJ} · localhost:3000`, html: `<div class="wp" data-live="local">${webLocalBody()}</div>` })],
+  [/^https?:\/\/localhost:3000/i, () => ({ title: `${PROJ} · localhost:3000`, html: `<div class="wp lc"><div class="lc-logos" aria-hidden="true"><span>ϟ</span><span>⚛</span></div><div class="lc-body" data-live="local">${webLocalBody()}</div></div>` })],
 ];
 const webRoute = u => (WEB_SITES.find(([re]) => re.test(u))?.[1] || web404)(u);
 function makeBrowser() {
@@ -14513,9 +14630,10 @@ function makeBrowser() {
     doc.innerHTML = reader && curArt ? readerHtml(curArt) : r.html;
     if (web() && !(reader && curArt)) { if (ffAdsOn()) doc.insertAdjacentHTML('afterbegin', ffAdBanner(adPick)); else if (!keep) ffBlocked++; }   // le bandeau de pub, ou une pub bloquée de plus
     const sk = reader && curArt ? 'ff' : siteOf(url), S = SITE[sk];   // la charte du site (le mode lecture : celle de Firefaux)
-    if (S.tone) { el.dataset.site = sk; el.dataset.tone = S.tone; } else { delete el.dataset.site; delete el.dataset.tone; }
-    if (S.head) { doc.insertAdjacentHTML('afterbegin', S.head(url)); doc.insertAdjacentHTML('beforeend', `<footer class="sf">${S.foot.map(t => `<span>${t}</span>`).join('')}</footer>`); }   // l'en-tête au-dessus du bandeau de pub, comme partout
-    doc.classList.toggle('ff-dark', ffOn('dark') && sk !== 'moon' && S.tone !== 'ff');   // Dark Reader ne touche ni à realmoon.ai (sombre déjà, et son logo ne se recolore pas) ni aux pages de Firefaux (aucun module n'y entre)
+    const tone = typeof S.tone === 'function' ? S.tone() : S.tone, hd = S.head?.(url);   // le ton peut dépendre de l'état (localhost : le serveur dort ou non)
+    if (tone) { el.dataset.site = sk; el.dataset.tone = tone; } else { delete el.dataset.site; delete el.dataset.tone; }
+    if (hd) { doc.insertAdjacentHTML('afterbegin', hd); doc.insertAdjacentHTML('beforeend', `<footer class="sf">${S.foot.map(t => `<span>${t}</span>`).join('')}</footer>`); }   // l'en-tête au-dessus du bandeau de pub, comme partout
+    doc.classList.toggle('ff-dark', ffOn('dark') && sk !== 'moon' && tone !== 'ff');   // Dark Reader ne touche ni à realmoon.ai (sombre déjà, et son logo ne se recolore pas) ni aux pages de Firefaux (aucun module n'y entre)
     if (!keep && TOUR_WEB.includes(sk) && !(G.ff.vu ||= {})[sk]) { G.ff.vu[sk] = 1; if (TOUR_WEB.every(k => G.ff.vu[k])) ach('tourweb'); }   // le tour du faux Web
     if (FF_UPD.ready && Date.now() > FF_UPD.later) doc.insertAdjacentHTML('afterbegin', updHtml());   // « redémarrez pour terminer la mise à jour »
     const rb = q('[data-wb="reader"]'); rb.hidden = !curArt; rb.classList.toggle('on', reader && !!curArt);
@@ -14570,6 +14688,7 @@ function makeBrowser() {
   }
   function live() {                              // l'argent monte : boutons et chiffres à jour, sans redessiner la page
     tabsTick();
+    if (/^https?:\/\/localhost:3000/i.test(url) && el.dataset.tone !== (claudeOn ? 'sombre' : 'ff')) return draw(true);   // le serveur de dev démarre ou s'arrête : la page change de tête
     if (!dev.hidden && devTab === 'net' && /^https?:\/\/localhost/i.test(url)) devDraw();   // la facture, en direct
     if (seen !== cartVer && /^https?:\/\/(www\.)?matos\.vibe/i.test(url)) return draw(true);   // le panier a changé ailleurs (le store du jeu)
     doc.querySelectorAll('[data-live]').forEach(n => {   // data-live="nom" ou "nom:argument"
