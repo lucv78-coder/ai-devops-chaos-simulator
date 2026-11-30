@@ -841,6 +841,16 @@ body.xfce .xw-body > .prog { position: absolute; inset: 0; z-index: auto; }
 .fm-tools .fm-del:not(:disabled) { color: var(--red); }
 .fm-tools .sep { width: 1px; height: 1.1em; margin: 0 .4ch; background: var(--sep); }
 .fm-row.cutting > span { opacity: .45; }
+/* Thunar : la barre de la corbeille (ce qu'elle garde, Restaurer, Vider), au-dessus de la liste */
+.fm-tbar { display: flex; flex-wrap: wrap; align-items: center; gap: .3em 1ch; padding: .4em 1ch; border-bottom: 1px solid var(--sep); background: color-mix(in srgb, var(--orange) 9%, var(--panel)); white-space: normal; }
+.fm-tbar .msg { flex: 1 1 28ch; color: var(--dim); }
+.fm-tbar .msg b { color: var(--fg); }
+.fm-tbar .acts { display: flex; flex-wrap: wrap; gap: .3em 1ch; }
+.fm-tbar button { padding: 0 1ch; border: 1px solid var(--sep); border-radius: 2px; color: var(--fg); white-space: nowrap; }
+.fm-tbar button:not(:disabled):hover { border-color: var(--orange); background: rgba(255, 255, 255, .06); }
+.fm-tbar button:disabled { color: var(--dim2); cursor: default; }
+.fm-tbar .fm-del:not(:disabled) { color: var(--red); }
+@media (pointer: coarse) { .fm-tbar button { min-height: 44px; } }
 .fm-prog { height: .35em; background: var(--sep); }
 .fm-prog > span { display: block; height: 100%; width: 0; background: var(--orange); }
 .fm-disk { margin: .8em 1.2ch .4em; display: grid; gap: .25em; }
@@ -2442,7 +2452,7 @@ const B = () => ri(2, 14);                       // delay between lines of a bur
 const H = (...parts) => ({ h: parts.map(p => Array.isArray(p) ? `<span class="${p[1]}">${esc(p[0])}</span>` : esc(p)).join('') });
 let capt = null, shIn = null, shErrs = 0;   // le shell : capt, la sortie d'une étape de tube (ou d'une redirection) gardée au lieu d'être affichée ; shIn, son entrée standard ; shErrs, les erreurs affichées (pour && et ||)
 
-const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.94', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
+const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.95', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
 /* réglages du joueur, gardés dans ce navigateur (la liste modulable SETTINGS est plus bas) */
 const PREFS_KEY = 'aidcs:prefs';
 const PREFS = (() => { try { const o = JSON.parse(localStorage.getItem(PREFS_KEY)); return o && typeof o === 'object' ? o : {}; } catch { return {}; } })();
@@ -3300,6 +3310,7 @@ const ACH = [
   { id: 'raccourci', g: '↗', n: 'Lanceur', d: 'Créer un raccourci sur le bureau (clic droit, Créer un raccourci).', p: 19.8 },
   { id: 'multisel', g: '⬚', n: 'Sélection de groupe', d: 'Sélectionner plusieurs icônes du bureau d’un rectangle, à la souris.', p: 24.6 },
   { id: 'dnd', g: '⇥', n: 'Glisser, déposer', d: 'Déplacer un fichier en le glissant : dans Thunar, ou entre Thunar et le bureau.', p: 36.8 },
+  { id: 'corbeille', g: '↺', n: 'Rien ne se perd', d: 'Restaurer un élément depuis la corbeille. Les agents, eux, n’y passent jamais : ils tapent rm -rf.', p: 17.2 },
   { id: 'logitheque', g: '⊕', n: 'Sans le terminal', d: 'Installer un logiciel depuis la Logithèque, sans taper une seule commande.', p: 31.2 },
   { id: 'pipes', g: '|', n: 'Plombier', d: 'Enchaîner trois tubes dans une seule commande.', p: 9.7 },
   { id: 'sudobang', g: '#', n: 'Le mot magique', d: 'Relancer la dernière commande avec sudo !!.', p: 22.4 },
@@ -4959,6 +4970,8 @@ const MAN = {
   cp: ['cp [-r] SOURCE… CIBLE', [['-r', 'les dossiers aussi']], 'cp ne copie pas l’intelligence des agents. Il n’y avait rien à copier.', 'mv(1), rm(1)'],
   mv: ['mv SOURCE… CIBLE', [], 'mv /bin ailleurs : le système le cherche encore.', 'cp(1), rm(1)'],
   rm: ['rm [-r] [-f] FICHIER…', [['-r', 'les dossiers aussi'], ['-f', 'sans demander (personne ne demande)']], 'rm -rf / a des conséquences. Elles sont documentées dans les nouveautés.', 'rmdir(1), trash(1)'],
+  trash: ['trash FICHIER…   (ou trash-put)', [['trash-list', 'ce que garde la corbeille, et d’où ça vient'], ['trash-restore', 'la liste numérotée ; trash-restore N (ou le chemin d’origine) remet l’élément à sa place'],
+    ['trash-empty', 'vider la corbeille : la place revient sur le disque']], 'La corbeille garde tout sur le disque tant qu’on ne la vide pas. rm, lui, ne garde rien et ne prévient personne.', 'rm(1), thunar(1)'],
   mkdir: ['mkdir [-p] DOSSIER…', [['-p', 'les parents aussi']], 'Aucun. mkdir est la commande la plus fiable de prod-01.', 'rmdir(1), touch(1)'],
   touch: ['touch FICHIER…', [], 'touch ne touche pas les cœurs. Ni les fichiers des autres.', 'mkdir(1), nano(1)'],
   history: ['history [N] [-c]', [['N', 'les N dernières'], ['-c', 'tout effacer']], 'history -c n’efface pas ce que les agents ont vu.', 'fc(1), zsh(1)'],
@@ -4974,7 +4987,9 @@ const MAN = {
 const MAN_D = { ls: 'lister le contenu d’un dossier', cd: 'changer de dossier', cat: 'afficher un fichier (ou l’entrée standard)', grep: 'chercher un motif dans des fichiers, ou dans un tube',
   head: 'le début d’un fichier', tail: 'la fin d’un fichier', wc: 'compter les lignes, les mots, les octets', sort: 'trier des lignes', uniq: 'dédoublonner des lignes voisines',
   find: 'chercher des fichiers dans l’arborescence', less: 'afficher un fichier page par page (ici : d’un coup)', tee: 'écrire l’entrée standard dans des fichiers, et l’afficher',
-  cp: 'copier des fichiers et des dossiers', mv: 'déplacer ou renommer', rm: 'supprimer des fichiers et des dossiers', mkdir: 'créer des dossiers', touch: 'créer un fichier vide (ou le dater de maintenant)',
+  cp: 'copier des fichiers et des dossiers', mv: 'déplacer ou renommer', rm: 'supprimer des fichiers et des dossiers', trash: 'mettre à la corbeille ; la lister, la vider, en restaurer un élément',
+  'trash-put': 'mettre des fichiers à la corbeille (comme trash)', 'trash-list': 'lister la corbeille : la date, l’emplacement d’origine', 'trash-restore': 'remettre un élément de la corbeille à sa place',
+  'trash-empty': 'vider la corbeille (la place revient sur le disque)', mkdir: 'créer des dossiers', touch: 'créer un fichier vide (ou le dater de maintenant)',
   history: 'l’historique des commandes', alias: 'définir ou afficher des alias', unalias: 'retirer des alias', source: 'relire un fichier de configuration du shell (ses alias)',
   type: 'dire ce qu’est une commande : alias, primitive, programme', which: 'le chemin d’une commande', sudo: 'lancer une commande en tant que root', man: 'l’interface du manuel de référence',
   echo: 'afficher une ligne de texte' };   // la ligne NOM des pages écrites ; pour les autres commandes, c'est l'aide qui parle
@@ -5237,6 +5252,7 @@ const FILE_HELP = () => [
   [H(['  cp · mv           ', 'org'], 'copier (cp -r pour un dossier) · déplacer, ou renommer'), '', 20],
   [H(['  nano <fichier>    ', 'org'], 'éditer un fichier dans le terminal · ^O écrire · ^X quitter · sudo nano pour ceux de root'), '', 20],
   [H(['  rmdir · rm -r     ', 'org'], 'supprimer un dossier… mais pas n’importe lequel'), '', 20],
+  [H(['  trash <fichier>   ', 'org'], 'la corbeille (rm, lui, n’y passe pas) · trash-list · trash-restore pour récupérer · trash-empty pour vider'), '', 20],
   [H(['  cmd | grep motif  ', 'org'], 'les tubes : grep, head, tail, wc, sort, uniq, less, tee · find . -name "*.md"'), '', 20],
   [H(['  > f · >> f · &&   ', 'org'], 'écrire dans un fichier, ajouter à la fin · enchaîner (;, &&, ||) · 2>/dev/null fait taire les erreurs'), '', 20],
   [H(['  history · !!      ', 'org'], 'l’historique · relancer la dernière (sudo !! : avec sudo) · !n, !mot · Ctrl+R pour chercher'), '', 20],
@@ -5891,26 +5907,28 @@ function cmdTouch(args) {
     shellPrint(H(['✓ ', 'okc'], 'fichier créé : ', tildePath(segs)));
   }
 }
-// après une suppression réussie : réactions des agents ; renvoie true si un message a déjà été affiché
-function afterRemove(segs) {
-  const now = performance.now();
+// après une suppression réussie (trash : mis à la corbeille) : réactions des agents ; renvoie true si un message a déjà été affiché
+function afterRemove(segs, trash = false) {
+  const now = performance.now(), done = trash ? 'mis à la corbeille : ' : 'supprimé : ';
   if (!claudeOn) {                               // pas encore d'agents pour réagir : ils répareront au lancement
     const top = segs.length === PROJ_DIR.length + 1 && isPrefix(PROJ_DIR, segs) ? segs.at(-1) : null;
     const what = isPrefix(segs, PROJ_DIR) ? 'le projet' : top === 'node_modules' ? `node_modules (${num(NM_COUNT)} fichiers)`
       : AGENTS.some(a => a.dir.split('/')[0] === top) ? `${top}/` : null;
     if (!what) return false;
-    shellPrint(H(['✓ ', 'okc'], 'supprimé : ', [tildePath(segs) + '/', 'blu'], [`  Les agents recréeront ${what} de mémoire à leur lancement.`, 'dim']));
+    shellPrint(H(['✓ ', 'okc'], done, [tildePath(segs) + '/', 'blu'], [`  Les agents recréeront ${what} de mémoire à leur lancement.`, 'dim']));
     return true;
   }
   if (absPath(segs) === absPath([...PROJ_DIR, 'node_modules'])) {
     nodeAt(PROJ_DIR).k.node_modules = nodeModules();
     const gb = fmtSize(nodeSize(nodeAt([...PROJ_DIR, 'node_modules'])));
     ach('nmhole');
-    shellPrint(H(['✓ ', 'okc'], `node_modules supprimé (${num(NM_COUNT)} fichiers, ${gb} libérés, environ 3 jours ouvrés). `, [`Un agent l’a aussitôt réinstallé, par réflexe : ${gb}, revenus en quatre secondes.`, 'wrn']));
+    shellPrint(trash   // la corbeille garde l'ancien, l'agent réinstalle le nouveau : deux fois la place
+      ? H(['✓ ', 'okc'], `node_modules mis à la corbeille (${num(NM_COUNT)} fichiers, ${gb}, toujours sur le disque). `, [`Un agent l’a aussitôt réinstallé, par réflexe : ${gb} de plus. Videz la corbeille.`, 'wrn'])
+      : H(['✓ ', 'okc'], `node_modules supprimé (${num(NM_COUNT)} fichiers, ${gb} libérés, environ 3 jours ouvrés). `, [`Un agent l’a aussitôt réinstallé, par réflexe : ${gb}, revenus en quatre secondes.`, 'wrn']));
     return true;
   }
   if (isPrefix(segs, PROJ_DIR)) {
-    shellPrint(H(['✓ ', 'okc'], 'supprimé : ', [tildePath(segs) + '/', 'blu'], ['  et le projet avec. Les agents travaillent dans des worktrees : ils n’ont rien remarqué.', 'wrn']));
+    shellPrint(H(['✓ ', 'okc'], done, [tildePath(segs) + '/', 'blu'], ['  et le projet avec. Les agents travaillent dans des worktrees : ils n’ont rien remarqué.', 'wrn']));
     return true;
   }
   if (segs.length === PROJ_DIR.length + 1 && isPrefix(PROJ_DIR, segs)) {
@@ -5988,6 +6006,56 @@ async function cmdRm(args, win = false) {
   }
   fixCwd();
 }
+/* la corbeille en ligne de commande (comme trash-cli) : trash (trash-put), trash-list, trash-restore, trash-empty. rm n'y passe jamais. */
+function trashWhen(t) { return t ? trashIso(t).replace('T', ' ') : '????-??-?? ??:??:??'; }
+async function cmdTrash(args) {
+  const paths = args.filter(a => a !== '--' && !isOpt(a));
+  if (!paths.length) return fsErr('trash-put', 'opérande manquant (trash <fichier>…)');
+  const ex = expand(paths);
+  if (ex.err) return fsErr('zsh', `aucune correspondance trouvée : ${ex.err}`);
+  let put = 0;
+  for (const p of ex.list) {
+    const base = p.replace(/\\/g, '/').replace(/(.)\/+$/, '$1').split('/').pop();
+    if (winPath(p)) { shellPrint(winMsg('trash-put', p)); continue; }
+    if (base === '.' || base === '..') { fsErr('trash-put', `refus de mettre « ${p} » à la corbeille`); continue; }
+    const segs = resolvePath(p), n = nodeAt(segs);
+    if (!n) { fsErr('trash-put', `impossible de mettre '${p}' à la corbeille : Aucun fichier ou dossier de ce type`); continue; }
+    if (inTrash(segs)) { fsErr('trash-put', `'${p}' est déjà dans la corbeille (trash-empty pour la vider)`); continue; }
+    if (holdsTrash(segs)) { fsErr('trash-put', `'${p}' contient la corbeille : elle ne peut pas entrer dans elle-même (rm -r, si vous y tenez)`); continue; }
+    if (isFatal(segs, n)) return systemCrash(absPath(segs), [segs], { cmd: `trash-put ${p}`, by: 'trash-put',
+      intro: [[H(['trash-put: ', 'wrn'], `'${absPath(segs)}' est un élément vital du système. Mis à la corbeille : le système le cherche à sa place et ne le trouve plus.`), '', 700]] });
+    const onDesk = segEq(segs.slice(0, -1), deskSegs()), id = onDesk ? deskIdFor(segs.at(-1)) : '';
+    if (trashPut(segs).err) { fsErr('trash-put', `impossible d’écrire dans ${tildePath(TRASH())} : un fichier barre le chemin`); continue; }
+    if (onDesk) deskIcoMove(id, '');
+    put++;
+    if (!afterRemove(segs, true)) shellPrint(H(['✓ ', 'okc'], 'mis à la corbeille : ', n.d ? [tildePath(segs) + '/', 'blu'] : tildePath(segs), n.d ? [`  (${num(countNodes(n))} éléments)`, 'dim'] : ''));
+  }
+  if (put) shellPrint(H(['  toujours sur le disque · ', 'dim'], ['trash-list', 'org'], [' · ', 'dim'], ['trash-restore', 'org'], [' · ', 'dim'], ['trash-empty', 'org']));
+  fixCwd();
+}
+function cmdTrashList() {                           // comme trash-list : la date de suppression, puis le chemin d'origine
+  const L = trashList();
+  if (!L.length) return shellPrint(H(['(la corbeille est vide)', 'dim']));
+  L.forEach(x => shellPrint(H([trashWhen(x.when) + ' ', 'dim'], x.path || `(origine inconnue) ${x.k}`)));
+}
+function cmdTrashRestore(args) {                    // sans argument : la liste numérotée ; avec : un numéro, ou le chemin d'origine
+  const L = trashList(), a = args.filter(x => x !== '--' && !isOpt(x)).join(' ').trim();
+  if (!L.length) return shellPrint(H(['Aucun fichier dans la corbeille.', 'dim']));
+  if (!a) {
+    L.forEach((x, i) => shellPrint(H([String(i).padStart(4) + ' ', 'org'], [trashWhen(x.when) + ' ', 'dim'], x.path || `(origine inconnue) ${x.k}`)));
+    return shellPrint(H(['  Lequel ? ', 'dim'], ['trash-restore N', 'org'], [' (son numéro) ou ', 'dim'], ['trash-restore <chemin d’origine>', 'org']));
+  }
+  let hit = /^\d+$/.test(a) ? L[+a] : null;
+  if (!hit) { const want = absPath(resolvePath(a)); hit = [...L].reverse().find(x => x.path === want) || L.find(x => x.k === a); }
+  if (!hit) return fsErr('trash-restore', `rien de tel dans la corbeille : ${a} (trash-list pour la liste)`);
+  const r = trashRestore(hit.k);
+  if (!r.ok) return fsErr('trash-restore', r.msg);
+  shellPrint(H(['✓ ', 'okc'], r.msg));
+}
+function cmdTrashEmpty() {
+  if (!trashKeys().length) return shellPrint(H(['(la corbeille était déjà vide)', 'dim']));
+  shellPrint(H(['✓ ', 'okc'], trashEmptyMsg(trashEmpty())));
+}
 const FS_CMDS = {
   yes: a => yesCmd(a),
   chmod: (a, s2) => cmdChmod(a, s2), sleep: a => sleepCmd(a),
@@ -5996,12 +6064,13 @@ const FS_CMDS = {
   cd: a => cmdCd(a), chdir: a => cmdCd(a), 'cd..': () => cmdCd(['..']), pwd: () => shellPrint(absPath(cwd)),
   tree: a => cmdTree(a), cat: a => cmdCat(a), mkdir: a => cmdMkdir(a), md: a => cmdMkdir(a), touch: a => cmdTouch(a),
   rmdir: a => cmdRmdir(a), rd: a => cmdRmdir(a), rm: a => cmdRm(a), del: a => cmdRm(a, true), erase: a => cmdRm(a, true),
+  trash: a => cmdTrash(a), 'trash-put': a => cmdTrash(a), 'trash-list': () => cmdTrashList(), 'trash-restore': a => cmdTrashRestore(a), 'trash-empty': () => cmdTrashEmpty(),
 };
 
 /* complétion Tab : noms de commandes, puis chemins */
 const COMPLETE_CMDS = ['agents', 'apt', 'apt-get', 'atop', 'atril', 'bunker', 'alias', 'bash', 'cat', 'cd', 'chmod', 'cp', 'git', 'sleep', 'find', 'history', 'man', 'mv', 'omv', 'source', 'vi', 'vim', 'yes', 'type', 'unalias', 'which', 'grep', 'head', 'less', 'sort', 'tail', 'tee', 'uniq', 'wc', 'claude', 'clear', 'codex', 'coffee', 'cost', 'date', 'echo', 'fallout', 'firefaux', 'free', 'help', 'htop', 'layout', 'lead', 'ls', 'mistral', 'mkdir', 'mousepad', 'nano',
   'model', 'npm', 'npx', 'pwd', 'reboot',
-  'restart', 'rm', 'rmdir', 'score', 'curl', 'pip', 'uv', 'wiki', 'smartctl', 'logitheque', 'xfce4-settings-manager', 'xfdesktop-settings', 'xfce4-session-settings', 'xfce4-panel', 'ipo', 'defi', 'pr', 'gh', 'actu', 'equipe', 'keys', 'incident', 'mail', 'mutt', 'blunderbird', 'journalctl', 'systemctl', 'kubectl', 'certbot', 'dig', 'df', 'tmux', 'xfce4-terminal', 'mc', 'lynx', 'nvlc', 'steamcmd', 'moon', 'xfce4-about', 'clamscan', 'freshclam', 'crontab', 'plateformes', 'switch', 'bg', 'ultracode', 'xhigh', 'flash', 'lolama', 'studiolm', 'sensors', 'settings', 'license', 'startx', 'status', 'store', 'thunar', 'touch', 'tree', 'tskill', 'vibe', 'vlc', 'whoami', 'xfce'];
+  'restart', 'rm', 'rmdir', 'score', 'curl', 'pip', 'uv', 'wiki', 'smartctl', 'logitheque', 'xfce4-settings-manager', 'xfdesktop-settings', 'xfce4-session-settings', 'xfce4-panel', 'ipo', 'defi', 'pr', 'gh', 'actu', 'equipe', 'keys', 'incident', 'mail', 'mutt', 'blunderbird', 'journalctl', 'systemctl', 'kubectl', 'certbot', 'dig', 'df', 'tmux', 'xfce4-terminal', 'mc', 'lynx', 'nvlc', 'steamcmd', 'moon', 'xfce4-about', 'clamscan', 'freshclam', 'crontab', 'plateformes', 'switch', 'bg', 'ultracode', 'xhigh', 'flash', 'lolama', 'studiolm', 'sensors', 'settings', 'license', 'startx', 'status', 'store', 'thunar', 'touch', 'trash', 'trash-empty', 'trash-list', 'trash-put', 'trash-restore', 'tree', 'tskill', 'vibe', 'vlc', 'whoami', 'xfce'];
 // commandes de Claude Code : elles n'existent pas tant que « claude » n'est pas lancé
 const CLAUDE_ONLY = new Set(['agents', '/agents', 'layout', 'disposition', 'lead', 'orchestrateur', 'model', '/model', 'status',
   'cost', '/cost', 'facture', 'coffee', 'café', 'cafe', 'restart']);
@@ -9744,7 +9813,8 @@ function xfIconList() {                           // le Dossier personnel, le Sy
   return [
     has('thunar') && { id: 'home', ic: '⌂', t: 'Dossier personnel', tip: absPath(HOME) },
     has('thunar') && { id: 'root', ic: '/', t: 'Système de fichiers', tip: '/ · ne rien supprimer (vraiment)' },
-    { id: 'trash', ic: '▥', t: 'Corbeille', tip: 'vide : ici, on supprime avec rm -rf' },
+    (tn => ({ id: 'trash', ic: tn ? '▦' : '▥', t: 'Corbeille', sub: tn ? `${tn} élément${tn > 1 ? 's' : ''}` : 'vide',
+      tip: tn ? `${tn} élément${tn > 1 ? 's' : ''} · ${fmtSize(trashSize())} sur le disque · double-clic : restaurer, vider` : 'vide · Suppr y met un fichier, Maj+Suppr le supprime pour de bon' }))(trashKeys().length),
     ...deskEntries().map(k => {
       const n = D.k[k];
       if (k.endsWith('.desktop') && !n.d) {          // un lanceur : son nom, ce qu'il lance (la glyphe, le point vert, l'info-bulle de l'appli)
@@ -9766,7 +9836,7 @@ function xfIconsSync(force) {                    // ne reconstruit que si la lis
   if (!list.some(i => i.id === xfIconSel)) xfIconSel = '';
   xfSelSet = new Set([...xfSelSet].filter(id => list.some(i => i.id === id)));
   xfIconsEl.innerHTML = list.map(i => `<button type="button" class="xf-ico${i.on ? ' on' : ''}${i.broken ? ' broken' : ''}${xfSelSet.has(i.id) ? ' sel' : ''}" data-ico="${i.id}" style="grid-column:${pos[i.id][0]};grid-row:${pos[i.id][1]}"`
-    + ` title="${esc(i.tip)}" aria-label="${esc(i.t)}${i.on ? ', ouvert' : ''}"><span class="g" aria-hidden="true">${esc(i.ic)}</span>`
+    + ` title="${esc(i.tip)}" aria-label="${esc(i.t)}${i.on ? ', ouvert' : ''}${i.sub ? ', ' + esc(i.sub) : ''}"><span class="g" aria-hidden="true">${esc(i.ic)}</span>`
     + `<span class="l" aria-hidden="true">${esc(i.t)}</span></button>`).join('');
   if (cur) xfIconsEl.querySelector(`[data-ico="${cur}"]`)?.focus({ preventScroll: true });
 }
@@ -9785,7 +9855,13 @@ function xfSelSetMany(ids) {
 function xfIconOpen(id) {
   if (id.startsWith('f:') && id.endsWith('.desktop')) { const n = nodeAt([...deskSegs(), id.slice(2)]); if (n && !n.d) return deskLaunch(deskParse(n.t || '').exec); }
   if (id.startsWith('f:')) return fileOpen([...deskSegs(), id.slice(2)]);   // un fichier du bureau : comme dans Thunar
-  if (id === 'trash') return toast('La corbeille est vide. Ici, on supprime avec <kbd>rm -rf</kbd>, sans filet.', 2600);
+  if (id === 'trash') {                          // la Corbeille : Thunar, dedans (Restaurer, Vider)
+    if (!installed.has('thunar')) return toast(`Corbeille : ${esc(trashNote() || 'vide')}. Pour l’ouvrir, il faut le gestionnaire de fichiers : <kbd>sudo apt install thunar</kbd>`, 3200);
+    if (!trashDirs()) return toast(`Impossible d’ouvrir la corbeille : un fichier barre ${esc(tildePath(TRASH()))}.`, 2600);
+    xfLaunch('thunar');
+    if (tabs.includes('thunar')) PROGS.thunar.go(absPath(TRASH_F()));
+    return;
+  }
   if (id.startsWith('rt:')) {                    // Lolama, StudioLM : le terminal lance l'équipe locale (ou liste les modèles)
     const k = id.slice(3);
     return typeIntoShell(G.own.local ? `${k} ${k === 'studiolm' ? 'load' : 'run'} ${MODELS[G.pm.local].b}b` : `${k} list`);
@@ -9838,7 +9914,7 @@ xfIconsEl.addEventListener('contextmenu', e => {
   if (id.startsWith('f:')) return deskFileMenu(id.slice(2), e.clientX, e.clientY);
   xfCtxOpen(e.clientX, e.clientY, [
     { ic, t: 'Ouvrir', k: 'Entrée', run: () => xfIconOpen(id) },
-    ...(id === 'trash' ? [{ ic: '✗', t: 'Vider la corbeille', run: () => toast('Déjà vide. Les agents ne passent jamais par la corbeille.', 2400) }] : []),
+    ...(id === 'trash' ? [{ ic: '✗', t: 'Vider la corbeille', danger: trashKeys().length > 0, off: !trashKeys().length, run: () => trashEmptyAsk() }] : []),
     ...(id === 'home' || id === 'root' ? [{ ic: '❯', t: 'Ouvrir un terminal ici', run: () => { xfFocus('zsh'); typeIntoShell(id === 'home' ? 'cd ~' : 'cd /'); } }] : []),
   ]);
 });
@@ -9954,7 +10030,7 @@ function xfIcoDrop(ok) {
   if (ok && D.cell && D.x != null) {             // lâchée sur Thunar, un dossier, le Dossier personnel ou la Corbeille : une opération de fichiers
     const ids = D.group || [D.id], files = ids.map(deskIcoFile).filter(Boolean), t = files.length ? fsDropAt(D.x, D.y, ids) : null;
     if (t?.blocked) return;
-    if (t?.trash) return deskDelete(files);
+    if (t?.trash) return deskTrash(files);
     if (t?.dest) {
       const r = fsTransfer(files.map(f => [...deskSegs(), f]), t.dest, D.copy);
       if (r.ok && !D.copy) ids.forEach(id => { if (deskIcoFile(id)) deskIcoMove(id, ''); });
@@ -10081,13 +10157,16 @@ function deskRename(k) {
     xfIconSelect('f:' + v);
   });
 }
-function deskDelete(ks) {                          // une confirmation, comme Thunar : pas de corbeille sur prod-01
+function deskTrash(ks) {                           // Suppr, le glisser sur la Corbeille : à la corbeille, sans confirmation (on peut restaurer)
+  trashItems(ks.filter(k => nodeAt([...deskSegs(), k])).map(k => [...deskSegs(), k]));
+}
+function deskDelete(ks) {                          // Maj+Suppr : une confirmation, comme Thunar, et rien ne passe par la corbeille
   ks = ks.filter(k => nodeAt([...deskSegs(), k]));
   if (!ks.length) return;
   if (mode !== 'idle') return toast('Impossible : le système est occupé à tout casser.', 2200);
   const many = ks.length > 1, cnt = ks.reduce((t, k) => { const n = nodeAt([...deskSegs(), k]); return t + (n.d ? countNodes(n) - 1 : 0); }, 0);
   xfDlg('<p class="ttl">Supprimer définitivement ?</p>'
-    + `<p>${many ? `${ks.length} éléments du bureau` : `« ~/Bureau/${esc(ks[0])} »`}${cnt ? ` et ${frNumI(cnt)} élément${cnt > 1 ? 's' : ''} dedans` : ''} ${many || cnt ? 'seront supprimés' : 'sera supprimé'} définitivement. Il n’y a pas de corbeille sur prod-01.</p>`
+    + `<p>${many ? `${ks.length} éléments du bureau` : `« ~/Bureau/${esc(ks[0])} »`}${cnt ? ` et ${frNumI(cnt)} élément${cnt > 1 ? 's' : ''} dedans` : ''} ${many || cnt ? 'seront supprimés' : 'sera supprimé'} définitivement, sans passer par la corbeille.</p>`
     + '<div class="pk-actions"><button type="button" class="danger" data-c="ok">Supprimer</button><button type="button" data-c="no">Annuler</button></div>', () => {
       xfDlgClose();
       let told = false;
@@ -10110,14 +10189,16 @@ function deskFileMenu(k, x, y) {                   // clic droit sur un fichier 
     '-',
     { ic: '✎', t: 'Renommer…', k: 'F2', run: () => deskRename(k) },
     '-',
-    { ic: '✕', t: 'Supprimer', k: 'Suppr', danger: true, run: () => deskDelete([k]) },
+    { ic: '▥', t: 'Mettre à la corbeille', k: 'Suppr', run: () => deskTrash([k]) },
+    { ic: '✕', t: 'Supprimer définitivement…', k: 'Maj+Suppr', danger: true, run: () => deskDelete([k]) },
   ]);
 }
 xfIconsEl.addEventListener('keydown', e => {      // Suppr et F2 sur un fichier du bureau
   const b = document.activeElement?.closest?.('.xf-ico'), k = b && (deskLauncherFile(b.dataset.ico) || (b.dataset.ico.startsWith('f:') ? b.dataset.ico.slice(2) : ''));
-  if (!k && e.key === 'Delete' && xfSelSet.size > 1) { e.preventDefault(); return deskDelete([...xfSelSet].map(deskIcoFile).filter(Boolean)); }
+  const del = e.shiftKey ? deskDelete : deskTrash;   // Suppr : la corbeille ; Maj+Suppr : pour de bon
+  if (!k && e.key === 'Delete' && xfSelSet.size > 1) { e.preventDefault(); return del([...xfSelSet].map(deskIcoFile).filter(Boolean)); }
   if (!k || e.ctrlKey || e.altKey) return;
-  if (e.key === 'Delete') { e.preventDefault(); deskDelete(xfSelSet.has(b.dataset.ico) && xfSelSet.size > 1 ? [...xfSelSet].map(deskIcoFile).filter(Boolean) : [k]); }
+  if (e.key === 'Delete') { e.preventDefault(); del(xfSelSet.has(b.dataset.ico) && xfSelSet.size > 1 ? [...xfSelSet].map(deskIcoFile).filter(Boolean) : [k]); }
   else if (e.key === 'F2') { e.preventDefault(); deskRename(k); }
 });
 
@@ -10210,7 +10291,8 @@ function deskLauncherMenu(id, f, x, y) {           // clic droit sur un lanceur 
     { ic: PROGS.mousepad.icon, t: 'Modifier le lanceur…', run: () => { if (installed.has('mousepad')) { openTab('mousepad'); PROGS.mousepad.go?.(segs); } } },
     { ic: '✎', t: 'Renommer…', k: 'F2', run: () => deskRename(f) },
     '-',
-    { ic: '✕', t: 'Supprimer le raccourci', k: 'Suppr', danger: true, run: () => deskDelete([f]) },
+    { ic: '▥', t: 'Mettre le raccourci à la corbeille', k: 'Suppr', run: () => deskTrash([f]) },
+    { ic: '✕', t: 'Supprimer définitivement…', k: 'Maj+Suppr', danger: true, run: () => deskDelete([f]) },
   ]);
 }
 
@@ -10244,13 +10326,14 @@ function deskGroupMenu(ids, x, y) {                // clic droit sur une icône 
   xfCtxOpen(x, y, [
     { ic: '▶', t: `Ouvrir les ${ids.length} éléments`, run: () => ids.forEach(id => xfIconOpen(id)) },
     '-',
-    { ic: '✕', t: files.length ? `Supprimer ${files.length} élément${files.length > 1 ? 's' : ''}` : 'Rien à supprimer (des icônes du système)', k: 'Suppr', danger: true, off: !files.length, run: () => deskDelete(files) },
+    { ic: '▥', t: files.length ? `Mettre ${files.length} élément${files.length > 1 ? 's' : ''} à la corbeille` : 'Rien à supprimer (des icônes du système)', k: 'Suppr', off: !files.length, run: () => deskTrash(files) },
+    ...(files.length ? [{ ic: '✕', t: 'Supprimer définitivement…', k: 'Maj+Suppr', danger: true, run: () => deskDelete(files) }] : []),
   ]);
 }
 
 /* le glisser-déposer des fichiers : depuis Thunar (une ligne) ou le bureau (des icônes de ~/Bureau) vers un dossier de Thunar (une ligne,
    un raccourci, le chemin, la liste elle-même), un dossier du bureau, le Dossier personnel, le bureau (~/Bureau, sur la case visée) ou
-   la Corbeille (supprimer, après confirmation). Ctrl en lâchant : copier. Les mêmes règles que couper-coller dans Thunar. */
+   la Corbeille (y mettre, sans confirmation : on peut restaurer). Ctrl en lâchant : copier. Les mêmes règles que couper-coller dans Thunar. */
 const segEq = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 function fsCrashMove(segs) {                       // déplacer un élément vital : le système le cherche à sa place et ne le trouve plus
   const p0 = absPath(segs);
@@ -10273,13 +10356,13 @@ function fsTransfer(items, dest, copy) {           // → { ok, last, msg } : d�
   if (!copy && items.every(x => segEq(x.slice(0, -1), dest))) return { ok: false, msg: '' };   // il y est déjà : rien à faire
   if (!copy) { const f = items.find(x => isFatal(x, nodeAt(x))); if (f) { fsCrashMove(f); return { ok: true, msg: '' }; } }
   const size = items.reduce((t, x) => t + nodeSize(nodeAt(x)), 0);
-  if (copy && diskUsed() + size > diskCap()) return { ok: false, msg: `Plus d’espace disponible : ${fmtSize(size)} à copier, ${fmtSize(Math.max(0, diskCap() - diskUsed()))} libres sur ${fmtSize(diskCap())}.` };
+  if (copy && diskUsed() + size > diskCap()) return { ok: false, msg: `Plus d’espace disponible : ${fmtSize(size)} à copier, ${fmtSize(Math.max(0, diskCap() - diskUsed()))} libres sur ${fmtSize(diskCap())}.${trashSize() ? ` La corbeille garde ${fmtSize(trashSize())} : videz-la.` : ''}` };
   let last = '', back = '';
   for (const x of items) {
     const n = nodeAt(x);
     last = freeName(D, x.at(-1), copy ? 'copie' : '');
     D.k[last] = copy ? fmClone(n) : n;
-    if (!copy) { removeAt(x); back += fsNmBack(x); }
+    if (!copy) { removeAt(x); trashForget(x); back += fsNmBack(x); }
   }
   if (!copy) { fixCwd(); if (FM_CLIP.items.some(c => items.some(x => segEq(c, x)))) { FM_CLIP.items = []; FM_CLIP.op = ''; } }
   fsSave?.();
@@ -10287,13 +10370,147 @@ function fsTransfer(items, dest, copy) {           // → { ok, last, msg } : d�
   ach('dnd');
   return { ok: true, last, msg: `${copy ? 'Copié' : 'Déplacé'} : ${items.length > 1 ? `${items.length} éléments` : `« ${last} »`} dans ${tildePath(dest)}${size > 1e6 ? ` (${fmtSize(size)})` : ''}.${back}` };
 }
-function fsDeleteAsk(items) {                      // lâché sur la Corbeille : la confirmation (elle ne garde rien, elle supprime)
+/* la corbeille, comme sous Xfce (la norme freedesktop) : ~/.local/share/Trash/files garde les éléments, info/NOM.trashinfo leur origine
+   (Path=, DeletionDate=). Suppr (Thunar, le bureau) et le glisser sur la Corbeille y mettent, sans confirmation : on peut restaurer ;
+   Maj+Suppr supprime définitivement. Tout reste sur le disque (diskUsed le compte) tant qu'on ne la vide pas. rm n'y passe jamais. */
+function TRASH() { return [...HOME, '.local', 'share', 'Trash']; }
+function TRASH_F() { return [...TRASH(), 'files']; }
+function TRASH_I() { return [...TRASH(), 'info']; }
+function inTrash(segs) { return isPrefix(TRASH(), segs); }      // dans la corbeille (ou ses coulisses)
+function holdsTrash(segs) { return isPrefix(segs, TRASH()); }   // la contient : ~, ~/.local, /home, /
+function mkdirsAt(segs) {                           // les dossiers manquants, créés → le dernier ; null : un fichier barre le chemin
+  let n = vfs;
+  for (const s of segs) {
+    if (!Object.hasOwn(n.k, s)) { n.k[s] = mkD({}, { mt: Date.now() }); n.mt = Date.now(); }
+    n = n.k[s];
+    if (!n.d) return null;
+  }
+  return n;
+}
+function trashDirs() { const F = mkdirsAt(TRASH_F()), I = F && mkdirsAt(TRASH_I()); return F && I ? [F, I] : null; }
+function trashIso(t) { const d = new Date(t), p = x => String(x).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; }
+function trashInfo(k) {                             // → { path, when } d'après info/NOM.trashinfo (path : null sans fiche lisible)
+  const t = nodeAt([...TRASH_I(), k + '.trashinfo'])?.t || '', p = /^Path=(.+)$/m.exec(t)?.[1]?.trim(), w = /^DeletionDate=(.+)$/m.exec(t)?.[1]?.trim();
+  let path = null;
+  try { path = p ? decodeURI(p) : null; } catch { path = p; }
+  const when = w ? new Date(w).getTime() : NaN;
+  return { path: path?.startsWith('/') ? path : null, when: Number.isFinite(when) ? when : null };
+}
+function trashKeys() { const F = nodeAt(TRASH_F()); return F?.d ? Object.keys(F.k) : []; }
+function trashSize() { const F = nodeAt(TRASH_F()); return F?.d ? nodeSize(F) : 0; }
+function trashNote() { const n = trashKeys().length; return n ? `${n} élément${n > 1 ? 's' : ''}, ${fmtSize(trashSize())}` : ''; }
+function trashList() {                              // du plus ancien au plus récent : l'ordre de trash-list et des numéros de trash-restore
+  return trashKeys().map(k => ({ k, ...trashInfo(k) })).sort((a, b) => (a.when || 0) - (b.when || 0) || byName(a.k, b.k));
+}
+function trashForget(segs) {                        // sorti de la corbeille autrement (supprimé, déplacé) : sa fiche s'en va aussi
+  if (!segEq(segs.slice(0, -1), TRASH_F())) return;
+  const I = nodeAt(TRASH_I());
+  if (I?.d) delete I.k[segs.at(-1) + '.trashinfo'];
+}
+function deskIdFor(k) {                             // l'icône d'un fichier de ~/Bureau (un lanceur garde celle de son appli)
+  const n = nodeAt([...deskSegs(), k]);
+  return k.endsWith('.desktop') && n && !n.d ? deskIdOf(k, deskParse(n.t || '')) : 'f:' + k;
+}
+function trashPut(segs) {                           // → { k } (son nom dans la corbeille) ou { err } ; les éléments vitaux se traitent avant
+  const n = nodeAt(segs);
+  if (!n || !segs.length) return { err: 'absent' };
+  if (inTrash(segs) || holdsTrash(segs)) return { err: 'dedans' };
+  const D = trashDirs();
+  if (!D) return { err: 'chemin' };
+  const [F, I] = D, now = Date.now(), name = segs.at(-1), free = c => !Object.hasOwn(F.k, c) && !Object.hasOwn(I.k, c + '.trashinfo');
+  let k = name;
+  if (!free(k)) {                                   // comme gio : « rapport.2.pdf », « Projets.2 »
+    const m = /^(.+?)(\.[^.\s]{1,9})?$/.exec(name);
+    for (let i = 2; !free(k); i++) k = n.d || !m[2] ? `${name}.${i}` : `${m[1]}.${i}${m[2]}`;
+  }
+  F.k[k] = n; F.mt = now;
+  I.k[k + '.trashinfo'] = mkF(`[Trash Info]\nPath=${encodeURI(absPath(segs))}\nDeletionDate=${trashIso(now)}`, { mt: now });
+  I.mt = now;
+  removeAt(segs);
+  if (FM_CLIP.items.some(c => isPrefix(segs, c))) { FM_CLIP.items = []; FM_CLIP.op = ''; }
+  return { k };
+}
+function trashRestore(k) {                          // → { ok, segs, msg } : à sa place (le dossier recréé au besoin ; un nom libre si elle est prise)
+  const F = nodeAt(TRASH_F()), n = F?.d && Object.hasOwn(F.k, k) ? F.k[k] : null;
+  if (!n) return { ok: false, msg: `« ${k} » n’est plus dans la corbeille.` };
+  if (mode !== 'idle') return { ok: false, msg: 'Impossible : le système est occupé à tout casser.' };
+  const { path } = trashInfo(k), to = path ? resolvePath(path) : null;
+  if (!to?.length || inTrash(to) || holdsTrash(to)) return { ok: false, msg: `« ${k} » n’a pas de fiche .trashinfo lisible : impossible de savoir d’où il vient. Coupez-le, collez-le où vous voulez.` };
+  const dir = to.slice(0, -1), had = !!nodeAt(dir)?.d, D = mkdirsAt(dir);
+  if (!D) return { ok: false, msg: `Impossible de restaurer « ${k} » : ${tildePath(dir)} n’est pas un dossier.` };
+  const name = freeName(D, to.at(-1), 'restauré');
+  D.k[name] = n; D.mt = Date.now();
+  delete F.k[k]; F.mt = Date.now();
+  trashForget([...TRASH_F(), k]);
+  ach('corbeille');
+  fsSave?.(); saveGame();
+  if (xfOn) xfIconsSync(true);
+  const taken = name !== to.at(-1) ? ` : « ${to.at(-1)} » y était déjà${to.at(-1) === 'node_modules' ? ' (un agent l’avait réinstallé)' : ''}` : '';
+  return { ok: true, segs: [...dir, name], msg: `« ${name} » restauré dans ${tildePath(dir)}${had ? '' : ' (dossier recréé)'}${taken}.` };
+}
+function trashEmpty() {                             // → { n, size } : tout part, la place revient
+  const F = nodeAt(TRASH_F()), I = nodeAt(TRASH_I()), n = F?.d ? Object.keys(F.k).length : 0, size = trashSize();
+  if (F?.d) { F.k = {}; F.mt = Date.now(); }
+  if (I?.d) { I.k = {}; I.mt = Date.now(); }
+  fsSave?.(); saveGame();
+  if (xfOn) xfIconsSync(true);
+  return { n, size };
+}
+function trashEmptyHtml() {
+  const n = trashKeys().length;
+  return '<p class="ttl">Vider la corbeille ?</p>'
+    + `<p>${n > 1 ? `Les ${n} éléments` : 'L’élément'} de la corbeille (${esc(fmtSize(trashSize()))}) ${n > 1 ? 'seront supprimés' : 'sera supprimé'} définitivement. La place revient sur le disque.</p>`
+    + '<div class="pk-actions"><button type="button" class="danger" data-c="ok">Vider la corbeille</button><button type="button" data-c="no">Annuler</button></div>';
+}
+function trashEmptyMsg(r) { return `Corbeille vidée : ${r.n} élément${r.n > 1 ? 's' : ''}, ${fmtSize(r.size)} libérés.`; }
+function trashEmptyAsk() {                          // le bureau : la confirmation, puis le vide
+  if (!trashKeys().length) return toast('La corbeille est déjà vide.', 2000);
+  if (mode !== 'idle') return toast('Impossible : le système est occupé à tout casser.', 2200);
+  xfDlg(trashEmptyHtml(), () => { xfDlgClose(); toast(esc(trashEmptyMsg(trashEmpty())), 2600); });
+}
+function trashFatalAsk(segs) {                      // un élément vital : la corbeille le garderait, mais le système le cherche à sa place
+  const p0 = absPath(segs);
+  xfDlg('<p class="ttl">Mettre à la corbeille ?</p>'
+    + `<p>« ${esc(p0)} » : la corbeille le garderait, mais le système le cherche à sa place.</p>`
+    + '<p class="warn">⚠ Élément vital du système. Les agents ont prêté leurs droits root : c’est possible.</p>'
+    + '<div class="pk-actions"><button type="button" class="danger" data-c="ok">Mettre à la corbeille</button><button type="button" data-c="no">Annuler</button></div>', () => {
+      xfDlgClose();
+      xfFocus('zsh', false);
+      chain = chain.then(() => systemCrash(p0, [segs], { cmd: `gio trash ${p0}`, by: 'thunar',
+        intro: [[H(['thunar: ', 'wrn'], `« ${p0} » mis à la corbeille : le système le cherche à sa place et ne le trouve plus.`), '', 700]] })).catch(() => {});
+    });
+}
+function trashItems(items, say = t => toast(esc(t), 2600)) {   // Suppr, le glisser sur la Corbeille : sans confirmation → true si quelque chose y est allé
+  items = items.filter(x => nodeAt(x) && !inTrash(x));
+  if (!items.length) return false;
+  if (mode !== 'idle') { say('Impossible : le système est occupé à tout casser.'); return false; }
+  const fatal = items.find(x => isFatal(x, nodeAt(x)));
+  if (fatal) { trashFatalAsk(fatal); return false; }
+  const big = items.find(holdsTrash);
+  if (big) { fsDeleteAsk(items, `« ${tildePath(big)} » contient la corbeille : il ne peut pas y entrer. Reste la suppression définitive.`); return false; }
+  let told = false, done = 0, last = '', inside = 0;
+  for (const x of items) {
+    const n = nodeAt(x), onDesk = segEq(x.slice(0, -1), deskSegs()), id = onDesk ? deskIdFor(x.at(-1)) : '';
+    if (trashPut(x).err) continue;
+    done++; last = x.at(-1); inside += n.d ? countNodes(n) - 1 : 0;
+    told = afterRemove(x, true) || told;
+    if (onDesk) deskIcoMove(id, '');
+  }
+  if (!done) { say(`Impossible d’écrire dans ${tildePath(TRASH())} : un fichier barre le chemin.`); return false; }
+  fixCwd();
+  fsSave?.(); saveGame();
+  if (xfOn) xfIconsSync(true);
+  say(`${done > 1 ? `${done} éléments mis` : `« ${last} » mis`} à la corbeille${inside ? ` (et ${frNumI(inside)} élément${inside > 1 ? 's' : ''} dedans)` : ''}. Pour ${done > 1 ? 'les' : 'le'} récupérer : la Corbeille, Restaurer.${told ? ' Les agents ont réagi : voir le terminal.' : ''}`);
+  return true;
+}
+function fsDeleteAsk(items, note = '') {           // ce que la corbeille ne peut pas prendre : la confirmation (rien n'est gardé)
   items = items.filter(x => nodeAt(x));
   if (!items.length) return;
   if (mode !== 'idle') return toast('Impossible : le système est occupé à tout casser.', 2200);
   const fatal = items.find(x => isFatal(x, nodeAt(x)));
   xfDlg('<p class="ttl">Supprimer définitivement ?</p>'
-    + `<p>${items.length > 1 ? `${items.length} éléments` : `« ${esc(absPath(items[0]))} »`} : la Corbeille de prod-01 ne garde rien, elle supprime.</p>`
+    + `<p>${items.length > 1 ? `${items.length} éléments` : `« ${esc(absPath(items[0]))} »`} : supprimé${items.length > 1 ? 's' : ''} définitivement, sans passer par la corbeille.</p>`
+    + (note ? `<p class="dim">${esc(note)}</p>` : '')
     + (fatal ? '<p class="warn">⚠ Élément vital du système. Les agents ont prêté leurs droits root : suppression possible.</p>' : '')
     + '<div class="pk-actions"><button type="button" class="danger" data-c="ok">Supprimer</button><button type="button" data-c="no">Annuler</button></div>', () => {
       xfDlgClose();
@@ -10305,7 +10522,7 @@ function fsDeleteAsk(items) {                      // lâché sur la Corbeille :
         return;
       }
       let told = false;
-      items.forEach(x => { removeAt(x); told = afterRemove(x) || told; if (segEq(x.slice(0, -1), deskSegs())) deskIcoMove('f:' + x.at(-1), ''); });
+      items.forEach(x => { const onDesk = segEq(x.slice(0, -1), deskSegs()), id = onDesk ? deskIdFor(x.at(-1)) : ''; removeAt(x); trashForget(x); told = afterRemove(x) || told; if (onDesk) deskIcoMove(id, ''); });
       fixCwd();
       fsSave?.(); saveGame();
       if (xfOn) xfIconsSync(true);
@@ -10318,10 +10535,9 @@ function fsDropAt(x, y, skip) {                    // sous le pointeur : { el, d
     const fm = e.closest('.prog.fm');
     if (fm && PROGS.thunar.cwd) {
       const row = e.closest('.fm-row.fm-dir[data-k]'), place = e.closest('[data-p]'), crumb = e.closest('.fm-path button[data-i]');
-      if (row) return { el: row, dest: [...PROGS.thunar.cwd(), row.dataset.k] };
-      if (place) return { el: place, dest: resolvePath(place.dataset.p) };
-      if (crumb) return { el: crumb, dest: PROGS.thunar.cwd().slice(0, +crumb.dataset.i) };
-      return { el: fm.querySelector('.fm-list'), dest: PROGS.thunar.cwd() };
+      const t = row ? { el: row, dest: [...PROGS.thunar.cwd(), row.dataset.k] } : place ? { el: place, dest: resolvePath(place.dataset.p) }
+        : crumb ? { el: crumb, dest: PROGS.thunar.cwd().slice(0, +crumb.dataset.i) } : { el: fm.querySelector('.fm-list'), dest: PROGS.thunar.cwd() };
+      return segEq(t.dest, TRASH_F()) ? { el: t.el, trash: true } : t;   // la Corbeille de la colonne, ou la corbeille affichée : y mettre
     }
     if (e.closest('.xw, .xf-panel, .xf-menu, .xf-ctx, .xf-notes')) return { blocked: true };
     const ico = e.closest('.xf-ico');
@@ -10494,7 +10710,7 @@ function makeThunar() {
     + '<button type="button" data-fm="cut" title="Couper (Ctrl+X)">Couper</button><button type="button" data-fm="copy" title="Copier (Ctrl+C)">Copier</button>'
     + '<button type="button" data-fm="paste" title="Coller (Ctrl+V)">Coller</button><span class="sep"></span>'
     + '<button type="button" data-fm="rename" title="Renommer (F2)">Renommer</button><button type="button" data-fm="props" title="Propriétés (Alt+Entrée)">Propriétés</button>'
-    + '<button type="button" data-fm="delete" class="fm-del" title="Supprimer (Suppr)">Supprimer</button></div>'
+    + '<button type="button" data-fm="delete" class="fm-del" title="Mettre à la corbeille (Suppr) · Maj+Suppr : supprimer définitivement">Supprimer</button></div>'
     + '<div class="fm-main"><nav class="fm-side" aria-label="Raccourcis"></nav><div class="fm-list" role="listbox" aria-label="Fichiers"></div></div>'
     + '<div class="fm-prog" hidden><span></span></div>'
     + '<div class="fm-status" role="status"></div>'
@@ -10502,22 +10718,25 @@ function makeThunar() {
   const q = s => el.querySelector(s), listEl = q('.fm-list'), statusEl = q('.fm-status'), confirmEl = q('.fm-confirm'), box = q('.fm-box'), progEl = q('.fm-prog');
   let path = [...HOME], back = [], fwd = [], sel = null, hidden = false, sig = '', note = '', noteUntil = 0, pending = null, act = null, busy = false;
   const places = () => [['Raccourcis'], ['⌂', 'Dossier personnel', HOME], ['▤', 'Bureau', [...HOME, 'Bureau']], ['■', `Projet ${PROJ}`, PROJ_DIR], ['■', 'Autres projets', [...HOME, 'code']], ['■', 'Documents', [...HOME, 'Documents']],
-    ['■', 'Téléchargements', [...HOME, 'Downloads']], ['♪', 'Musique', [...HOME, 'Musique']], ['▶', 'Vidéos', [...HOME, 'Vidéos']], ['▥', 'Corbeille', null],
+    ['■', 'Téléchargements', [...HOME, 'Downloads']], ['♪', 'Musique', [...HOME, 'Musique']], ['▶', 'Vidéos', [...HOME, 'Vidéos']], [trashKeys().length ? '▦' : '▥', 'Corbeille', TRASH_F()],
     ['Périphériques'], ['/', 'Système de fichiers', []], ['▤', 'Fichiers temporaires', ['tmp']]];
   const same = (a, b) => a.length === b.length && a.every((s, i) => s === b[i]);
+  const tv = () => same(path, TRASH_F());          // la corbeille est affichée
   const sigOf = () => { const n = nodeAt(path); return `${absPath(path)}|${hidden}|${n?.d ? Object.keys(n.k).join('/') : '∅'}`; };
   const names = () => {                          // dossiers d'abord, comme Thunar
     const n = nodeAt(path);
     if (!n?.d) return [];
-    const [sk, sd] = fmSortNow(), v = k => sk === 'size' ? nodeSize(n.k[k]) : sk === 'type' ? fmType(k, n.k[k]) : sk === 'date' ? (n.k[k].mt || 0) : k;
+    const [sk, sd] = fmSortNow(), T = tv(), I = T ? Object.fromEntries(Object.keys(n.k).map(k => [k, trashInfo(k)])) : null;   // la corbeille : l'origine, la date de suppression
+    const v = k => sk === 'size' ? nodeSize(n.k[k]) : sk === 'type' ? (T ? I[k].path || '' : fmType(k, n.k[k])) : sk === 'date' ? (T ? I[k].when || 0 : n.k[k].mt || 0) : k;
     const cmp = (a, b) => sk === 'name' ? byName(a, b) : sk === 'type' ? (v(a).localeCompare(v(b), 'fr') || byName(a, b)) : ((v(a) - v(b)) || byName(a, b));
-    return Object.keys(n.k).filter(k => hidden || !k.startsWith('.')).sort((a, b) => (n.k[b].d - n.k[a].d) || cmp(a, b) * sd);   // les dossiers d'abord, toujours
+    return Object.keys(n.k).filter(k => hidden || T || !k.startsWith('.')).sort((a, b) => (n.k[b].d - n.k[a].d) || cmp(a, b) * sd);   // les dossiers d'abord, toujours
   };
   const flash = t => { note = t; noteUntil = performance.now() + 5000; status(); };
   function status() {
     const n = nodeAt(path), c = sel && n?.d ? n.k[sel] : null;
-    const all = n?.d ? names().length : 0, hid = n?.d && !hidden ? Object.keys(n.k).filter(k => k.startsWith('.')).length : 0;
+    const all = n?.d ? names().length : 0, hid = n?.d && !hidden && !tv() ? Object.keys(n.k).filter(k => k.startsWith('.')).length : 0;
     const t = performance.now() < noteUntil ? note
+      : c && tv() ? (i => `« ${sel} » · ${c.d ? fmtSize(nodeSize(c)) : fmSize(c)} · venait de ${i.path ? tildePath(resolvePath(i.path).slice(0, -1)) : '(inconnu)'} · supprimé le ${i.when ? fmDate(i.when) : '?'} · Restaurer le remet à sa place`)(trashInfo(sel))
       : c ? `« ${sel} » · ${fmType(sel, c)} · ${c.d ? `${fmSize(c)}, ${fmtSize(nodeSize(c))}` : fmSize(c)} · modifié le ${fmDate(c.mt)}`
       : `${all} élément${all > 1 ? 's' : ''}${hid ? ` (+ ${hid} caché${hid > 1 ? 's' : ''})` : ''}${n?.many ? ` affichés sur ${frNumI(n.many)} : Thunar a renoncé` : ''}`;
     statusEl.textContent = t;
@@ -10538,7 +10757,7 @@ function makeThunar() {
       while (path.length && !nodeAt(path)?.d) path.pop();
       flash(`Le dossier n’existe plus : retour à ${tildePath(path)}`);
     }
-    const n = nodeAt(path), list = names();
+    const n = nodeAt(path), list = names(), T = tv(), TI = T ? Object.fromEntries(list.map(k => [k, trashInfo(k)])) : null;
     if (sel && !list.includes(sel)) sel = null;
     sig = sigOf();
     q('[data-fm="back"]').disabled = !back.length;
@@ -10546,30 +10765,41 @@ function makeThunar() {
     q('[data-fm="up"]').disabled = !path.length;
     const hb = q('[data-fm="hidden"]');
     hb.setAttribute('aria-pressed', hidden);
-    q('.fm-path').innerHTML = ['/', ...path].map((s, i) => `<button type="button" data-i="${i}"${i === path.length ? ' class="on" aria-current="location"' : ''}>${esc(s)}</button>`).join('');
+    q('.fm-path').innerHTML = T ? `<button type="button" data-i="${path.length}" class="on" aria-current="location">${trashKeys().length ? '▦' : '▥'} Corbeille</button>` : ['/', ...path].map((s, i) => `<button type="button" data-i="${i}"${i === path.length ? ' class="on" aria-current="location"' : ''}>${esc(s)}</button>`).join('');
     const cap = diskCap(), used = Math.min(cap, diskUsed());
     q('.fm-side').innerHTML = places().map(([ic, t, p]) => t === undefined ? `<p>${esc(ic)}</p>`
-      : `<button type="button" data-place="${esc(t)}"${p ? ` data-p="${esc(absPath(p))}"` : ''}${p && same(p, path) ? ' class="on"' : ''}${p && !nodeAt(p)?.d ? ' disabled' : ''}><span class="xw-ic">${esc(ic)}</span>${esc(t)}</button>`).join('')
+      : `<button type="button" data-place="${esc(t)}"${p ? ` data-p="${esc(absPath(p))}"` : ''}${p && same(p, path) ? ' class="on"' : ''}${p && !nodeAt(p)?.d && t !== 'Corbeille' ? ' disabled' : ''}><span class="xw-ic">${esc(ic)}</span>${esc(t)}</button>`).join('')
       + `<div class="fm-disk" title="${esc(part('disk').n)}"><span class="fm-dbar"><span style="width:${(used / cap * 100).toFixed(1)}%"${used / cap > .9 ? ' class="full"' : ''}></span></span>`
-      + `<small>${esc(fmtSize(cap - used))} libres sur ${esc(fmtSize(cap))}</small></div>`;
+      + `<small>${esc(fmtSize(cap - used))} libres sur ${esc(fmtSize(cap))}${trashSize() ? ` · ${esc(fmtSize(trashSize()))} dans la corbeille` : ''}</small></div>`;
     tools();
-    const [sk, sd] = fmSortNow(), hd = (k, t, c) => `<button type="button" class="${c}${sk === k ? ' on' : ''}" data-sort="${k}" aria-sort="${sk === k ? (sd > 0 ? 'ascending' : 'descending') : 'none'}" title="Trier par ${t.toLowerCase()}">${t}${sk === k ? (sd > 0 ? ' ▲' : ' ▼') : ''}</button>`;
-    listEl.innerHTML = `<div class="fm-row fm-head"><span></span>${hd('name', 'Nom', 'fm-n')}${hd('size', 'Taille', 'fm-s')}${hd('type', 'Type', 'fm-t')}${hd('date', 'Modifié', 'fm-d')}</div>`
+    const [sk, sd] = fmSortNow(), hd = (k, t, c, tt = t.toLowerCase()) => `<button type="button" class="${c}${sk === k ? ' on' : ''}" data-sort="${k}" aria-sort="${sk === k ? (sd > 0 ? 'ascending' : 'descending') : 'none'}" title="Trier par ${tt}">${t}${sk === k ? (sd > 0 ? ' ▲' : ' ▼') : ''}</button>`;
+    listEl.innerHTML = (T ? trashBar() : '')
+      + `<div class="fm-row fm-head"><span></span>${hd('name', 'Nom', 'fm-n')}${hd('size', 'Taille', 'fm-s')}${T ? hd('type', 'Origine', 'fm-t', 'emplacement d’origine') : hd('type', 'Type', 'fm-t')}${T ? hd('date', 'Supprimé le', 'fm-d', 'date de suppression') : hd('date', 'Modifié', 'fm-d')}</div>`
       + list.map(k => {
         const c = n.k[k];
         return `<div class="fm-row${c.d ? ' fm-dir' : c.x ? ' fm-x' : ''}${k === sel ? ' sel' : ''}" role="option" aria-selected="${k === sel}" data-k="${esc(k)}">`
           + `<span class="fm-ic">${fmGlyph(k, c)}</span><span class="fm-n">${esc(k)}</span><span class="fm-s">${esc(fmSize(c))}</span>`
-          + `<span class="fm-t">${esc(fmType(k, c))}</span><span class="fm-d">${esc(fmDate(c.mt))}</span></div>`;
+          + (T ? `<span class="fm-t" title="${esc(TI[k].path || 'origine inconnue')}">${esc(TI[k].path ? tildePath(resolvePath(TI[k].path).slice(0, -1)) : '?')}</span><span class="fm-d">${esc(TI[k].when ? fmDate(TI[k].when) : '?')}</span></div>`
+            : `<span class="fm-t">${esc(fmType(k, c))}</span><span class="fm-d">${esc(fmDate(c.mt))}</span></div>`);
       }).join('')
-      + (!list.length ? '<p class="fm-empty">Ce dossier est vide.</p>' : '')
+      + (!list.length ? `<p class="fm-empty">${T ? 'La corbeille est vide. Suppr y met un fichier (on peut le restaurer) ; Maj+Suppr le supprime pour de bon.' : 'Ce dossier est vide.'}</p>` : '')
       + (n.many ? `<p class="fm-more">… et ${frNumI(n.many - Object.keys(n.k).length)} autres éléments. Thunar a préféré ne pas les compter un par un.</p>` : '');
     status();
     if (xw.thunar) xfLabel('thunar');
   }
+  function trashBar() {                          // la corbeille affichée : ce qu'elle garde, Restaurer, Vider (comme la barre de Thunar)
+    const n = trashKeys().length;
+    return `<div class="fm-tbar" role="group" aria-label="Corbeille"><span class="msg">${n ? `<b>${n} élément${n > 1 ? 's' : ''}</b> · ${esc(fmtSize(trashSize()))}, toujours sur le disque tant qu’elle n’est pas vidée.` : '<b>Vide.</b> Rien à restaurer, rien à vider.'}</span>`
+      + `<span class="acts"><button type="button" data-fm="restore"${sel ? '' : ' disabled'} title="Remettre l’élément sélectionné à sa place">↺ Restaurer</button>`
+      + `<button type="button" data-fm="empty" class="fm-del"${n ? '' : ' disabled'}>Vider la corbeille</button></span></div>`;
+  }
   function tools() {                             // la barre d'outils suit la sélection et le presse-papiers
-    const on = !!sel, t = (k, off) => { const b = q(`[data-fm="${k}"]`); if (b) b.disabled = off; };
-    ['cut', 'copy', 'rename', 'delete'].forEach(k => t(k, !on || busy));
-    t('paste', !FM_CLIP.items.length || busy); t('newdir', busy); t('newfile', busy); t('props', false);
+    const on = !!sel, T = tv(), t = (k, off) => { const b = q(`[data-fm="${k}"]`); if (b) b.disabled = off; };
+    ['cut', 'copy', 'rename', 'delete'].forEach(k => t(k, !on || busy || (T && k === 'rename')));
+    t('paste', !FM_CLIP.items.length || busy || (T && FM_CLIP.op !== 'cut')); t('newdir', busy || T); t('newfile', busy || T); t('props', false);
+    q('[data-fm="delete"]').title = T || inTrash(path) ? 'Supprimer définitivement (Suppr)' : 'Mettre à la corbeille (Suppr) · Maj+Suppr : supprimer définitivement';
+    const rb = listEl.querySelector('[data-fm="restore"]');
+    if (rb) rb.disabled = !on || busy;
     listEl.querySelectorAll('.fm-row[data-k]').forEach(r => r.classList.toggle('cutting', FM_CLIP.op === 'cut' && FM_CLIP.items.some(s => same(s, [...path, r.dataset.k]))));
   }
   function dialog(html, onOk, focus = '[data-c="no"]') {   // une boîte : suppression, renommage, création, propriétés, erreurs
@@ -10602,7 +10832,7 @@ function makeThunar() {
     closeConfirm();
     xfFocus('zsh', false);
     chain = chain.then(() => systemCrash(path0, [segs], {
-      cmd: `thunar --${verb === 'renommé' ? 'rename' : 'move'} ${path0}`, by: 'thunar',
+      cmd: `thunar --${{ renommé: 'rename', 'mis à la corbeille': 'trash' }[verb] || 'move'} ${path0}`, by: 'thunar',
       intro: [[H(['thunar: ', 'wrn'], `« ${path0} » ${verb} : le système le cherche à sa place et ne le trouve plus.`), '', 700]],
     })).catch(() => {});
   }
@@ -10630,6 +10860,12 @@ function makeThunar() {
   const fmEta = s => s < 60 ? `${Math.max(1, Math.round(s))} s` : s < 3600 ? `${Math.floor(s / 60)} min ${String(Math.round(s % 60)).padStart(2, '0')}` : `${Math.floor(s / 3600)} h ${String(Math.round(s % 3600 / 60)).padStart(2, '0')}`;
   async function paste(dest = path) {
     if (!FM_CLIP.items.length) return flash('Le presse-papiers est vide : copiez ou coupez quelque chose d’abord.');
+    if (same(dest, TRASH_F())) {                 // coller dans la corbeille : y mettre (couper), pas y copier
+      if (FM_CLIP.op !== 'cut') return flash('On ne copie pas dans la corbeille : coupez (Ctrl+X), ou sélectionnez et Suppr.');
+      const x = FM_CLIP.items.find(c => nodeAt(c));
+      if (x) trashOne(x);
+      return;
+    }
     if (busy) return flash('Une copie est en cours. Le disque fait ce qu’il peut.');
     if (mode !== 'idle') return flash('Impossible : le système est occupé à tout casser.');
     const D = nodeAt(dest), cut = FM_CLIP.op === 'cut', items = FM_CLIP.items.filter(x => nodeAt(x));
@@ -10642,7 +10878,7 @@ function makeThunar() {
     const size = items.reduce((t, x) => t + nodeSize(nodeAt(x)), 0), count = items.reduce((t, x) => t + countNodes(nodeAt(x)), 0);
     if (!cut && diskUsed() + size > diskCap()) {
       return dialog(`<p class="ttl">Erreur lors de la copie</p><p>Plus d’espace disponible sur le périphérique : ${esc(fmtSize(size))} à copier, ${esc(fmtSize(Math.max(0, diskCap() - diskUsed())))} libres sur ${esc(fmtSize(diskCap()))} (${esc(part('disk').n)}).</p>`
-        + '<p class="dim">Supprimez quelque chose, ou achetez un plus gros disque (B, onglet Matériel PC).</p><div class="pk-actions"><button type="button" data-c="no">Fermer</button></div>', null);
+        + `<p class="dim">${trashSize() ? `Videz la corbeille (elle garde ${esc(fmtSize(trashSize()))}), supprimez` : 'Supprimez'} quelque chose, ou achetez un plus gros disque (B, onglet Matériel PC).</p><div class="pk-actions"><button type="button" data-c="no">Fermer</button></div>`, null);
     }
     const real = !cut && size > 20e6 ? await progress(size, count, 'Copie') : 0;
     let last = '', back2 = '';
@@ -10651,7 +10887,7 @@ function makeThunar() {
       if (!n) continue;
       last = freeName(D, x.at(-1), cut ? '' : 'copie');
       D.k[last] = cut ? n : fmClone(n);
-      if (cut) { removeAt(x); back2 += nmBack(x); }
+      if (cut) { removeAt(x); trashForget(x); back2 += nmBack(x); }
     }
     if (cut) { FM_CLIP.items = []; FM_CLIP.op = ''; fixCwd(); }
     sel = last;
@@ -10661,6 +10897,7 @@ function makeThunar() {
   }
   function askRename(k) {
     if (!k || busy) return;
+    if (tv()) return flash('Dans la corbeille, on ne renomme pas : restaurez d’abord.');
     const segs = [...path, k];
     nameBox(`Renommer « ${k} »`, k, v => {
       const D = nodeAt(path), n = nodeAt(segs), nv = v.trim();
@@ -10679,6 +10916,7 @@ function makeThunar() {
   }
   function askCreate(dir) {
     if (busy) return;
+    if (tv()) return flash('On ne crée rien dans la corbeille.');
     const D = nodeAt(path);
     if (!D?.d) return;
     nameBox(dir ? 'Créer un dossier' : 'Créer un document vide', freeName(D, dir ? 'Nouveau dossier' : 'Nouveau document.txt'), v => {
@@ -10702,6 +10940,7 @@ function makeThunar() {
       + row('Taille', `${esc(fmtSize(size))}${size >= 1000 ? ` <span class="dim">(${frNumI(size)} octets)</span>` : ''}${n.many ? ' <span class="dim">· estimation : Thunar n’a pas tout compté</span>' : ''}`)
       + (n.many ? row('Contenu', `${frNumI(n.many)} éléments <span class="dim">(Thunar n’en a ouvert que ${frNumI(kids.length)})</span>`)
         : n.d ? row('Contenu', `${frNumI(nd)} dossier${nd > 1 ? 's' : ''}, ${frNumI(nf)} fichier${nf > 1 ? 's' : ''}${total > kids.length ? ` <span class="dim">(${frNumI(total)} éléments en tout)</span>` : ''}`) : '')
+      + (k != null && tv() ? (i => row('Origine', esc(i.path || 'inconnue (pas de fiche .trashinfo)')) + row('Supprimé', esc(i.when ? `${new Date(i.when).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} à ${new Date(i.when).toTimeString().slice(0, 5)}` : '?')))(trashInfo(k)) : '')
       + row('Modifié', esc(dt)) + row('Propriétaire', esc(owner(segs)) + (owner(segs) === 'root' ? ' <span class="dim">(et les agents, en pratique)</span>' : ''))
       + row('Permissions', `<code>${perm}</code> <span class="dim">${esc(PERM_TXT[perm])}</span>`)
       + row('Volume', `<span class="fm-dbar big"><span style="width:${(used / cap * 100).toFixed(1)}%"${used / cap > .9 ? ' class="full"' : ''}></span></span>${esc(fmtSize(used))} utilisés sur ${esc(fmtSize(cap))} · ${esc(fmtSize(cap - used))} libres <span class="dim">(${esc(part('disk').n)})</span>`)
@@ -10738,14 +10977,46 @@ function makeThunar() {
     openTab(prog);
     PROGS[prog].go?.(segs);
   }
-  function askDelete(k) {
+  function trashOne(segs) {                      // Suppr, coller ou lâcher dans la corbeille : sans confirmation ; un élément vital, ou ce qui la contient : une boîte
+    const n = nodeAt(segs), here = same(segs.slice(0, -1), path);
+    if (!n) return;
+    if (inTrash(segs)) return here ? askDelete(segs.at(-1)) : flash('Déjà dans la corbeille.');
+    if (mode !== 'idle') return flash(mode === 'gameover' ? 'Game over : tapez restart dans le terminal avant de supprimer quoi que ce soit.' : 'Impossible : le système est occupé à tout casser.');
+    if (holdsTrash(segs)) {
+      const why = `« ${tildePath(segs)} » contient la corbeille : il ne peut pas y entrer.`;
+      return here ? askDelete(segs.at(-1), why) : flash(why + ' Maj+Suppr pour le supprimer définitivement.');
+    }
+    if (isFatal(segs, n)) {
+      pending = segs;
+      return dialog('<p class="ttl">Mettre à la corbeille ?</p>'
+        + `<p>« ${esc(absPath(segs))} » : la corbeille le garderait, mais le système le cherche à sa place.</p>`
+        + '<p class="warn">⚠ Élément vital du système. Thunar demande les droits root… les agents les lui ont déjà donnés.</p>'
+        + '<div class="pk-actions"><button type="button" class="danger" data-c="ok">Mettre à la corbeille</button><button type="button" data-c="no">Annuler</button></div>', () => crashMove(segs, 'mis à la corbeille'));
+    }
+    if (trashItems([segs], flash)) { if (here && sel === segs.at(-1)) sel = null; draw(); }
+  }
+  function restore(k) {                          // la corbeille : à sa place d'origine
+    if (!k || busy) return;
+    const r = trashRestore(k);
+    if (r.ok && sel === k) sel = null;
+    draw();
+    flash(r.msg);
+  }
+  function askEmpty() {
+    if (busy) return;
+    if (!trashKeys().length) return flash('La corbeille est déjà vide.');
+    if (mode !== 'idle') return flash('Impossible : le système est occupé à tout casser.');
+    dialog(trashEmptyHtml(), () => { closeConfirm(); const r = trashEmpty(); sel = null; draw(); flash(trashEmptyMsg(r)); });
+  }
+  function askDelete(k, note = '') {            // Maj+Suppr (ou Suppr dans la corbeille) : supprimer définitivement, après confirmation
     const segs = [...path, k], n = nodeAt(segs);
     if (!n) return;
     if (mode !== 'idle') return flash(mode === 'gameover' ? 'Game over : tapez restart dans le terminal avant de supprimer quoi que ce soit.' : 'Impossible : le système est occupé à tout casser.');
     const fatal = isFatal(segs, n), cnt = n.d ? countNodes(n) - 1 : 0;
     pending = segs;
     dialog('<p class="ttl">Supprimer définitivement ?</p>'
-      + `<p>« ${esc(absPath(segs))} »${cnt ? ` et ses ${frNumI(cnt)} élément${cnt > 1 ? 's' : ''} seront supprimés` : ' sera supprimé'} définitivement. Il n’y a pas de corbeille sur prod-01.</p>`
+      + `<p>« ${esc(absPath(segs))} »${cnt ? ` et ses ${frNumI(cnt)} élément${cnt > 1 ? 's' : ''} seront supprimés` : ' sera supprimé'} définitivement${inTrash(segs) ? ' : la corbeille ne le rendra plus' : ', sans passer par la corbeille'}.</p>`
+      + (note ? `<p class="dim">${esc(note)}</p>` : '')
       + (fatal ? '<p class="warn">⚠ Élément vital du système. Thunar demande les droits root… les agents les lui ont déjà donnés.</p>' : '')
       + '<div class="pk-actions"><button type="button" class="danger" data-c="ok">Supprimer</button><button type="button" data-c="no">Annuler</button></div>', doDelete);
   }
@@ -10764,6 +11035,7 @@ function makeThunar() {
       return;
     }
     removeAt(segs);
+    trashForget(segs);
     const told = afterRemove(segs);              // les agents réagissent (dans le terminal) ; node_modules revient aussitôt
     fixCwd();                                    // le terminal était peut-être dedans
     if (sel === name) sel = null;
@@ -10778,6 +11050,15 @@ function makeThunar() {
       if (!c) return;
       const kd = fileKind(k, c), cat = { ic: '❯', t: 'Afficher dans le terminal (cat)', run: () => typeIntoShell(`cat ${shq(tildePath(segs))}`) };
       const main = { dir: 'Ouvrir', pdf: 'Ouvrir avec la visionneuse', text: 'Ouvrir avec l’éditeur de texte', exe: 'Exécuter', bin: cat.t, audio: 'Lire avec VLC', video: 'Lire avec VLC' }[kd];
+      if (tv()) return xfCtxOpen(x, y, [         // dans la corbeille : restaurer d'abord
+        { ic: '↺', t: 'Restaurer', run: () => restore(k) },
+        { ic: fmGlyph(k, c), t: main, k: 'Entrée', run: () => open(k) },
+        '-',
+        { ic: '⤳', t: 'Couper', k: 'Ctrl+X', run: () => setClip('cut') },
+        { ic: '✕', t: 'Supprimer définitivement…', k: 'Suppr', danger: true, run: () => askDelete(k) },
+        '-',
+        { ic: 'i', t: 'Propriétés…', k: 'Alt+Entrée', run: () => showProps(k) },
+      ]);
       return xfCtxOpen(x, y, [
         { ic: fmGlyph(k, c), t: main, k: 'Entrée', run: () => open(k) },
         ...(kd === 'dir' ? [{ ic: '❯', t: 'Ouvrir un terminal ici', run: () => typeIntoShell(`cd ${shq(tildePath(segs))}`) }] : []),
@@ -10789,11 +11070,19 @@ function makeThunar() {
         ...(kd === 'dir' ? [{ ic: '⎘', t: 'Coller dans le dossier', off: !FM_CLIP.items.length, run: () => paste(segs) }] : []),
         { ic: '✎', t: 'Renommer…', k: 'F2', run: () => askRename(k) },
         '-',
-        { ic: '✕', t: 'Supprimer', k: 'Suppr', danger: true, run: () => askDelete(k) },
+        ...(inTrash(segs) ? [{ ic: '✕', t: 'Supprimer définitivement…', k: 'Suppr', danger: true, run: () => askDelete(k) }]
+          : [{ ic: '▥', t: 'Mettre à la corbeille', k: 'Suppr', run: () => trashOne(segs) }, { ic: '✕', t: 'Supprimer définitivement…', k: 'Maj+Suppr', danger: true, run: () => askDelete(k) }]),
         '-',
         { ic: 'i', t: 'Propriétés…', k: 'Alt+Entrée', run: () => showProps(k) },
       ]);
     }
+    if (tv()) return xfCtxOpen(x, y, [           // dans le vide de la corbeille
+      { ic: '✕', t: 'Vider la corbeille…', danger: trashKeys().length > 0, off: !trashKeys().length, run: () => askEmpty() },
+      { ic: '↻', t: 'Actualiser', k: 'F5', run: () => draw() },
+      '-',
+      { ic: '↑', t: 'Dossier parent', k: '⌫', run: () => go(path.slice(0, -1)) },
+      { ic: 'i', t: 'Propriétés du dossier…', run: () => showProps(null) },
+    ]);
     xfCtxOpen(x, y, [
       { ic: '■', t: 'Créer un dossier…', k: 'Ctrl+Maj+N', run: () => askCreate(true) },
       { ic: '□', t: 'Créer un document vide…', run: () => askCreate(false) },
@@ -10819,7 +11108,9 @@ function makeThunar() {
     if (tool === 'paste') return paste();
     if (tool === 'rename') return askRename(sel);
     if (tool === 'props') return showProps(sel);
-    if (tool === 'delete') return sel && askDelete(sel);
+    if (tool === 'delete') return sel && trashOne([...path, sel]);
+    if (tool === 'restore') return restore(sel);
+    if (tool === 'empty') return askEmpty();
     if (b?.dataset.fm === 'back' && back.length) { fwd.push(path); go(back.pop(), false); }
     else if (b?.dataset.fm === 'fwd' && fwd.length) { back.push(path); go(fwd.pop(), false); }
     else if (b?.dataset.fm === 'up') go(path.slice(0, -1));
@@ -10827,7 +11118,8 @@ function makeThunar() {
     else if (b?.dataset.i != null) go(path.slice(0, +b.dataset.i));
     else if (b?.dataset.place) {
       const p = places().find(x => x[1] === b.dataset.place)[2];
-      if (p) go(p); else flash('La corbeille est vide : sur prod-01, on supprime définitivement. Les agents aussi.');
+      if (p && same(p, TRASH_F()) && !trashDirs()) return flash(`Impossible d’ouvrir la corbeille : un fichier barre ${tildePath(TRASH())}.`);
+      if (p) go(p);
     } else {
       const r = e.target.closest('.fm-row[data-k]');
       sel = r ? r.dataset.k : null;
@@ -10873,7 +11165,7 @@ function makeThunar() {
     fsDropMark(null);
     const src = [...path, R.k], t = fsDropAt(e.clientX, e.clientY, []);
     if (!t || t.blocked) return;
-    if (t.trash) return fsDeleteAsk([src]);
+    if (t.trash) { if (!inTrash(src)) trashOne(src); return; }
     const dest = t.desk ? (deskDir() && deskSegs()) : t.dest;
     if (!dest || same(dest, src)) return;
     const res = fsTransfer([src], dest, e.ctrlKey);
@@ -10906,7 +11198,7 @@ function makeThunar() {
     else if (k === 'PageUp') move(i - 10);
     else if (k === 'Enter') { if (sel) open(sel); }
     else if (k === 'Backspace') go(path.slice(0, -1));
-    else if (k === 'Delete') { if (sel) askDelete(sel); }
+    else if (k === 'Delete') { if (sel) { if (e.shiftKey) askDelete(sel); else trashOne([...path, sel]); } }   // Suppr : la corbeille ; Maj+Suppr : pour de bon
     else if (k === 'F2') { if (sel) askRename(sel); }
     else if (k === 'F5') draw();
     else if (k === 'Escape') { sel = null; mark(); }
@@ -10921,7 +11213,7 @@ function makeThunar() {
     el, key, redraw: status,
     render: () => { if (sigOf() !== sig) draw(); else status(); },   // l'arborescence a bougé (rm, mkdir, touch dans le terminal) : on suit
     go: p => go(resolvePath(p)),
-    title: () => `${path.length ? path.at(-1) : '/'} · Gestionnaire de fichiers`,
+    title: () => `${tv() ? 'Corbeille' : path.length ? path.at(-1) : '/'} · Gestionnaire de fichiers`,
     cwd: () => [...path],                          // le dossier affiché (le glisser-déposer du bureau y dépose)
     close: () => { removeEventListener('pointermove', rdMove); removeEventListener('pointerup', rdUp); removeEventListener('pointercancel', rdCancel); },
   };
