@@ -1173,6 +1173,81 @@ body.xfce .xw-body > .prog { position: absolute; inset: 0; z-index: auto; }
 .wb-upd { display: flex; flex-wrap: wrap; align-items: center; gap: .4em 2ch; max-width: 110ch; margin: 0 auto 1em; padding: .5em 1.4ch; border: 1px solid var(--blue); border-radius: 4px; background: var(--panel); }
 .wb-upd button { padding: .1em 1.4ch; border: 1px solid var(--sep); border-radius: 4px; color: var(--fg); }
 .wb-upd button.go { background: var(--blue); color: var(--ink); font-weight: 700; }
+/* le faux Web a ses chartes (P69) : chaque site a ses couleurs et sa police (des jetons posés sur la page, ses pubs et son bandeau de cookies,
+   par .wb[data-site]), son en-tête et son pied de page ; le chrome de Firefaux (onglets, barre d'adresse, marque-pages, menu) garde le thème du terminal */
+.fi { flex: none; display: inline-grid; place-items: center; width: 1.3em; height: 1.3em; border-radius: 4px; background: var(--fi); color: var(--fo); font: normal 700 .75em/1 system-ui, 'Segoe UI', Roboto, Arial, sans-serif; text-shadow: none; }
+img.fi { width: 1.05em; height: 1.05em; object-fit: contain; background: none; }   /* le symbole officiel de Moon AI, tel quel */
+.wb-tab.zz .fi { opacity: .5; }
+.wb[data-site] :is(.wb-page, .wb-pops, .wb-ckl) { font-family: var(--s-font); line-height: 1.5; }
+.wb[data-site] :is(.wb-page, .wb-pops, .wb-ckl) :is(button, input, select, textarea) { font-family: inherit; }
+.wb[data-site] .wb-page { --gut: clamp(12px, 3ch, 40px); padding: 0; background: var(--s-bg); color: var(--fg); }
+.wb[data-site] .wb-doc { display: flex; flex-direction: column; min-height: 100%; background: var(--s-bg); }
+.wb[data-site] .wb-doc > * { min-width: 0; }   /* une colonne flex : la page ne s'élargit pas à la taille de son contenu (téléphone) */
+.wb[data-site] .wb-doc > .wp { width: 100%; grid-template-columns: minmax(0, 1fr); padding: 1.2em var(--gut) 2em; }   /* une colonne qui ne dépasse jamais la page */
+.wb[data-site] .wb-doc > :is(.wb-ad, .wb-upd) { width: min(110ch, 100% - 2 * var(--gut)); margin: 1em auto 0; }
+.wb[data-tone="clair"] :is(.wb-page, .wb-pops, .wb-ckl) { text-shadow: none; }   /* la lueur du tube sur du texte foncé : un flou, pas une lueur */
+body:has(.wb[data-tone="clair"])::after { background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, .1) 0 1px, transparent 1px 3px); }   /* une page blanche à l'écran : des lignes de balayage plus discrètes */
+.sh { display: flex; flex-wrap: wrap; align-items: center; gap: .4em 2.4ch; padding: .65em var(--gut); border-bottom: 1px solid var(--sep); background: var(--s-head, transparent); color: var(--s-head-fg, var(--fg)); }
+.sh-nav { display: flex; flex-wrap: wrap; align-items: center; gap: .2em 2.2ch; }
+.sh-nav a { color: inherit; text-decoration: none; cursor: pointer; opacity: .85; }
+.sh-nav a:hover { opacity: 1; text-decoration: underline; }
+.sf { margin-top: auto; display: flex; flex-wrap: wrap; gap: .3em 2.6ch; padding: 1em var(--gut); border-top: 1px solid var(--sep); background: var(--s-foot, transparent); color: var(--dim); font-size: .82em; }
+/* Dark Reader : un site clair passe vraiment au sombre (ses images gardent leurs couleurs) ; un site sombre s'assombrit encore */
+.wb[data-tone="clair"] .wb-doc.ff-dark { filter: brightness(.9) invert(1) hue-rotate(180deg); }
+.wb[data-tone="clair"] .wb-doc.ff-dark :is(img, video) { filter: hue-rotate(180deg) invert(1) brightness(1.11); }
+.wb[data-tone="clair"]:has(.wb-doc.ff-dark) :is(.wb-pop, .wb-ck) { filter: brightness(.9) invert(1) hue-rotate(180deg); }
+/* Vibegle : blanc, un logo en quatre couleurs, la recherche au milieu, des résultats de moteur */
+.wb[data-site="vibegle"] :is(.wb-page, .wb-pops, .wb-ckl) { --s-bg: #fff; --s-font: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --fg: #202124; --dim: #5f6368; --dim2: #80868b; --sep: #ebedf0; --rule: #dadce0; --panel: #fff; --bg2: #fff;
+  --orange: #1a56db; --green: #188038; --red: #d93025; --yellow: #f2a516; --blue: #1a56db; --cyan: #0b7285; --magenta: #7b61ff; --ink: #fff; }
+.vg-sh { border: 0; }
+.vg-sh.top { justify-content: flex-end; }
+.vg-sh.res { border-bottom: 1px solid var(--sep); }
+.vg-sh.res .sh-nav { margin-left: auto; }
+.vg-sh .sh-nav { font-size: .9em; }
+.vg-av { display: grid; place-items: center; width: 2em; height: 2em; border-radius: 50%; background: #7b61ff; color: #fff; font-weight: 600; }
+.vg-logo { font-size: 1.7em; font-weight: 700; letter-spacing: -.04em; line-height: 1.1; cursor: pointer; text-decoration: none; }
+.wb[data-site="vibegle"] .wp-hero { padding: 2.4em 0 1.1em; }
+.wb[data-site="vibegle"] .wp-logo { font-size: clamp(2.4em, 11cqi, 4.4em); letter-spacing: -.045em; line-height: 1.1; }
+.wb[data-site="vibegle"] .wp-search { align-items: center; width: min(62ch, 100%); padding: .7em 2.2ch; border: 1px solid #dfe1e5; background: #fff; }
+.wb[data-site="vibegle"] .wp-search::before { content: '⌕'; margin-right: 1.2ch; color: var(--dim); font-size: 1.25em; line-height: 1; }
+.wb[data-site="vibegle"] .wp-search:hover, .wb[data-site="vibegle"] .wp-search:focus-within { border-color: transparent; box-shadow: 0 1px 6px rgba(32, 33, 36, .28); }
+.wb[data-site="vibegle"] .wp-band { max-width: 70ch; margin-inline: auto; border: 0; border-radius: 12px; background: #f1f3f4; }
+.wb[data-site="vibegle"] .wp-band.bad { background: #fce8e6; }
+.wb[data-site="vibegle"] .wp-tiles { grid-template-columns: repeat(auto-fill, minmax(min(26ch, 100%), 1fr)); gap: .3em 1.2ch; width: 100%; max-width: 100ch; margin: .4em auto 0; }
+.wb[data-site="vibegle"] .wp-tile { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .05em 1.4ch; padding: .7em 1.4ch; border: 0; border-radius: 12px; background: none; }
+.wb[data-site="vibegle"] .wp-tile:hover { background: #f1f3f4; }
+.wb[data-site="vibegle"] .wp-tile b { color: var(--fg); font-weight: 600; }
+.wb[data-site="vibegle"] .wp-tile span { font-size: .88em; line-height: 1.35; }
+.wp-tile .fi { grid-row: span 2; width: 2.2em; height: 2.2em; border-radius: 50%; font-size: 1.05em; }
+.wb[data-site="vibegle"] .vg-s { max-width: 84ch; margin: 0; gap: 0; }
+.vg-s .wp-search { margin-bottom: .6em; }
+.vg-s > p.dim { margin-bottom: 1.3em; font-size: .86em; }
+.wb[data-site="vibegle"] .wp-res { gap: .15em; margin-bottom: 1.5em; }
+.wb[data-site="vibegle"] .wp-res a { width: fit-content; font-size: 1.2em; line-height: 1.3; text-decoration: none; }
+.wb[data-site="vibegle"] .wp-res a:hover { text-decoration: underline; }
+.wb[data-site="vibegle"] .wp-res .u { order: -1; display: flex; align-items: center; gap: 1ch; color: var(--fg); font-size: .82em; }
+.wp-res .u .fi { width: 1.9em; height: 1.9em; border-radius: 50%; font-size: .8em; }
+.wb[data-site="vibegle"] .wp-res .dim { color: #4d5156; }
+.wb[data-site="vibegle"] .vg-cap { max-width: 72ch; }
+.vg-cap .cap-box { display: grid; gap: .6em; width: min(100%, 62ch); padding: .5em; border: 1px solid var(--rule); border-radius: 3px; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .15); }
+.vg-cap .cap-h { display: grid; gap: .2em; padding: .9em 1.6ch; background: var(--blue); color: #fff; }
+.vg-cap .cap-h b { color: #fff; font-size: 1.1em; }
+.vg-cap .cap-h span { opacity: .85; font-size: .9em; }
+.vg-cap .cap-grid { max-width: none; gap: 4px; }
+.vg-cap .cap-t { border-radius: 0; background: #f8f9fa; }
+.vg-cap .cap-t[aria-pressed="true"] { background: #e8f0fe; }
+.vg-cap .row { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: .4em 2ch; padding: .5em .5ch .1em; border-top: 1px solid var(--sep); }
+/* les pages de Firefaux (about:, le code source, les erreurs, le mode lecture) : le gris neutre du navigateur, et l'orange du renard */
+.wb[data-tone="ff"] :is(.wb-page, .wb-pops, .wb-ckl) { --s-bg: #1d1c23; --s-font: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --fg: #f4f3f8; --dim: #b4b3bd; --dim2: #8f8e9b; --sep: #3a3943; --rule: #55545f; --panel: #2a2931; --bg2: #1d1c23;
+  --orange: #ff9a52; --green: #5be0a5; --red: #ff848b; --yellow: #ffd567; --blue: #7cc8ff; --cyan: #7cdcff; --magenta: #d7a8ff; --ink: #1d1c23; }
+.wb[data-tone="ff"] .wp h1 { color: var(--fg); font-weight: 600; }
+.wb[data-tone="ff"] .wp-src { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+.wb[data-tone="ff"] .wp-err { padding-top: 3em; }
+.wb[data-tone="ff"] .wp-err::before { content: '◍'; color: var(--orange); font-size: 4em; line-height: 1; }
+.wb[data-tone="ff"] .wp-err .big { color: var(--dim); font: 600 .95em 'JetBrains Mono', ui-monospace, monospace; }
+.wb[data-tone="ff"] .wp.rd { font-family: Georgia, 'Times New Roman', serif; }
 @media (pointer: coarse), (max-width: 640px) {   /* Firefaux au doigt : des cibles de doigt, et pas de zoom surprise d'iOS dans les champs (16 px au moins) */
   .wb-bar { gap: .15ch; padding: .15em .4ch; font-size: max(16px, 1em); }
   .wb-bar > button { min-width: 2.3em; min-height: 2.3em; padding: 0 .3ch; }
@@ -1197,6 +1272,7 @@ body.xfce .xw-body > .prog { position: absolute; inset: 0; z-index: auto; }
   .wb-ck .ok, .wb-ck .lnk { min-height: max(2.6em, 34px); }   /* « Personnaliser » reste petit, mais se touche */
   .wb-ck label { min-height: 2.4em; }
   .wb-ck .tiny { min-height: 2em; }
+  .sh-nav a { display: inline-flex; align-items: center; min-height: max(2.6em, 44px); }   /* le menu des sites, au doigt */
 }
 /* realmoon.ai : l'interface sombre de Moon AI (tokens du kit : page #0B1020, panneaux, accent #A6A4FF, action #4642DF) ; le logo est le fichier officiel, jamais recoloré */
 .mn { max-width: 112ch; margin: 0 auto; padding: 32px clamp(16px, 4ch, 48px) 48px; border-radius: 24px; background: #0B1020; color: #F3F5FF; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-weight: 400; line-height: 1.55; }
@@ -2080,7 +2156,7 @@ const B = () => ri(2, 14);                       // delay between lines of a bur
 const H = (...parts) => ({ h: parts.map(p => Array.isArray(p) ? `<span class="${p[1]}">${esc(p[0])}</span>` : esc(p)).join('') });
 let capt = null, shIn = null, shErrs = 0;   // le shell : capt, la sortie d'une étape de tube (ou d'une redirection) gardée au lieu d'être affichée ; shIn, son entrée standard ; shErrs, les erreurs affichées (pour && et ||)
 
-const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.90', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
+const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.91', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
 /* réglages du joueur, gardés dans ce navigateur (la liste modulable SETTINGS est plus bas) */
 const PREFS_KEY = 'aidcs:prefs';
 const PREFS = (() => { try { const o = JSON.parse(localStorage.getItem(PREFS_KEY)); return o && typeof o === 'object' ? o : {}; } catch { return {}; } })();
@@ -2877,6 +2953,7 @@ const ACH = [
   { id: 'captcha', g: '▦', n: 'Pas un robot', d: 'Réussir le captcha de Vibegle. Vos agents l’avaient passé en 0,2 s.', p: 33.1 },
   { id: 'lecture', g: '¶', n: 'Mode lecture', d: 'Lire un article d’actu.vibe réservé aux abonnés, grâce au mode lecture. Le journalisme vous remercie (non).', p: 6.9, h: 1 },
   { id: 'risque', g: '⚠', n: 'Je prends le risque', d: 'Changer une préférence dans about:config. Firefaux vous avait prévenu.', p: 5.6 },
+  { id: 'tourweb', g: '◎', n: 'Tour du faux Web', d: 'Ouvrir les treize sites de l’accueil de Vibegle. Chacun a enfin sa tête ; aucun n’a été relu.', p: 8.4 },
   { id: 'selfxss', g: '!', n: 'Collé dans la console', d: 'Coller dans la console ce qu’un agent vous a conseillé d’y coller. La prod n’a pas aimé.', p: 3.3, h: 1 },
   { id: 'infecte', g: '☣', n: 'Patient zéro', d: 'Attraper un logiciel malveillant. Sur Linux. Il fallait le vouloir.', p: 9.4 },
   { id: 'desinfecte', g: '✚', n: 'Désinfecté', d: 'Se débarrasser de tout : les fichiers infectés, le processus, le faux module.', p: 5.2,
@@ -8508,7 +8585,7 @@ function xfCalHtml() {                             // le calendrier : les vendre
   let cells = ['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(d => `<span class="h">${d}</span>`).join('');
   for (let i = 0; i < weeks * 7; i++) {
     const d = new Date(y, mo, 1 - lead + i), s = d.toDateString(), f = d.getDay() === 5, x = inc.has(s);
-    const c = [d.getMonth() !== mo ? 'o' : '', f ? 'fri' : '', x ? 'inc' : '', s === now.toDateString() ? 'now' : ''].filter(Boolean).join(' ');
+    const c = [d.getMonth() !== mo ? 'o' : '', f ? 'fri' : '', x ? 'inc' : '', s === now.toDateString() && d.getMonth() === mo ? 'now' : ''].filter(Boolean).join(' ');   // aujourd'hui, dans son mois seulement
     const tip = [f ? 'vendredi : jour de déploiement' : '', x ? 'un incident en prod' : ''].filter(Boolean).join(' · ');
     cells += `<span${c ? ` class="${c}"` : ''}${tip ? ` title="${tip}"` : ''}>${d.getDate()}</span>`;
   }
@@ -12366,11 +12443,11 @@ function capNew(start) {                          // neuf cases, de trois à cin
 }
 function webCaptcha() {
   const C = FF_CAP, who = C.who || (claudeOn && panes.length ? agentName(panes[0]) : 'Un agent');
-  return { title: 'Vibegle · vérification', html: `<div class="wp"><h1>Êtes-vous un robot ?</h1>
+  return { title: 'Vibegle · vérification', html: `<div class="wp vg-cap"><h1>Êtes-vous un robot ?</h1>
     <p>Nous avons détecté un trafic inhabituel depuis votre réseau : ${C.t.length} recherches en une minute.${C.who ? ` (C’étaient vos agents : ${esc(C.who)} en tête.)` : ''}</p>
-    <p><b>Sélectionnez toutes les cases contenant un bug en prod.</b></p>
+    <div class="cap-box"><p class="cap-h"><b>Sélectionnez toutes les cases contenant un bug en prod.</b><span>Si vous n’en voyez aucun, vous êtes un agent.</span></p>
     <div class="cap-grid">${C.tiles.map((t, i) => `<button type="button" class="cap-t" data-cap="${i}" aria-pressed="${C.sel.has(i)}"><code>${esc(t[0])}</code></button>`).join('')}</div>
-    <div class="row"><button type="button" class="wp-buy" data-cap="ok">Vérifier</button><button type="button" class="dl-real" data-cap="new">Autres cases</button></div>
+    <div class="row"><button type="button" class="wp-buy" data-cap="ok">Vérifier</button><button type="button" class="dl-real" data-cap="new">Autres cases</button></div></div>
     ${C.fails ? `<p class="dim">${C.fails >= 3 ? 'Vous êtes probablement un robot.' : `${C.fails} échec${C.fails > 1 ? 's' : ''}.`} ${esc(who)} a résolu ce captcha en 0,2 s : il a été reconnu humain. Vous, pas encore.</p>` : ''}</div>` };
 }
 const FF_AGENT_Q = ['comment centrer une div', 'centrer une div css 2026', 'is it legal to deploy on friday', 'annuler git push --force', 'rm -rf / est-ce grave',
@@ -12394,7 +12471,7 @@ function webNorm(raw) {
   if (/^about:addons$/i.test(u)) return 'about:addons';
   if (/^view-source:/i.test(u)) return 'view-source:' + webNorm(u.slice(12));   // le code source d'une page
   if (/^about:(history|config|logins)$/i.test(u)) return u.toLowerCase();
-  if (/^[a-z]+:\/\//i.test(u)) return /^[a-z]+:\/\/[^/]+$/i.test(u) ? u + '/' : u;
+  if (/^[a-z]+:\/\//i.test(u)) return /^[a-z]+:\/\/[^/?#]+$/i.test(u) ? u + '/' : u;   // une adresse sans chemin prend son /, pas une recherche (?q=)
   if (/\s/.test(u) || !/\.[a-z]{2,}|^localhost/i.test(u)) return `vibe://recherche?q=${encodeURIComponent(u)}`;
   return 'https://' + (u.includes('/') ? u : u + '/');
 }
@@ -12414,9 +12491,9 @@ const WEB_LIVE = {
   dl: k => dlPanel(k),                            // telecharge.vibe : le compte à rebours, la barre
 };
 function webHome() {
-  const tile = (u, t, d) => `<button type="button" class="wp-tile" data-href="${esc(u)}"><b>${esc(t)}</b><span>${esc(d)}</span></button>`;
-  return { title: 'Vibegle', html: `<div class="wp"><div class="wp-hero">
-    <div class="wp-logo"><span class="okc">V</span><span class="errc">i</span><span class="wrn">b</span><span class="blu">e</span><span class="okc">g</span><span class="errc">l</span><span class="wrn">e</span></div>
+  const tile = (u, t, d) => `<button type="button" class="wp-tile" data-href="${esc(u)}">${siteIco(u)}<b>${esc(t)}</b><span>${esc(d)}</span></button>`;
+  return { title: 'Vibegle', html: `<div class="wp vg-h"><div class="wp-hero">
+    <div class="wp-logo">${VG_LOGO}</div>
     <form class="wp-search" data-search><input name="q" placeholder="Rechercher sur le Web ou demander à un agent" aria-label="Rechercher" spellcheck="false" autocomplete="off"></form>
     <p class="dim">Résultats générés par un agent qui ne sait pas non plus.</p></div>
     <div data-live="world">${worldBand()}</div>
@@ -12440,7 +12517,7 @@ function webSearch(u) {
   if (FF_CAP.on) return webCaptcha();              // trop de recherches : le captcha d'abord
   const q = decodeURIComponent((/[?&]q=([^&]*)/.exec(u) || [, ''])[1]).trim(), lq = q.toLowerCase();
   const res = [];
-  const hit = (href, t, d) => res.push(`<div class="wp-res"><a data-href="${esc(href)}">${esc(t)}</a><span class="u">${esc(href)}</span><span class="dim">${esc(d)}</span></div>`);
+  const hit = (href, t, d) => res.push(`<div class="wp-res"><a data-href="${esc(href)}">${esc(t)}</a><span class="u">${siteIco(href)}<span>${esc(href)}</span></span><span class="dim">${esc(d)}</span></div>`);
   if (/cpu|processeur|ram|m[ée]moire|gpu|carte graph|carte m[èe]re|socket|ddr|vrm|panier|alim|ssd|nvme|disque|pc|ventirad|refroid|composant|patate|chauff|siffl|htop|lent/.test(lq))
     hit('https://matos.vibe/', 'Matos.vibe : composants PC pour vibecoders', 'Votre PC est une patate ? Nous aussi, au début. Livraison en 0 seconde, installation à chaud.');
   if (/agent|claude|codex|mistral|skill|terminal|orchestr|store|ia\b|llm/.test(lq))
@@ -12466,7 +12543,7 @@ function webSearch(u) {
   hit('https://stackunderflow.vibe/', `« ${q || 'rien'} » : question fermée (doublon d’une question de 2009)`, 'Réponse acceptée : « Ça marche sur ma machine. » 0 vote, 4 127 vues.');
   hit(`https://blog-du-vibe.vibe/${encodeURIComponent(lq.replace(/\s+/g, '-') || 'rien')}`, `10 façons de ${q || 'ne rien faire'} avec l’IA (la 7e va supprimer votre prod)`, 'Article sponsorisé, écrit par un agent, relu par un autre agent, lu par personne.');
   hit('https://facture.vibe/', 'Vibank · combien coûte vraiment un agent ? (spoiler : plus)', 'Votre compte, vos factures de tokens, en temps réel. Asseyez-vous avant de cliquer.');
-  return { title: `${q || 'Recherche'} · Vibegle`, html: `<div class="wp"><form class="wp-search" data-search><input name="q" value="${esc(q)}" aria-label="Rechercher" spellcheck="false" autocomplete="off"></form>
+  return { title: `${q || 'Recherche'} · Vibegle`, html: `<div class="wp vg-s"><form class="wp-search" data-search><input name="q" value="${esc(q)}" aria-label="Rechercher" spellcheck="false" autocomplete="off"></form>
     <p class="dim">Environ ${frNumI(ri(1200000, 9900000))} résultats (0,${ri(10, 99)} s) · dont ${ri(2, 9)} hallucinés</p>${res.join('')}</div>` };
 }
 function webStoreAI() {
@@ -13865,7 +13942,7 @@ function webLolama() {
     <p class="dim">Tous moins efficaces que Codestral, sauf le 72B, qui l’égale pour 44 Go de VRAM. En échange : 0 token facturé, jamais.</p></div>` };
 }
 function web404(u) {
-  return { title: 'Problème de chargement', html: `<div class="wp wp-err"><span class="big">DNS_PROBE_VIBE_NOT_FOUND</span>
+  return { title: 'Problème de chargement', html: `<div class="wp wp-err"><h1>Hmm. Firefaux ne trouve pas ce site.</h1><span class="big">DNS_PROBE_VIBE_NOT_FOUND</span>
     <p>Ce site n’existe pas : <b>${esc(webHost(u))}</b>. Votre agent l’a halluciné, avec beaucoup d’assurance.</p>
     <p class="dim">Essayez <a data-href="${WEB_HOME}">Vibegle</a>, ou un marque-page : ils existent, eux.</p></div>` };
 }
@@ -13890,6 +13967,38 @@ function webSource(u) {
   const inner = webNorm(u.replace(/^view-source:/i, ''));
   return { title: `Source de ${inner}`, html: `<div class="wp">${webSrcHtml(inner)}</div>` };
 }
+/* ---------- les chartes du faux Web (P69) : chaque site a ses couleurs, sa police, son en-tête, son pied de page (le CSS, par .wb[data-site])
+   et son icône d'onglet ; le chrome de Firefaux garde le thème du terminal. tone : 'clair' (Dark Reader l'inverse vraiment) ou 'sombre' ;
+   'ff' : les pages de Firefaux (about:, code source, erreurs, mode lecture), où aucun module n'entre. Un site sans tone n'a encore que son icône. */
+const VG_LOGO = '<span class="okc">V</span><span class="errc">i</span><span class="wrn">b</span><span class="blu">e</span><span class="okc">g</span><span class="errc">l</span><span class="wrn">e</span>';
+const VG_NAV = '<nav class="sh-nav"><a data-href="https://store.agents.vibe/">Store IA</a><a data-href="https://actu.vibe/">Actu</a><a data-href="https://githype.vibe/">Code</a></nav>';
+const SITE = {
+  ff: { re: /^(about|view-source):/i, ico: ['◍', '#2a2931', '#ff9a52'], tone: 'ff' },
+  vibegle: { re: /^vibe:\/\/(accueil|recherche)/i, ico: ['V', '#1a56db'], tone: 'clair',
+    head: u => /^vibe:\/\/recherche/i.test(u) ? `<header class="sh vg-sh res"><a class="vg-logo" data-href="${WEB_HOME}">${VG_LOGO}</a>${VG_NAV}</header>`
+      : `<header class="sh vg-sh top">${VG_NAV}<span class="vg-av" title="dev">d</span></header>`,
+    foot: ['Vibian · France', 'Mode clair : non soumis au vote de vos agents', 'Confidentialité (relative)', 'Conditions (modifiées hier)', 'Comment fonctionne la recherche : mal'] },
+  store: { re: /^https?:\/\/(www\.)?store\.agents\.vibe/i, ico: ['S', '#e8432e'] },
+  matos: { re: /^https?:\/\/(www\.)?matos\.vibe/i, ico: ['M', '#ff6a00'] },
+  githype: { re: /^https?:\/\/(www\.)?(githype\.vibe|github\.com|lmstudio\.ai)/i, ico: ['G', '#238636'] },
+  lolama: { re: /^https?:\/\/(www\.)?(lolama\.vibe|ollama\.com)/i, ico: ['L', '#111', '#fff'] },
+  telecharge: { re: /^https?:\/\/(www\.)?t[ée]l[ée]charger?\.vibe/i, ico: ['⬇', '#111', '#39ff14'] },
+  vibank: { re: /^https?:\/\/(www\.)?(facture|vibank)\.vibe/i, ico: ['V', '#0e9f6e'] },
+  urssaf: { re: /^https?:\/\/(www\.)?urssaf\.vibe/i, ico: ['U', '#1d3a6e'] },
+  bourse: { re: /^https?:\/\/(www\.)?bourse\.vibe/i, ico: ['$', '#0b0e11', '#16c784'] },
+  status: { re: /^https?:\/\/(www\.)?status\.vibe/i, ico: ['●', '#0f172a', '#22c55e'] },
+  so: { re: /^https?:\/\/(www\.)?stackunderflow\.vibe/i, ico: ['≡', '#f48024'] },
+  actu: { re: /^https?:\/\/(www\.)?actu\.vibe/i, ico: ['a', '#b3001b'] },
+  linked: { re: /^https?:\/\/(www\.)?(linkedout\.vibe|linkedin\.com)/i, ico: ['L', '#2563eb'] },
+  moon: { re: /^https?:\/\/(www\.)?realmoon\.ai/i, img: 'assets/moon/moon-ai-symbol.webp' },   // le symbole officiel, tel quel (contexte déjà identifié : l'onglet dit Moon AI)
+  addons: { re: /^https?:\/\/(www\.)?addons\.firefaux\.vibe/i, ico: ['◍', '#e8590c'] },
+  local: { re: /^https?:\/\/localhost:3000/i, ico: ['◆', '#111'] },
+  err: { ico: ['!', '#4a4953', '#f4f3f8'], tone: 'ff' },   // une adresse hallucinée : la page d'erreur de Firefaux
+};
+const TOUR_WEB = ['store', 'matos', 'githype', 'lolama', 'telecharge', 'vibank', 'urssaf', 'bourse', 'status', 'so', 'actu', 'linked', 'local'];   // les treize tuiles de l'accueil (un succès)
+const siteOf = u => Object.keys(SITE).find(k => SITE[k].re?.test(u)) || 'err';
+const siteIco = u => { const S = SITE[siteOf(u)]; return S.img ? `<img class="fi" src="${S.img}" alt="" draggable="false">`
+  : `<i class="fi" style="--fi: ${S.ico[1]}; --fo: ${S.ico[2] || '#fff'}" aria-hidden="true">${S.ico[0]}</i>`; };
 const WEB_SITES = [
   [/^view-source:/i, webSource], [/^about:history/i, webHist], [/^about:config/i, webConfig], [/^about:logins/i, webLogins],
   [/^https?:\/\/(www\.)?actu\.vibe/i, webActu], [/^https?:\/\/(www\.)?(linkedout\.vibe|linkedin\.com)/i, webLinked],
@@ -14057,7 +14166,7 @@ function makeBrowser() {
   function tabsDraw() {                          // la barre d'onglets : le titre, estompé s'il dort, ♪, la croix ; + au bout
     strip.innerHTML = FF_T.map((t, i) => `<div class="wb-tab${i === FF_CUR ? ' on' : ''}${t.sleep ? ' zz' : ''}" role="tab" aria-selected="${i === FF_CUR}" data-tab="${i}" title="${esc(t.title)}${t.sleep ? ' (endormi : il se rechargera)' : ''}">`
       + (t.snd ? `<span class="snd" role="button" data-tabsnd="${i}" title="Une pub vidéo joue ici : couper le son" aria-label="Couper le son">♪</span>` : '')
-      + `<span class="t">${esc(t.title)}</span><span class="x" role="button" data-tabx="${i}" title="Fermer l’onglet (Alt+W)" aria-label="Fermer l’onglet">✕</span></div>`).join('')
+      + siteIco(t.url) + `<span class="t">${esc(t.title)}</span><span class="x" role="button" data-tabx="${i}" title="Fermer l’onglet (Alt+W)" aria-label="Fermer l’onglet">✕</span></div>`).join('')
       + '<button type="button" class="new" data-wb="newtab" title="Nouvel onglet (Alt+T). Ctrl+T, lui, en ouvre un dans votre vrai navigateur." aria-label="Nouvel onglet">+</button>';
     const on = strip.querySelector('.on');
     if (on) {                                     // l'onglet actif reste visible dans la barre (sans faire défiler le bureau)
@@ -14167,7 +14276,11 @@ function makeBrowser() {
     title = r.title;
     doc.innerHTML = reader && curArt ? readerHtml(curArt) : r.html;
     if (web() && !(reader && curArt)) { if (ffAdsOn()) doc.insertAdjacentHTML('afterbegin', ffAdBanner(adPick)); else if (!keep) ffBlocked++; }   // le bandeau de pub, ou une pub bloquée de plus
-    doc.classList.toggle('ff-dark', ffOn('dark') && !/realmoon\.ai/i.test(url));   // Dark Reader ne touche pas à realmoon.ai : sombre déjà, et son logo ne se recolore pas
+    const sk = reader && curArt ? 'ff' : siteOf(url), S = SITE[sk];   // la charte du site (le mode lecture : celle de Firefaux)
+    if (S.tone) { el.dataset.site = sk; el.dataset.tone = S.tone; } else { delete el.dataset.site; delete el.dataset.tone; }
+    if (S.head) { doc.insertAdjacentHTML('afterbegin', S.head(url)); doc.insertAdjacentHTML('beforeend', `<footer class="sf">${S.foot.map(t => `<span>${t}</span>`).join('')}</footer>`); }   // l'en-tête au-dessus du bandeau de pub, comme partout
+    doc.classList.toggle('ff-dark', ffOn('dark') && sk !== 'moon' && S.tone !== 'ff');   // Dark Reader ne touche ni à realmoon.ai (sombre déjà, et son logo ne se recolore pas) ni aux pages de Firefaux (aucun module n'y entre)
+    if (!keep && TOUR_WEB.includes(sk) && !(G.ff.vu ||= {})[sk]) { G.ff.vu[sk] = 1; if (TOUR_WEB.every(k => G.ff.vu[k])) ach('tourweb'); }   // le tour du faux Web
     if (FF_UPD.ready && Date.now() > FF_UPD.later) doc.insertAdjacentHTML('afterbegin', updHtml());   // « redémarrez pour terminer la mise à jour »
     const rb = q('[data-wb="reader"]'); rb.hidden = !curArt; rb.classList.toggle('on', reader && !!curArt);
     if (!keep) ffHistAdd(url, r.title);
