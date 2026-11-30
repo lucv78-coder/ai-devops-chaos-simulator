@@ -1248,6 +1248,95 @@ body:has(.wb[data-tone="clair"])::after { background: repeating-linear-gradient(
 .wb[data-tone="ff"] .wp-err::before { content: '◍'; color: var(--orange); font-size: 4em; line-height: 1; }
 .wb[data-tone="ff"] .wp-err .big { color: var(--dim); font: 600 .95em 'JetBrains Mono', ui-monospace, monospace; }
 .wb[data-tone="ff"] .wp.rd { font-family: Georgia, 'Times New Roman', serif; }
+/* P70 · l'argent : Vibank (la néobanque, en clair), urssaf.vibe (l'administration, en clair), bourse.vibe (le terminal financier, en sombre),
+   status.vibe (la page de statut, en sombre) */
+.sh-logo { display: inline-flex; align-items: center; gap: .8ch; color: inherit; font-weight: 700; font-size: 1.15em; letter-spacing: -.01em; text-decoration: none; cursor: pointer; }
+.sh-cta { margin-left: auto; padding: .4em 1.6ch; border-radius: 999px; background: var(--orange); color: var(--ink); font-weight: 600; font-size: .9em; text-decoration: none; cursor: pointer; }
+.sh-off { opacity: .6; cursor: default; }
+.wb[data-site="vibank"] :is(.wb-page, .wb-pops, .wb-ckl) { --s-bg: #f3f5f9; --s-font: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; --s-head: #0f1729; --s-head-fg: #fff; --s-foot: #fff;
+  --fg: #101828; --dim: #667085; --dim2: #98a2b3; --sep: #e4e7ec; --rule: #d0d5dd; --panel: #fff; --bg2: #f3f5f9;
+  --orange: #0e9f6e; --green: #079455; --red: #d92d20; --yellow: #dc6803; --blue: #1570ef; --cyan: #0e7090; --magenta: #6938ef; --ink: #fff; }
+.vb-sh { border: 0; }
+.vb-sh .sh-logo .fi { width: 1.7em; height: 1.7em; border-radius: 8px; font-size: .8em; }
+.wb[data-site="vibank"] .wp { max-width: 100ch; }
+.wb[data-site="vibank"] .vb-logo { display: none; }
+.wb[data-site="vibank"] .vb-head h1 { color: var(--fg); font-size: 1.5em; }
+.wb[data-site="vibank"] .vb-acct { position: relative; overflow: hidden; padding: 1.4em 2.4ch 1.6em; border: 0; border-radius: 20px; color: #fff;
+  background: radial-gradient(circle at 85% 0%, rgba(255, 255, 255, .22), transparent 45%), linear-gradient(135deg, #12b76a, #0b6e99); box-shadow: 0 12px 30px -14px rgba(11, 110, 153, .6); }
+.wb[data-site="vibank"] .vb-acct::after { content: 'VIBANK · DÉBIT'; position: absolute; top: 1.2em; right: 2.4ch; font-size: .72em; letter-spacing: .14em; opacity: .8; }
+.wb[data-site="vibank"] .vb-acct :is(.k, .dim) { color: rgba(255, 255, 255, .85); }
+.wb[data-site="vibank"] .vb-bal { color: #fff; font-size: 2.8em; letter-spacing: -.02em; }
+.wb[data-site="vibank"] .vb h2 { color: var(--fg); font-weight: 650; }
+.wb[data-site="vibank"] :is(.vb-chart, .vb-cols > div) { padding: 1em 2ch; border: 1px solid var(--sep); border-radius: 16px; background: #fff; box-shadow: 0 1px 2px rgba(16, 24, 40, .05); }
+.wb[data-site="vibank"] .vb-cols { gap: 1.2em 2ch; }
+.wb[data-site="vibank"] .vb-cols h2 { margin-top: 0; }
+.wb[data-site="vibank"] .wp-band { border: 1px solid var(--sep); border-radius: 14px; background: #fff; }
+.wb[data-site="vibank"] .vb-cols .wp-band { padding: 0; border: 0; }
+.wb[data-site="vibank"] .wp-band b { color: var(--fg); }
+.wb[data-site="vibank"] .vb-ops { overflow: hidden; border-radius: 14px; background: #fff; box-shadow: 0 0 0 1px var(--sep); }
+.wb[data-site="vibank"] .vb-ops th { padding: .7em 1.4ch; background: #f9fafb; }
+.wb[data-site="vibank"] .vb-ops td { padding: .6em 1.4ch; }
+.wb[data-site="vibank"] .vb-tag { border: 0; border-radius: 999px; background: #f2f4f7; padding: .05em 1ch; }
+.wb[data-site="urssaf"] :is(.wb-page, .wb-pops, .wb-ckl) { --s-bg: #fff; --s-font: Arial, Helvetica, sans-serif; --s-foot: #1d3a6e;
+  --fg: #1e1e1e; --dim: #5a5a5a; --dim2: #8a8a8a; --sep: #dddddd; --rule: #c1c1c1; --panel: #f0f3f8; --bg2: #fff;
+  --orange: #1d3a6e; --green: #18753c; --red: #c8102e; --yellow: #b34000; --blue: #1d3a6e; --cyan: #1d3a6e; --magenta: #6e445a; --ink: #fff; }
+.us-sh { border-bottom: 4px solid #1d3a6e; }
+.us-mark { gap: 0; align-items: baseline; color: #1d3a6e; font-size: 1.6em; letter-spacing: -.03em; }   /* un seul mot : pas d'espace entre ses lettres */
+.us-mark b { color: #c8102e; }
+.us-mark small { color: var(--dim); font-size: .45em; font-weight: 400; letter-spacing: 0; }
+.us-sh .sh-nav { color: #1d3a6e; font-weight: 700; }
+.us-sh .sh-cta { border-radius: 0; background: #1d3a6e; color: #fff; }
+.wb[data-site="urssaf"] .sf { border: 0; color: #fff; }
+.wb[data-site="urssaf"] .us-logo { display: none; }   /* le logo est dans l'en-tête ; le tampon reste */
+.wb[data-site="urssaf"] .us-head { justify-content: flex-end; }
+.wb[data-site="urssaf"] .wp h2 { color: #1d3a6e; border-bottom: 2px solid #1d3a6e; font-size: 1.2em; }
+.wb[data-site="urssaf"] .wp-band { border: 1px solid var(--rule); border-left: 4px solid #1d3a6e; border-radius: 0; background: var(--panel); }
+.wb[data-site="urssaf"] .us-tab th { padding: .5em 1ch; border: 0; background: #1d3a6e; color: #fff; font-weight: 700; }
+.wb[data-site="urssaf"] .us-tab tbody tr:nth-child(even) { background: #f6f6f6; }
+.wb[data-site="urssaf"] .us-tab tfoot td { border-top: 2px solid #1d3a6e; }
+.wb[data-site="urssaf"] .us-news { border: 1px solid #b7c4dd; border-left: 4px solid #1d3a6e; background: #eef2f9; }
+.wb[data-site="urssaf"] .dl-real { padding: .4em 1.6ch; border: 2px solid #1d3a6e; background: #fff; color: #1d3a6e; font-size: 1em; font-weight: 700; text-decoration: none; }
+.wb[data-site="bourse"] :is(.wb-page, .wb-pops, .wb-ckl) { --s-bg: #0b0e11; --s-font: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; --s-head: #0b0e11;
+  --fg: #eaecef; --dim: #848e9c; --dim2: #5e6673; --sep: #1e2329; --rule: #2b3139; --panel: #161a1e; --bg2: #0b0e11;
+  --orange: #f0b90b; --green: #0ecb81; --red: #f6465d; --yellow: #f0b90b; --blue: #3d8bfd; --cyan: #3d8bfd; --magenta: #c99400; --ink: #0b0e11; }
+.bx-up { color: var(--green); }
+.bx-tape { flex: none; width: calc(100% + 2 * var(--gut)); overflow: hidden; margin: .15em calc(-1 * var(--gut)) -.65em; padding: .35em 0; border-top: 1px solid var(--sep); background: #12161a;
+  white-space: nowrap; font-size: .85em; font-variant-numeric: tabular-nums; }
+.bx-tape > div { display: inline-flex; gap: 4ch; padding-left: 4ch; animation: bxtape 45s linear infinite; }
+.bx-tape b { color: var(--fg); }
+.bx-tape em { font-style: normal; }
+.bx-tape .up { color: var(--green); }
+.bx-tape .dn { color: var(--red); }
+@keyframes bxtape { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .bx-tape > div { animation: none; } }
+.wb[data-site="bourse"] .wp > h1 { color: var(--fg); font-size: 1.3em; }
+.wb[data-site="bourse"] .vb h2 { border-bottom-color: var(--rule); color: var(--dim); font-size: .85em; letter-spacing: .08em; text-transform: uppercase; }
+.wb[data-site="bourse"] .vb-acct { border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); }
+.wb[data-site="bourse"] .vb-bal { color: var(--green); font-size: 2.6em; font-variant-numeric: tabular-nums; }
+.wb[data-site="bourse"] .vb-chart .l { stroke: var(--green); }
+.wb[data-site="bourse"] .vb-dot { background: var(--green); }
+.wb[data-site="bourse"] .wp-band { border: 1px solid var(--rule); border-left: 3px solid var(--orange); border-radius: 6px; background: var(--panel); }
+.wb[data-site="status"] :is(.wb-page, .wb-pops, .wb-ckl) { --s-bg: #111827; --s-font: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --fg: #f3f4f6; --dim: #9ca3af; --dim2: #6b7280; --sep: #273244; --rule: #374151; --panel: #1f2937; --bg2: #111827;
+  --orange: #22c55e; --green: #22c55e; --red: #ef4444; --yellow: #eab308; --blue: #60a5fa; --cyan: #22d3ee; --magenta: #c084fc; --ink: #111827; }
+.stp-dot { color: var(--green); }
+.stp-dot.ko { color: var(--red); }
+.wb[data-site="status"] .wp { max-width: 90ch; }
+.wb[data-site="status"] .wp > h1 { color: var(--fg); font-size: 1.3em; }
+.wb[data-site="status"] .vb h2 { border: 0; color: var(--fg); }
+.wb[data-site="status"] .st-band { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2em 1.6ch; padding: 1em 2ch; border: 0; border-radius: 8px; color: #fff; font-size: 1.1em; }
+.wb[data-site="status"] .st-band::before { content: '✓'; }
+.wb[data-site="status"] .st-band.ok { background: #15803d; }
+.wb[data-site="status"] .st-band.ko { background: #b91c1c; }
+.wb[data-site="status"] .st-band.ko::before { content: '!'; }
+.wb[data-site="status"] .st-band span { flex-basis: 100%; margin: 0; color: rgba(255, 255, 255, .85); font-size: .85em; }
+.wb[data-site="status"] .st-svc { align-items: center; gap: .3em 2ch; padding: .8em 1.8ch; border: 1px solid var(--rule); border-radius: 8px 8px 0 0; background: var(--panel); }
+.stp-up { grid-column: 1 / -1; display: flex; gap: 2px; height: 1.7em; margin-bottom: .7em; }
+.stp-up i { flex: 1; min-width: 1px; border-radius: 1px; background: var(--green); opacity: .8; }
+.stp-up i.ko { background: var(--red); opacity: 1; }
+.stp-leg { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 2ch; margin-top: -.9em; padding: .4em 1.8ch; border: 1px solid var(--rule); border-top: 0; border-radius: 0 0 8px 8px; color: var(--dim); font-size: .8em; }
+.wb[data-site="status"] .us-tab th { border-bottom-color: var(--rule); }
+@container (max-width: 60ch) { .wb[data-site="vibank"] .vb-ops, .wb[data-site="status"] .us-tab { display: block; overflow-x: auto; } }   /* au téléphone : les tableaux larges défilent dans leur cadre, la page ne déborde pas */
 @media (pointer: coarse), (max-width: 640px) {   /* Firefaux au doigt : des cibles de doigt, et pas de zoom surprise d'iOS dans les champs (16 px au moins) */
   .wb-bar { gap: .15ch; padding: .15em .4ch; font-size: max(16px, 1em); }
   .wb-bar > button { min-width: 2.3em; min-height: 2.3em; padding: 0 .3ch; }
@@ -2156,7 +2245,7 @@ const B = () => ri(2, 14);                       // delay between lines of a bur
 const H = (...parts) => ({ h: parts.map(p => Array.isArray(p) ? `<span class="${p[1]}">${esc(p[0])}</span>` : esc(p)).join('') });
 let capt = null, shIn = null, shErrs = 0;   // le shell : capt, la sortie d'une étape de tube (ou d'une redirection) gardée au lieu d'être affichée ; shIn, son entrée standard ; shErrs, les erreurs affichées (pour && et ||)
 
-const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.91', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
+const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.92', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
 /* réglages du joueur, gardés dans ce navigateur (la liste modulable SETTINGS est plus bas) */
 const PREFS_KEY = 'aidcs:prefs';
 const PREFS = (() => { try { const o = JSON.parse(localStorage.getItem(PREFS_KEY)); return o && typeof o === 'object' ? o : {}; } catch { return {}; } })();
@@ -13114,16 +13203,23 @@ function incBand() {
   if (!I) return '<div class="st-band ok">Tous les systèmes sont opérationnels.<span>Pour l’instant.</span></div>';
   return `<div class="st-band ko">Panne majeure · ${esc(I.id)} · ${esc(INC_KINDS[I.k].t)}<span>Depuis ${esc(fmtEta(Math.round(incDur(I))))} · remboursements : $${usd(I.lost)} · « Nous enquêtons. » (Personne n’enquête : tapez incident.)</span></div>`;
 }
+function stUp(on) {                               // 60 barres, une par minute de l'heure passée : rouge si on(début, fin) dit qu'une panne la touche
+  const now = Date.now();
+  return `<span class="stp-up" aria-hidden="true">${Array.from({ length: 60 }, (_, i) => { const a = now - (60 - i) * 60000; return `<i${on(a, a + 60000) ? ' class="ko"' : ''}></i>`; }).join('')}</span>`;
+}
 function webStatus() {
   const I = IDLE && G.inc, S = G.incS, down = S.log.reduce((t, x) => t + x[2], 0) + (I ? incDur(I) : 0), up = Math.max(90, 100 - down / Math.max(3600, G.play || 0) * 100);
-  const svc = INC_SVC.map(([, n, kk]) => `<span>${esc(n)}</span><b class="${I && I.k === kk ? 'ko' : 'ok'}">${I && I.k === kk ? 'Panne majeure' : 'Opérationnel'}</b>`).join('');
+  const svc = INC_SVC.map(([, n, kk]) => `<span>${esc(n)}</span><b class="${I && I.k === kk ? 'ko' : 'ok'}">${I && I.k === kk ? 'Panne majeure' : 'Opérationnel'}</b>`
+    + stUp((a, b) => S.log.some(([t0, k, d]) => k === kk && t0 < b && t0 + d * 1000 > a) || !!(I && I.k === kk && I.t0 < b))).join('');
+  const leg = `<p class="stp-leg"><span>il y a une heure</span><span>${frx(up.toFixed(2))} % de disponibilité</span><span>maintenant</span></p>`;
   const hist = S.log.length ? `<table class="us-tab"><thead><tr><th>Date</th><th>Incident</th><th class="m">Durée</th><th class="m">Remboursements</th><th>Résolution</th></tr></thead><tbody>${
     S.log.slice().reverse().map(([t, k, d, l, h]) => `<tr><td>${txDate(t)}</td><td>${esc(INC_KINDS[k]?.t || k)}</td><td class="m">${esc(fmtEta(d))}</td><td class="m">$${usd(l)}</td><td>${esc(INC_HOW[h] || h)}</td></tr>`).join('')}</tbody></table>`
     : '<p class="dim">Aucun incident. Les agents y travaillent.</p>';
   return { title: `status.vibe · ${PROJ}`, html: `<div class="wp vb"><h1>status.vibe</h1><p class="dim">L’état de ${esc(PROJ)}, en production. Mis à jour en direct, rédigé par un agent.</p>
     <div data-live="inc">${incBand()}</div>
-    <h2>Les services</h2><div class="st-svc">${svc}</div>
-    <h2>Les fournisseurs</h2><div class="st-svc">${['mistral', 'codex', 'claude', 'moon'].map(k => { const ko = G.world.ev?.k === 'api' && G.world.ev.p === k; return `<span>API ${esc(CLIS[k].label)}</span><b class="${ko ? 'ko' : 'ok'}">${ko ? 'Panne (529 Overloaded)' : 'Opérationnel'}</b>`; }).join('')}</div>
+    <h2>Les services</h2><div class="st-svc">${svc}</div>${leg}
+    <h2>Les fournisseurs</h2><div class="st-svc">${['mistral', 'codex', 'claude', 'moon'].map(k => { const ko = G.world.ev?.k === 'api' && G.world.ev.p === k; return `<span>API ${esc(CLIS[k].label)}</span><b class="${ko ? 'ko' : 'ok'}">${ko ? 'Panne (529 Overloaded)' : 'Opérationnel'}</b>`
+      + stUp((a, b) => G.world.log.some(([t0, kk, p, d]) => kk === 'api' && p === k && t0 < b && t0 + d * 1000 > a) || !!(ko && G.world.ev.t0 < b)); }).join('')}</div>${leg}
     <p class="dim">Disponibilité depuis le début de la startup : <b>${frx(up.toFixed(2))} %</b> (objectif : 99,99 %, fixé un vendredi).</p>
     <h2>Les derniers incidents</h2>${hist}
     <p class="dim">Dans le terminal : <code>incident</code> pour le diagnostic, <code>incident agent</code> pour le confier, <code>incident log</code> pour l’historique.</p></div>` };
@@ -13972,6 +14068,15 @@ function webSource(u) {
    'ff' : les pages de Firefaux (about:, code source, erreurs, mode lecture), où aucun module n'entre. Un site sans tone n'a encore que son icône. */
 const VG_LOGO = '<span class="okc">V</span><span class="errc">i</span><span class="wrn">b</span><span class="blu">e</span><span class="okc">g</span><span class="errc">l</span><span class="wrn">e</span>';
 const VG_NAV = '<nav class="sh-nav"><a data-href="https://store.agents.vibe/">Store IA</a><a data-href="https://actu.vibe/">Actu</a><a data-href="https://githype.vibe/">Code</a></nav>';
+const siteHead = (cls, logo, nav, cta, extra = '') => `<header class="sh ${cls}">${logo}<nav class="sh-nav">${nav.map(([t, u]) => u ? `<a data-href="${u}">${t}</a>`
+  : `<span class="sh-off">${t}</span>`).join('')}</nav>${cta ? `<a class="sh-cta" data-href="${cta[1]}">${cta[0]}</a>` : ''}${extra}</header>`;   // un lien sans adresse : du texte (le site promet, il ne livre pas)
+const BX_TAPE = ['VIBE', 'AGNT', 'PRMT', 'LICO', 'BUGS', 'TOKN', 'GPU4', 'YOLO', 'FRDY'];
+function bxTape() {                               // le bandeau des cours de bourse.vibe : votre startup (sa variation au dernier ship), puis des valeurs inventées à chaque page
+  const vh = (G.vh || []).slice(-2), ch = vh.length > 1 && vh[0][1] ? (vh[1][1] - vh[0][1]) / vh[0][1] * 100 : 0;
+  const it = [[TICKER(), IDLE ? bigMoney(valuation()) : '—', ch], ...BX_TAPE.map(t => [t, `$${frx((ri(5, 980) + ri(0, 99) / 100).toFixed(2))}`, ri(-90, 140) / 10])];
+  const one = it.map(([t, v, c]) => `<span><b>${esc(t)}</b> ${v} <em class="${c < 0 ? 'dn' : 'up'}">${c < 0 ? '▼' : '▲'} ${frx(Math.abs(c).toFixed(1))} %</em></span>`).join('');
+  return `<div class="bx-tape" aria-hidden="true"><div>${one}${one}</div></div>`;
+}
 const SITE = {
   ff: { re: /^(about|view-source):/i, ico: ['◍', '#2a2931', '#ff9a52'], tone: 'ff' },
   vibegle: { re: /^vibe:\/\/(accueil|recherche)/i, ico: ['V', '#1a56db'], tone: 'clair',
@@ -13983,10 +14088,22 @@ const SITE = {
   githype: { re: /^https?:\/\/(www\.)?(githype\.vibe|github\.com|lmstudio\.ai)/i, ico: ['G', '#238636'] },
   lolama: { re: /^https?:\/\/(www\.)?(lolama\.vibe|ollama\.com)/i, ico: ['L', '#111', '#fff'] },
   telecharge: { re: /^https?:\/\/(www\.)?t[ée]l[ée]charger?\.vibe/i, ico: ['⬇', '#111', '#39ff14'] },
-  vibank: { re: /^https?:\/\/(www\.)?(facture|vibank)\.vibe/i, ico: ['V', '#0e9f6e'] },
-  urssaf: { re: /^https?:\/\/(www\.)?urssaf\.vibe/i, ico: ['U', '#1d3a6e'] },
-  bourse: { re: /^https?:\/\/(www\.)?bourse\.vibe/i, ico: ['$', '#0b0e11', '#16c784'] },
-  status: { re: /^https?:\/\/(www\.)?status\.vibe/i, ico: ['●', '#0f172a', '#22c55e'] },
+  vibank: { re: /^https?:\/\/(www\.)?(facture|vibank)\.vibe/i, ico: ['V', '#0e9f6e'], tone: 'clair',
+    head: () => siteHead('vb-sh', '<a class="sh-logo" data-href="https://facture.vibe/"><i class="fi" style="--fi: linear-gradient(135deg, #12b76a, #0b6e99); --fo: #fff">V</i>Vibank</a>',
+      [['Comptes', 'https://facture.vibe/'], ['Investir', 'https://bourse.vibe/'], ['Cotisations', 'https://urssaf.vibe/']], ['Mon espace', 'https://facture.vibe/']),
+    foot: ['Vibank SAS, établissement de paiement agréé par personne', 'Garantie des dépôts : 0 €', 'Tarifs : sur demande (et encore)', 'Ne communiquez jamais vos codes, sauf à un agent'] },
+  urssaf: { re: /^https?:\/\/(www\.)?urssaf\.vibe/i, ico: ['U', '#1d3a6e'], tone: 'clair',
+    head: () => siteHead('us-sh', '<a class="sh-logo us-mark" data-href="https://urssaf.vibe/">urss<b>a</b>f<small>.vibe</small></a>',
+      [['Mes cotisations', 'https://urssaf.vibe/'], ['Mes paiements', 'https://facture.vibe/'], ['Actualités', 'https://actu.vibe/']], ['Mon espace cotisant', 'https://urssaf.vibe/']),
+    foot: ['Accessibilité : non conforme', 'Mentions légales (en 12 pages)', 'Plan du site (introuvable)', 'Service ouvert du lundi au vendredi, de 9 h à 9 h 05'] },
+  bourse: { re: /^https?:\/\/(www\.)?bourse\.vibe/i, ico: ['$', '#0b0e11', '#16c784'], tone: 'sombre',
+    head: () => siteHead('bx-sh', '<a class="sh-logo" data-href="https://bourse.vibe/"><b class="bx-up">▲</b>bourse.vibe</a>',
+      [['Marchés', 'https://bourse.vibe/'], ['Actualités', 'https://actu.vibe/'], ['Ma banque', 'https://facture.vibe/']], null, bxTape()),
+    foot: ['Les performances passées ne préjugent pas des performances futures, ni des présentes', 'Cours différés de 15 minutes, ou de 15 ans', 'Autorité des marchés : en réunion'] },
+  status: { re: /^https?:\/\/(www\.)?status\.vibe/i, ico: ['●', '#0f172a', '#22c55e'], tone: 'sombre',
+    head: () => siteHead('stp-sh', `<a class="sh-logo" data-href="https://status.vibe/"><b class="stp-dot${IDLE && G.inc ? ' ko' : ''}">●</b>${esc(PROJ)} · status</a>`,
+      [['Incidents', 'https://status.vibe/'], ['Le projet', 'http://localhost:3000/'], ['S’abonner (par fax)', null]], null),
+    foot: ['Propulsé par un agent qui dit que tout va bien', 'Heures en UTC, à peu près', 'Objectif de disponibilité : 99,99 %, fixé un vendredi'] },
   so: { re: /^https?:\/\/(www\.)?stackunderflow\.vibe/i, ico: ['≡', '#f48024'] },
   actu: { re: /^https?:\/\/(www\.)?actu\.vibe/i, ico: ['a', '#b3001b'] },
   linked: { re: /^https?:\/\/(www\.)?(linkedout\.vibe|linkedin\.com)/i, ico: ['L', '#2563eb'] },
