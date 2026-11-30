@@ -2452,7 +2452,7 @@ const B = () => ri(2, 14);                       // delay between lines of a bur
 const H = (...parts) => ({ h: parts.map(p => Array.isArray(p) ? `<span class="${p[1]}">${esc(p[0])}</span>` : esc(p)).join('') });
 let capt = null, shIn = null, shErrs = 0;   // le shell : capt, la sortie d'une étape de tube (ou d'une redirection) gardée au lieu d'être affichée ; shIn, son entrée standard ; shErrs, les erreurs affichées (pour && et ||)
 
-const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.97', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
+const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.98', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
 /* réglages du joueur, gardés dans ce navigateur (la liste modulable SETTINGS est plus bas) */
 const PREFS_KEY = 'aidcs:prefs';
 const PREFS = (() => { try { const o = JSON.parse(localStorage.getItem(PREFS_KEY)); return o && typeof o === 'object' ? o : {}; } catch { return {}; } })();
@@ -14198,7 +14198,8 @@ function webPulls(u) {                             // GitHype : les PR ouvertes,
 }
 
 /* ---------- les pannes du monde : des événements qui ne dépendent pas de vous ----------
-   Toutes les 6 à 12 minutes (agents lancés, EV_ON), pendant 1 min 30 à 5 min : la panne d'une API (la plateforme d'une de vos équipes ne
+   Toutes les 10 à 18 minutes (agents lancés, EV_ON ; la première après un quart d'heure ; jamais pendant un incident de prod ou une
+   fuite de clé : elle attend deux à quatre minutes de plus), pendant 1 min 30 à 5 min : la panne d'une API (la plateforme d'une de vos équipes ne
    produit plus rien, ses tokens partent en nouvelles tentatives ; une autre plateforme au premier plan, l'arrière-plan ou l'IA locale
    continuent), une canicule (+12 °C dans la pièce : le PC chauffe, ralentit, peut planter), la hausse du prix des tokens (×1,5), la
    sortie d'un nouveau modèle (les agents lisent l'annonce : −30 % de travail), un pic de consommation (le kWh ×3). actu : ce qui se passe. */
@@ -14250,9 +14251,10 @@ function worldTick() {                             // chaque seconde : la fin de
   const W = G.world, now = Date.now();
   if (W.ev && now >= W.ev.until) worldEnd();
   if (!EV_ON || !claudeOn || paused || !titleEl.hidden || W.ev) return;
-  if (!W.next) W.next = now + ri(360, 720) * 1e3;
+  if (!W.next) W.next = now + ri(900, 1080) * 1e3;   // la première : pas avant un quart d'heure
   if (now < W.next) return;
-  W.next = now + ri(360, 720) * 1e3;
+  if (G.inc || G.leak) { W.next = now + ri(120, 240) * 1e3; return; }   // une panne à la fois : le monde attend que la prod respire
+  W.next = now + ri(600, 1080) * 1e3;
   worldStart();
 }
 function worldBand() {                             // Vibegle : la une
@@ -14325,10 +14327,12 @@ function humanCmd() {                              // equipe : les humains, les 
 }
 
 /* ---------- les secrets qui fuient : un agent commite le .env ----------
-   Au hasard (toutes les 15 à 25 minutes, agents lancés, EV_ON) ou par une PR piégée fusionnée : la clé d'API part dans un commit public.
-   GitHype la repère (un courriel), des robots aussi : ils consomment des tokens sur votre compte, de plus en plus vite (sur la facture,
-   au plus huit ships), jusqu'à ce que la clé soit révoquée (keys rotate). Tant que .env reste suivi par git, la nouvelle clé fuit à son
+   Au hasard (toutes les 15 à 25 minutes, agents lancés, EV_ON ; la première après une demi-heure ; jamais pendant un incident de prod)
+   ou par une PR piégée fusionnée : la clé d'API part dans un commit public. GitHype la repère (un courriel), des robots aussi : ils
+   consomment des tokens sur votre compte, de plus en plus vite (1 % d'un ship par seconde, ×2 au bout de deux minutes ; sur la facture,
+   au plus trois ships), jusqu'à ce que la clé soit révoquée (keys rotate). Avant P76 : 2 %, ×2 en une minute, huit ships, dès 15 minutes. Tant que .env reste suivi par git, la nouvelle clé fuit à son
    tour, deux minutes plus tard : git rm --cached .env. */
+const LEAK_CAP = 3;                                 // ce que les robots consomment, au plus : trois ships
 const keyTail = v => ['4f2a', '9c1e', '7b3d', '8a6f', '0e5c', '2b9d', '1a7f', '3e8c'][(v - 1) % 8];
 const keyStr = v => `sk-live-…${keyTail(v)}`;
 function leakStart(src) {                          // la clé part dans un commit public
@@ -14352,13 +14356,16 @@ function leakTick(dt) {                            // les robots consomment, de 
   if (!IDLE) return;
   const L = G.leak, now = Date.now();
   if (L && !paused) {
-    const cap = ECO.value(shipped) * 8, d = Math.min(cap - L.lost, ECO.value(shipped) * .02 * (1 + (now - L.t0) / 60e3) * Math.min(dt, 2));
+    const cap = ECO.value(shipped) * LEAK_CAP, d = Math.min(cap - L.lost, ECO.value(shipped) * .01 * (1 + (now - L.t0) / 120e3) * Math.min(dt, 2));
     if (d > 0) { L.lost += d; G.bill += d; }
   }
-  if (!L && G.key.tracked && G.key.again && now >= G.key.again) leakStart('again');
+  if (!L && G.key.tracked && G.key.again && now >= G.key.again) { if (G.inc) G.key.again = now + 60e3; else leakStart('again'); }   // une panne à la fois
   if (!L && EV_ON && claudeOn && !paused) {
-    if (!G.key.next) G.key.next = now + ri(900, 1500) * 1e3;
-    else if (now >= G.key.next) { G.key.next = now + ri(900, 1500) * 1e3; leakStart('commit'); }
+    if (!G.key.next) G.key.next = now + ri(1800, 2400) * 1e3;   // la première : pas avant une demi-heure
+    else if (now >= G.key.next) {
+      if (G.inc) G.key.next = now + ri(120, 240) * 1e3;   // pas pendant un incident de prod : une panne à la fois
+      else { G.key.next = now + ri(900, 1500) * 1e3; leakStart('commit'); }
+    }
   }
 }
 function leakEnd() {                               // keys rotate pendant une fuite : les robots s'arrêtent

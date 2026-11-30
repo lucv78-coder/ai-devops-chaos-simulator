@@ -2,7 +2,7 @@
 <!--
   AI DevOps Chaos Simulator : le wiki (l'aide complète).
   © 2026 LVT-DEV, licence CC BY-NC 4.0. Parodie.
-  Les tableaux sont générés depuis le jeu lui-même (18 786 lignes, version alpha 0.97).
+  Les tableaux sont générés depuis le jeu lui-même (18 793 lignes, version alpha 0.98).
 -->
 <html lang="fr" data-theme="ambre">
 <head>
@@ -313,7 +313,7 @@ body.searching .illus, body.searching .portal, body.searching .hero { display: n
     <div class="herorow"><div class="intro">
     <p class="prompt"><span class="u">dev@prod-01</span> ~/code/atlas <span class="o">❯</span> man chaos-simulator | agent --résumer --ne-rien-oublier</p>
     <h1>Le wiki</h1>
-    <p class="lede">Toutes les commandes du terminal, les touches, l’installation, les plateformes, le store, le matériel et les pannes. Les tableaux sont extraits du jeu lui-même (18 786 lignes) : si le wiki et le jeu se contredisent, le jeu a raison, et c’est un bug du wiki. <span class="dim">L’agent l’a relu. Il dit qu’il l’a relu.</span></p>
+    <p class="lede">Toutes les commandes du terminal, les touches, l’installation, les plateformes, le store, le matériel et les pannes. Les tableaux sont extraits du jeu lui-même (18 793 lignes) : si le wiki et le jeu se contredisent, le jeu a raison, et c’est un bug du wiki. <span class="dim">L’agent l’a relu. Il dit qu’il l’a relu.</span></p>
     <p class="tip"><span class="cc demo" aria-hidden="true"><code>htop</code><span class="ci">⧉</span></span> Un clic sur une commande la copie, prête à coller dans le terminal du jeu.</p>
     <nav class="links" aria-label="Liens">
       <a class="play" href="index.html">❯ Jouer</a>
@@ -488,8 +488,8 @@ body.searching .illus, body.searching .portal, body.searching .hero { display: n
 </ul>
 <h3>Les secrets qui fuient</h3>
 <ul class="facts">
-  <li data-s><b>Un agent commite le .env</b> (toutes les 15 à 25 minutes quand les agents travaillent, ou par une PR piégée fusionnée) : la clé d’API part dans un commit public. GitHype prévient (une alerte, un courriel) ; des robots l’ont déjà.</li>
-  <li data-s><b>Les robots consomment</b> des tokens sur votre compte, de plus en plus vite (sur la facture du prochain ship, au plus huit ships). Le badge CLÉ EXPOSÉE dit combien. <button type="button" class="cc" data-copy="git show" aria-label="Copier : git show"><code>git show</code><span class="ci" aria-hidden="true">⧉</span></button> montre le commit.</li>
+  <li data-s><b>Un agent commite le .env</b> (toutes les 15 à 25 minutes quand les agents travaillent, la première après une demi-heure, jamais pendant un incident de prod ; ou par une PR piégée fusionnée) : la clé d’API part dans un commit public. GitHype prévient (une alerte, un courriel) ; des robots l’ont déjà.</li>
+  <li data-s><b>Les robots consomment</b> des tokens sur votre compte, de plus en plus vite (1 % d’un ship par seconde, deux fois plus au bout de deux minutes ; sur la facture du prochain ship, au plus trois ships). Le badge CLÉ EXPOSÉE dit combien. <button type="button" class="cc" data-copy="git show" aria-label="Copier : git show"><code>git show</code><span class="ci" aria-hidden="true">⧉</span></button> montre le commit.</li>
   <li data-s><b><button type="button" class="cc" data-copy="keys rotate" aria-label="Copier : keys rotate"><code>keys rotate</code><span class="ci" aria-hidden="true">⧉</span></button></b> révoque la clé et en crée une autre : les robots s’arrêtent (en moins d’une minute : un succès). Mais tant que .env reste suivi par git, la nouvelle clé fuit à son tour deux minutes plus tard : <button type="button" class="cc" data-copy="git rm --cached .env" aria-label="Copier : git rm --cached .env"><code>git rm --cached .env</code><span class="ci" aria-hidden="true">⧉</span></button>.</li>
 </ul>
 <h3>Les humains</h3>
@@ -501,7 +501,7 @@ body.searching .illus, body.searching .portal, body.searching .hero { display: n
 </ul>
 <h3>Les pannes du monde</h3>
 <ul class="facts">
-  <li data-s><b>Toutes les 6 à 12 minutes</b> quand les agents travaillent, pendant 1 min 30 à 5 minutes, un événement qui ne dépend pas de vous. Un badge dans le tableau de bord, la une de Vibegle, et <button type="button" class="cc" data-copy="actu" aria-label="Copier : actu"><code>actu</code><span class="ci" aria-hidden="true">⧉</span></button>.</li>
+  <li data-s><b>Toutes les 10 à 18 minutes</b> quand les agents travaillent (la première après un quart d’heure), pendant 1 min 30 à 5 minutes, un événement qui ne dépend pas de vous. Une panne à la fois : pendant un incident de prod ou une fuite de clé, le monde attend. Un badge dans le tableau de bord, la une de Vibegle, et <button type="button" class="cc" data-copy="actu" aria-label="Copier : actu"><code>actu</code><span class="ci" aria-hidden="true">⧉</span></button>.</li>
   <li data-s><b>La panne d’une API</b> : la plateforme d’une de vos équipes répond « 529 Overloaded ». Ses agents ne produisent plus rien, et leurs nouvelles tentatives se facturent (20 % des tokens). Une autre plateforme au premier plan, l’arrière-plan ou l’IA locale continuent : shipper pendant la panne de son API principale, c’est un succès. status.vibe montre les fournisseurs.</li>
   <li data-s><b>La canicule</b> : +12 °C pour le PC, qui chauffe, ralentit, et peut planter. La traverser sans plantage : un succès.</li>
   <li data-s><b>La hausse du prix des tokens</b> (×1,5), <b>la sortie d’un nouveau modèle</b> (les agents lisent l’annonce : −30 % de travail), <b>un pic de consommation</b> (le kWh ×3).</li>
@@ -613,7 +613,7 @@ body.searching .illus, body.searching .portal, body.searching .hero { display: n
   </main>
 </div>
 <footer>
-  <p>Sources : le code du jeu (index.html, 18 786 lignes). Les prix, effets, modèles, pièces et paquets sont extraits automatiquement ; les temps de progression viennent d’une simulation qui achète toujours le bon objet au bon moment.</p>
+  <p>Sources : le code du jeu (index.html, 18 793 lignes). Les prix, effets, modèles, pièces et paquets sont extraits automatiquement ; les temps de progression viennent d’une simulation qui achète toujours le bon objet au bon moment.</p>
   <p>© 2026 LVT-DEV · <a href="https://creativecommons.org/licenses/by-nc/4.0/deed.fr">CC BY-NC 4.0</a>, pas d’usage commercial · parodie, sans lien avec Anthropic, OpenAI, Mistral AI, GitHub, Ollama, LM Studio ni le projet Xfce. Les couleurs suivent celles choisies dans le jeu.</p>
 </footer>
 <p id="copied" role="status" aria-live="polite"></p>
