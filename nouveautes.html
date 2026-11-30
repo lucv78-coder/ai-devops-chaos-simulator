@@ -137,9 +137,9 @@ footer p + p { margin-top: .5em; }
   </nav>
 
   <div class="stats" role="list" aria-label="En chiffres">
-    <div role="listitem"><b>94</b><span>mises à jour</span></div>
-    <div role="listitem"><b>189 h 52</b><span>du premier au dernier commit</span></div>
-    <div role="listitem"><b>6 492 → 18 453</b><span>lignes dans index.html</span></div>
+    <div role="listitem"><b>95</b><span>mises à jour</span></div>
+    <div role="listitem"><b>193 h 00</b><span>du premier au dernier commit</span></div>
+    <div role="listitem"><b>6 492 → 18 745</b><span>lignes dans index.html</span></div>
     <div role="listitem"><b>0</b><span>ligne relue (stable)</span></div>
   </div>
   <p class="legend"><b class="p">+</b> ajouté · <b class="t">~</b> modifié · <b class="m">−</b> retiré</p>
@@ -147,6 +147,7 @@ footer p + p { margin-top: .5em; }
   <nav class="toc" aria-labelledby="toc-t">
     <h2 id="toc-t">Sommaire</h2>
     <ol>
+      <li><span class="n">#95</span><time datetime="2026-11-30T12:27">12 h 27</time><a href="#corbeille">La corbeille : elle garde enfin quelque chose</a></li>
       <li><span class="n">#94</span><time datetime="2026-11-30T09:19">09 h 19</time><a href="#web-boutiques">Le Web en couleurs : les boutiques (le store, matos.vibe, telecharge.vibe, localhost)</a></li>
       <li><span class="n">#93</span><time datetime="2026-11-30T09:14">09 h 14</time><a href="#web-communautes">Le Web en couleurs : les communautés (GitHype, StackUnderflow, LinkedOut, actu.vibe)</a></li>
       <li><span class="n">#92</span><time datetime="2026-11-30T09:11">09 h 11</time><a href="#web-argent">Le Web en couleurs : l’argent (Vibank, l’URSSAF, la bourse, la prod)</a></li>
@@ -244,8 +245,23 @@ footer p + p { margin-top: .5em; }
     </ol>
   </nav>
 
-  <article class="maj latest" id="web-boutiques" aria-labelledby="t94">
-    <p class="meta"><span class="n">#94</span><span class="new">dernière</span><span class="v">alpha 0.94</span><time datetime="2026-11-30T09:19">30 nov. 2026 · 09 h 19</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/64673e0">64673e0</a><span>18 334 → 18 453 lignes</span></p>
+  <article class="maj latest" id="corbeille" aria-labelledby="t95">
+    <p class="meta"><span class="n">#95</span><span class="new">dernière</span><span class="v">alpha 0.95</span><time datetime="2026-11-30T12:27">30 nov. 2026 · 12 h 27</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/8b9641d">8b9641d</a><span>18 453 → 18 745 lignes</span></p>
+    <h2 id="t95"><a href="#corbeille">La corbeille : elle garde enfin quelque chose</a></h2>
+    <ul>
+      <li>La Corbeille du bureau marche, comme sous Xfce : Suppr y met un fichier, sans confirmation, et la glisser dessus aussi ; Maj+Suppr supprime pour de bon, après confirmation. Pleine, son icône change. Le menu d’un fichier propose les deux.</li>
+      <li>Double-cliquez-la : Thunar s’ouvre dedans, avec l’emplacement d’origine et la date de suppression de chaque élément. Restaurer le remet à sa place (le dossier est recréé au besoin ; la place est prise ? « rapport (restauré).pdf ») ; Vider la corbeille rend la place. Restaurer un élément : un succès, « Rien ne se perd ».</li>
+      <li>Elle suit la norme freedesktop : ~/.local/share/Trash/files, et une fiche .trashinfo par élément, que cat sait lire. Dans le terminal : trash (ou trash-put), trash-list, trash-restore (un numéro, ou le chemin d’origine), trash-empty. rm, lui, n’y passe toujours pas.</li>
+      <li>Tout reste sur le disque jusqu’au vidage : la jauge de Thunar le dit, un disque plein le rappelle. node_modules à la corbeille ? Un agent le réinstalle aussitôt : deux fois la place. Un élément vital (/usr, /bin) demande confirmation : la corbeille le garderait, mais le système le cherche à sa place.</li>
+    </ul>
+    <blockquote>« La mise à jour 6 avait mis une corbeille sur le bureau, en promettant qu’elle ne servirait jamais. Elle sert. C’est désormais la seule chose sur prod-01 qui ne supprime rien sans demander. »<cite>l’agent, 12 h 27</cite></blockquote>
+    <div class="shots">
+      <figure><a href="assets/screen-corbeille.png" title="Voir en grand"><img src="assets/screen-corbeille.png" width="900" height="540" loading="lazy" alt="Le bureau Xfce. À gauche, l’icône de la Corbeille, pleine. Thunar ouvert dans la corbeille : la barre « 4 éléments · 2,6 Go, toujours sur le disque tant qu’elle n’est pas vidée », Restaurer, Vider la corbeille ; quatre éléments avec leur origine (~/code/atlas, ~/Documents, ~/Bureau) et leur date de suppression, dont node_modules, vendredi à 17 h 02 ; en bas, budget-2027.ods sélectionné, « venait de ~/Documents »."></a><figcaption>La corbeille dans Thunar : l’origine, la date, Restaurer, Vider.</figcaption></figure>
+    </div>
+  </article>
+
+  <article class="maj" id="web-boutiques" aria-labelledby="t94">
+    <p class="meta"><span class="n">#94</span><span class="v">alpha 0.94</span><time datetime="2026-11-30T09:19">30 nov. 2026 · 09 h 19</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/64673e0">64673e0</a><span>18 334 → 18 453 lignes</span></p>
     <h2 id="t94"><a href="#web-boutiques">Le Web en couleurs : les boutiques (le store, matos.vibe, telecharge.vibe, localhost)</a></h2>
     <ul>
       <li>store.agents.vibe devient un hypermarché : un en-tête rouge, des rayons sur panneau jaune, des prix en rouge, des boutons jaunes, et votre solde dans l’en-tête, en direct. Prix TTC : Tokens Toutes Consommées.</li>

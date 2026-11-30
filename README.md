@@ -13,11 +13,11 @@
 <p align="center"><sub>Les chiffres sortent des <a href="https://lucv78-coder.github.io/ai-devops-chaos-simulator/nouveautes.html">nouveautés</a> : le journal des mises à jour, raconté par l'agent qui n'a rien relu.</sub></p>
 
 <p align="center">
-  <img src="assets/badges/version.svg" alt="version : alpha 0.94">
+  <img src="assets/badges/version.svg" alt="version : alpha 0.95">
   <img src="assets/badges/build.svg" alt="build : passing / failing / hallucinating / vibing">
   <img src="assets/badges/coverage.svg" alt="coverage : 98 % / 137 % / 420 % / NaN %">
   <img src="assets/badges/tests.svg" alt="tests : 0 / 0 passed">
-  <img src="assets/badges/relues.svg" alt="lignes relues : 0 / 18 453">
+  <img src="assets/badges/relues.svg" alt="lignes relues : 0 / 18 745">
   <br>
   <img src="assets/badges/review.svg" alt="code review : LGTM (par l'agent)">
   <img src="assets/badges/deploy.svg" alt="deploy : vendredi 17 h">
@@ -59,7 +59,7 @@ C'est un idle game : le jeu se joue tout seul. Comme votre carrière depuis 2025
 - **IA locale.** Installez Lolama (`sudo apt install lolama`, ou depuis Firefaux) ou StudioLM, puis un modèle de 2 à 72 milliards de paramètres. Zéro token facturé, toute la VRAM prise. Chaque agent ajouté double la VRAM demandée, et un modèle trop gros pour la carte graphique fait redémarrer le PC sur un kernel panic. L'agent appelle ça « de l'inférence souveraine ».
 - **Progression à la sueur des tokens.** Le deuxième agent arrive en moins de 3 minutes, l'orchestrateur vers 30 minutes, Claude Code vers 1 h 35, la fin du store vers 5 h. Ce sont les chiffres d'un joueur parfait simulé, et vous n'êtes pas un joueur parfait.
 - **Mode hors ligne.** Vos agents continuent de shipper pendant votre absence, 4 h au maximum : le temps d'une réunion qui aurait pu être un mail. Les incidents de prod continuent aussi, et personne n'est d'astreinte (sauf le SRE, si vous l'avez embauché).
-- **Bureau Linux complet.** `xfce` lance un vrai faux bureau avec fenêtres, icônes à double-cliquer, gestionnaire de fichiers, éditeur et lecteur PDF. Le gestionnaire de fichiers copie, coupe, colle, renomme et affiche les propriétés, à la vitesse du disque : 41,3 Go à 90 Mo/s, le disque dur gratte. `~/code` contient sept projets abandonnés, dont une IA de 68 Go et la todo app n° 14. Le disque est sauvegardé avec la partie : ce que vous créez ou supprimez est toujours là au prochain lancement, jusqu'au prochain crash système (retour à la sauvegarde de jeudi). La corbeille est toujours vide : ici, on supprime avec `rm -rf`. Vous pouvez supprimer `/bin`, ou le renommer. Vous ne devriez pas.
+- **Bureau Linux complet.** `xfce` lance un vrai faux bureau avec fenêtres, icônes à double-cliquer, gestionnaire de fichiers, éditeur et lecteur PDF. Le gestionnaire de fichiers copie, coupe, colle, renomme et affiche les propriétés, à la vitesse du disque : 41,3 Go à 90 Mo/s, le disque dur gratte. `~/code` contient sept projets abandonnés, dont une IA de 68 Go et la todo app n° 14. Le disque est sauvegardé avec la partie : ce que vous créez ou supprimez est toujours là au prochain lancement, jusqu'au prochain crash système (retour à la sauvegarde de jeudi). La corbeille marche, comme sous Xfce : `Suppr` y met un fichier, `Maj+Suppr` le supprime pour de bon, double-clic pour restaurer ou vider, et `trash`, `trash-restore`, `trash-empty` dans le terminal. Elle garde tout sur le disque tant qu'on ne la vide pas. Les agents, eux, tapent `rm -rf`. Vous pouvez supprimer `/bin`, ou le renommer. Vous ne devriez pas.
 - **Le mur des bugs se voit.** Plus le projet grandit, plus chaque bug coûte : au-delà de 70 % du travail mangé, le tableau de bord le dit, avec les remèdes. Et le mur est mou : au plus 90 %, le projet ralentit, il ne s'arrête plus.
 - **Des bêtises.** `cmatrix` et `hollywood` (apt), `yes`, `:q` tapé dans le shell, et `rm -rf node_modules` qui dit enfin combien il libère (pendant quatre secondes).
 - **vim, et les épreuves à la main.** `vim` s'ouvre pour de bon (i, Échap, `:wq`, `:q!`, et les moqueries entre les deux). `defi` montre trois épreuves récompensées : un incident réparé en moins d'une minute, un ship un vendredi sans Xfce, sortir de vim.
@@ -72,7 +72,7 @@ C'est un idle game : le jeu se joue tout seul. Comme votre carrière depuis 2025
 - **La Logithèque.** Sous Xfce, les paquets d'apt par catégorie, une recherche, Installer, Supprimer, Lancer : elle tape `pkexec apt-get install` pour vous, et la sortie s'écrit dans le terminal.
 - **Thunar trie.** Un clic sur l'en-tête d'une colonne (Nom, Taille, Type, Modifié), un second pour inverser ; les dossiers restent en tête, et le choix est gardé.
 - **Un numéro de version.** Le jeu en est à l'alpha 0.N, N étant le numéro de la dernière mise à jour des nouveautés : sur l'écran titre, dans le terminal, dans « À propos », et sur chaque entrée des nouveautés.
-- **Le glisser-déposer.** Une ligne de Thunar sur un dossier, un raccourci de la colonne ou le chemin ; une icône du bureau dans Thunar, et l'inverse ; sur un dossier du bureau, sur le Dossier personnel, ou dans la Corbeille (qui supprime pour de bon). `Ctrl` en lâchant pour copier. Les mêmes règles que couper-coller : déplacer `/bin` fait toujours tomber le système.
+- **Le glisser-déposer.** Une ligne de Thunar sur un dossier, un raccourci de la colonne ou le chemin ; une icône du bureau dans Thunar, et l'inverse ; sur un dossier du bureau, sur le Dossier personnel, ou dans la Corbeille (on peut restaurer). `Ctrl` en lâchant pour copier. Les mêmes règles que couper-coller : déplacer `/bin` fait toujours tomber le système.
 - **Plusieurs icônes à la fois.** `Ctrl+clic`, un rectangle à la souris ou `Ctrl+A` : le groupe se glisse d'un bloc sur la grille, se supprime ou s'ouvre d'un coup.
 - **Des raccourcis.** Les icônes des applis sont de vrais lanceurs `.desktop` dans `~/Bureau` (`cat` les montre) : supprimés, ils ne reviennent pas. Clic droit sur le bureau, Créer un raccourci : un programme, ou une commande du terminal (`incident`, `mail`…), avec le nom de votre choix.
 - **Des fichiers sur le bureau.** `~/Bureau` est le bureau d'Xfce : ce que vous y mettez (dans Thunar, ou avec `touch` et `mkdir`) y apparaît. Double-clic pour ouvrir, clic droit pour créer un dossier ou un document à l'endroit du clic, `F2` et `Suppr` pour renommer et supprimer.
@@ -88,7 +88,7 @@ C'est un idle game : le jeu se joue tout seul. Comme votre carrière depuis 2025
 - **Quatre espaces de travail, et un écran verrouillé.** Prod, Dev, Réunions (personne ne vient) et Vendredi : `Ctrl+Alt+Page↑ Page↓` ou la molette pour passer de l'un à l'autre, `Ctrl+Alt+Maj+← →` pour emporter une fenêtre. Vos agents y emmènent parfois la leur, « pour se concentrer ». Le menu dev ▾ verrouille l'écran (les agents shippent pendant ce temps), met en veille, et propose d'éteindre, avec la facture en cours. Les agents annulent l'arrêt.
 - **Hardware-in-the-loop.** Vous démarrez sur un PC patate, boîtier ouvert, posé par terre. Lancez trop d'agents et il rame, swappe, chauffe à 94 °C, puis part en kernel panic. L'agent appelle ça « un redémarrage planifié ».
 - **La facture d'électricité.** Le compteur tourne tant que les agents travaillent : ce que tire le PC, overclocking compris, divisé par le rendement de l'alim (la no-name en perd un tiers). Payée à chaque ship, avec les tokens. L'IA locale ne paie pas de tokens, mais elle paie l'électricité. Les contrats Vibe Énergie vont des heures creuses au petit réacteur modulaire.
-- **Les succès, dans Steam.** 128 succès (dont 31 cachés) : ships, trésorerie, matériel, BIOS, memtest86+, et quelques bêtises (rm -rf /, shipper un vendredi). Steam s'ouvre enfin dans Xfce, avec la fiche du jeu, le temps de jeu et des pourcentages de joueurs inventés. Une notification à chaque succès. Rien ne se débloque dans le bac à sable : c'est de la triche.
+- **Les succès, dans Steam.** 129 succès (dont 31 cachés) : ships, trésorerie, matériel, BIOS, memtest86+, et quelques bêtises (rm -rf /, shipper un vendredi). Steam s'ouvre enfin dans Xfce, avec la fiche du jeu, le temps de jeu et des pourcentages de joueurs inventés. Une notification à chaque succès. Rien ne se débloque dans le bac à sable : c'est de la triche.
 - **VLC, et la musique.** `sudo apt install vlc`, puis la musique se télécharge dans Firefaux, sur telecharge.vibe (trois publicités, un compte à rebours, et le vrai lien, en tout petit). Double-cliquez-la dans Thunar : VLC la joue, avec un spectre en caractères. Les deux morceaux, « Mon morceau 35 » et « J'ai mal », sont de Christopher GASQ, le seul humain à avoir produit quelque chose de concret sur ce jeu. Les MP3 des agents, eux, ne contiennent que du silence.
 - **nano, et des réglages en plein écran.** `nano fichier` ouvre un vrai nano dans le terminal : ^O écrire, ^X quitter, et ^F pour chercher, parce que ^W fermerait l'onglet du navigateur. Les réglages (`M`) et le choix des agents (`A`) ont leur propre écran dans le terminal, façon nmtui, et leur vraie fenêtre sous Xfce.
 - **Kernel panic certifié.** L'écran donne la cause (« alimentation dépassée, 499 W demandés, 230 W disponibles »), une pile d'appels authentique (`tokens_burn_all`, `npm_install_universe`, `friday_deploy`), puis « Rebooting in 5 seconds.. ». Le PC redémarre sur le BIOS. Personne n'a lu la pile d'appels.
@@ -116,7 +116,7 @@ C'est un idle game : le jeu se joue tout seul. Comme votre carrière depuis 2025
 - **Bouton « tout effacer ».** Paramètres, Réinitialiser la partie, deux clics. L'agent a appris à demander confirmation. Une fois.
 - **Au doigt.** Sur un téléphone ou une tablette, le texte grandit (12 px au moins, 9 avant : il fallait plisser les yeux pour lire la facture), les boutons se touchent sans viser (44 px), et l'iPhone ne zoome plus dans le terminal à chaque commande. Le store garde « Fermer » en vue, les réglages se changent avec ◀ ▶, et la fenêtre des agents tient enfin dans l'écran. En bas, la barre du pouce remplace les lettres du clavier : Agents, Store, Ship, Terminal, Menu ; glissez de côté pour changer d'onglet. Dans le terminal, une commande affichée se touche (elle se pose sur la ligne, sans partir en prod), ↵ la lance sans ouvrir le clavier, et le clavier ouvert a sa rangée de touches : Tab, ↑ ↓, ^C, les tubes. Le clavier ne s'ouvre que si on touche la ligne, et les alertes du tableau de bord (clé exposée, incident) passent sous la barre de ship au lieu de lui marcher dessus. Sous Xfce, l'appui long fait le clic droit, même sur iPhone. Ajouté à l'écran d'accueil, le jeu s'ouvre en plein écran comme une appli (« Chaos Sim »), et le téléphone vibre pendant les incidents, comme un pager.
 - **Exporter, importer.** Paramètres, Exporter la partie : un fichier .vibe, et le même code dans le presse-papiers. Dans un autre navigateur, Importer une partie la reprend, disque, succès et temps de jeu compris. Les agents, eux, n'ont toujours pas de sauvegarde.
-- **Monolithe artisanal.** 1 fichier, 18 453 lignes, 0 dépendance. Une seule exception : une police d'écriture, l'agent a insisté. Le [journal des mises à jour](https://lucv78-coder.github.io/ai-devops-chaos-simulator/nouveautes.html) a eu droit à sa propre page : l'agent venait de découvrir qu'on pouvait créer un deuxième fichier. Puis un troisième : le [wiki](https://lucv78-coder.github.io/ai-devops-chaos-simulator/wiki.html), illustré, avec toutes les commandes (chacune se copie d'un clic), le store et le matériel. Puis un manifeste d'appli et quatre icônes : le jeu voulait son icône sur l'écran d'accueil des téléphones.
+- **Monolithe artisanal.** 1 fichier, 18 745 lignes, 0 dépendance. Une seule exception : une police d'écriture, l'agent a insisté. Le [journal des mises à jour](https://lucv78-coder.github.io/ai-devops-chaos-simulator/nouveautes.html) a eu droit à sa propre page : l'agent venait de découvrir qu'on pouvait créer un deuxième fichier. Puis un troisième : le [wiki](https://lucv78-coder.github.io/ai-devops-chaos-simulator/wiki.html), illustré, avec toutes les commandes (chacune se copie d'un clic), le store et le matériel. Puis un manifeste d'appli et quatre icônes : le jeu voulait son icône sur l'écran d'accueil des téléphones.
 
 ## <img src="assets/readme/g-hardware.svg" width="30" height="30" align="top" alt=""> Le matériel
 
@@ -184,7 +184,7 @@ Livraison en 0 seconde, installation à chaud, garantie zéro jour. Ne faites pa
 
 ## <img src="assets/readme/g-architecture.svg" width="30" height="30" align="top" alt=""> Architecture
 
-<p align="center"><img src="assets/architecture.svg" width="100%" alt="Schéma : vous, puis l'agent IA en mode YOLO, puis index.html (18 453 lignes), puis la prod en feu. Une boucle relie la prod à l'agent : bug, « corrige », deux bugs. Sur le côté, barrés : tests, revue de code, Kubernetes, microservices, documentation, promis par l'agent et jamais livrés."></p>
+<p align="center"><img src="assets/architecture.svg" width="100%" alt="Schéma : vous, puis l'agent IA en mode YOLO, puis index.html (18 745 lignes), puis la prod en feu. Une boucle relie la prod à l'agent : bug, « corrige », deux bugs. Sur le côté, barrés : tests, revue de code, Kubernetes, microservices, documentation, promis par l'agent et jamais livrés."></p>
 
 > Architecture validée par l'agent qui l'a écrite. Revue par les pairs : le même agent, dans une autre fenêtre de contexte. Conclusion : « excellente architecture, rien à signaler ».
 
@@ -331,6 +331,7 @@ Ou, plus simple : **[jouez en ligne](https://lucv78-coder.github.io/ai-devops-ch
 - [x] Une banque en dégradé, une URSSAF en bleu marine, et une page de statut qui rougit
 - [x] Une forge sombre, des questions fermées en orange, un fil de réussites et un journal à manchette
 - [x] Un hypermarché, une boutique de matériel, et un site de téléchargement louche, comme en 2005
+- [x] Une corbeille qui garde vraiment les fichiers, ce qui la distingue enfin des agents
 - [x] Une facture d'électricité, parce que les tokens, c'était trop bon marché
 - [x] Des succès Steam, pour qu'il y ait enfin quelque chose à débloquer
 - [x] Exporter sa partie, pour avoir enfin une sauvegarde plus récente que celle de jeudi
@@ -345,14 +346,14 @@ Ou, plus simple : **[jouez en ligne](https://lucv78-coder.github.io/ai-devops-ch
 **Le code a-t-il été relu ?**
 Non. Question suivante.
 
-**Pourquoi un seul fichier de 18 453 lignes ?**
+**Pourquoi un seul fichier de 18 745 lignes ?**
 L'agent ne savait pas qu'on pouvait créer d'autres fichiers. On n'a pas voulu le contrarier. Il l'a découvert le jour où il a fallu écrire [les nouveautés](https://lucv78-coder.github.io/ai-devops-chaos-simulator/nouveautes.html). Le jeu, lui, tient toujours dans un seul fichier.
 
 **Est-ce que ça scale ?**
 Ça tient dans un onglet de navigateur. C'est plus que la plupart des startups. Et maintenant, ça scale horizontalement : il suffit d'acheter une alim plus grosse.
 
 **Pourquoi le jeu démarre-t-il avec un BIOS ?**
-Charger 18 453 lignes de HTML prend 0,1 seconde. C'était trop rapide pour être crédible.
+Charger 18 745 lignes de HTML prend 0,1 seconde. C'était trop rapide pour être crédible.
 
 **Mon PC siffle, c'est normal ?**
 Dans le jeu, c'est l'alim no-name : changez-la. Dans la vraie vie, aussi.
