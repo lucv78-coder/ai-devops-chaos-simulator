@@ -614,8 +614,8 @@ body.crt-on { animation: crton .7s ease-out; }                      /* allumage 
 .xf-lock[hidden] { display: none; }
 .xf-lock .xl-clock { font-size: 4.5em; font-weight: 700; line-height: 1; color: var(--orange); }
 .xf-lock .xl-date { color: var(--dim); }
-.xf-lock form { display: grid; gap: .6em; width: min(38ch, 100%); padding: 1em 1.6ch; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); }
-.xf-lock input { padding: .35em 1ch; border: 1px solid var(--rule); border-radius: 3px; background: var(--bg); color: var(--fg); font: inherit; font-size: max(16px, 1em); }
+.xf-lock form { display: grid; grid-template-columns: minmax(0, 1fr); gap: .6em; width: min(38ch, 100%); padding: 1em 1.6ch; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); }
+.xf-lock input { min-width: 0; padding: .35em 1ch; border: 1px solid var(--rule); border-radius: 3px; background: var(--bg); color: var(--fg); font: inherit; font-size: max(16px, 1em); }
 .xf-lock input:focus { border-color: var(--orange); outline: none; }
 .xf-lock form button { padding: .35em 1ch; border: 1px solid var(--orange); border-radius: 3px; color: var(--fg); }
 .xf-lock .xl-err { color: var(--red); }
