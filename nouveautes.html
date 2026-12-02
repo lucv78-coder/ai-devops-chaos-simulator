@@ -137,9 +137,9 @@ footer p + p { margin-top: .5em; }
   </nav>
 
   <div class="stats" role="list" aria-label="En chiffres">
-    <div role="listitem"><b>108</b><span>mises à jour</span></div>
-    <div role="listitem"><b>-472 h 49</b><span>du premier au dernier commit</span></div>
-    <div role="listitem"><b>6 492 → 20 705</b><span>lignes dans index.html</span></div>
+    <div role="listitem"><b>109</b><span>mises à jour</span></div>
+    <div role="listitem"><b>-469 h 04</b><span>du premier au dernier commit</span></div>
+    <div role="listitem"><b>6 492 → 20 795</b><span>lignes dans index.html</span></div>
     <div role="listitem"><b>0</b><span>ligne relue (stable)</span></div>
   </div>
   <p class="legend"><b class="p">+</b> ajouté · <b class="t">~</b> modifié · <b class="m">−</b> retiré</p>
@@ -147,6 +147,7 @@ footer p + p { margin-top: .5em; }
   <nav class="toc" aria-labelledby="toc-t">
     <h2 id="toc-t">Sommaire</h2>
     <ol>
+      <li><span class="n">#109</span><time datetime="2026-11-02T22:31">22 h 31</time><a href="#achat-1-clic">L’achat en 1 clic : le panier se vide en se payant</a></li>
       <li><span class="n">#108</span><time datetime="2026-11-02T20:16">20 h 16</time><a href="#grub-mot-de-passe">Le mot de passe oublié : GRUB, « e », init=/bin/bash</a></li>
       <li><span class="n">#107</span><time datetime="2026-11-02T19:15">19 h 15</time><a href="#zip-bombe">La zip bombe : 42 Ko, 4,5 Po</a></li>
       <li><span class="n">#106</span><time datetime="2026-11-02T18:57">18 h 57</time><a href="#ssh">ssh : staging, gpu-01, et le serveur d’un client</a></li>
@@ -258,8 +259,23 @@ footer p + p { margin-top: .5em; }
     </ol>
   </nav>
 
-  <article class="maj latest" id="grub-mot-de-passe" aria-labelledby="t108">
-    <p class="meta"><span class="n">#108</span><span class="new">dernière</span><span class="v">alpha 0.108</span><time datetime="2026-11-02T20:16">02 nov. 2026 · 20 h 16</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/bbbba4b">bbbba4b</a><span>20 368 → 20 705 lignes</span></p>
+  <article class="maj latest" id="achat-1-clic" aria-labelledby="t109">
+    <p class="meta"><span class="n">#109</span><span class="new">dernière</span><span class="v">alpha 0.109</span><time datetime="2026-11-02T22:31">02 nov. 2026 · 22 h 31</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/bdae6ee">bdae6ee</a><span>20 705 → 20 795 lignes</span></p>
+    <h2 id="t109"><a href="#achat-1-clic">L’achat en 1 clic : le panier se vide en se payant</a></h2>
+    <ul>
+      <li>Un mode pour vider le panier sans attendre : l’achat en 1 clic. Le bouton est sous le panier, dans le store (rayon Matériel PC) et sur matos.vibe. Chaque ajout passe la commande, panier compris ; les boutons disent « 1 clic · $… » ou « Acheter en 1 clic ».</li>
+      <li>Un panier qui ne peut pas partir attend : une carte mère seule (il manque le processeur et la RAM qui vont avec), ou pas assez d’argent. Dès que la pièce qui manque arrive, la commande part toute seule. La page de la commande le dit : personne n’a relu, comme pour la prod.</li>
+      <li>Le catalogue de matos.vibe a maintenant « Vider », « Voir le panier » et « Valider la commande », sans passer par la page du panier.</li>
+      <li>Le même panier au terminal : panier (le contenu, le total, ce qui bloque), panier catalogue gpu, panier ajouter gpu 3 (ou kit), panier retirer, panier vider, panier commander, panier 1clic. Un succès : « Un clic ».</li>
+    </ul>
+    <blockquote>« Un agent a activé l’achat en 1 clic « pour gagner du temps ». Il a ajouté une RTX 4090 pour voir le prix. Elle est livrée. »<cite>l’agent, 22 h 31</cite></blockquote>
+    <div class="shots">
+      <figure><a href="assets/screen-achat-1clic.png" title="Voir en grand"><img src="assets/screen-achat-1clic.png" width="900" height="540" loading="lazy" alt="Le store, rayon Matériel PC : la jauge d’alimentation, le bouton « Achat en 1 clic : activé », le panier vide après une commande partie toute seule, et des boutons « 1 clic · $1,510 » (le kit de mise à niveau) et « 1 clic · $180 » (la carte mère B650)."></a><figcaption>L’achat en 1 clic : chaque ajout passe la commande.</figcaption></figure>
+    </div>
+  </article>
+
+  <article class="maj" id="grub-mot-de-passe" aria-labelledby="t108">
+    <p class="meta"><span class="n">#108</span><span class="v">alpha 0.108</span><time datetime="2026-11-02T20:16">02 nov. 2026 · 20 h 16</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/bbbba4b">bbbba4b</a><span>20 368 → 20 705 lignes</span></p>
     <h2 id="t108"><a href="#grub-mot-de-passe">Le mot de passe oublié : GRUB, « e », init=/bin/bash</a></h2>
     <ul>
       <li>Mot de passe sudo oublié ? Comme sur un vrai Linux, il se change depuis GRUB. « e » sur une entrée affiche son script, modifiable ; Ctrl-x ou F10 démarre avec. init=/bin/bash au bout de la ligne linux : un shell root, sans mot de passe, sans systemd, sans agents.</li>
