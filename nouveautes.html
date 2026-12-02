@@ -137,9 +137,9 @@ footer p + p { margin-top: .5em; }
   </nav>
 
   <div class="stats" role="list" aria-label="En chiffres">
-    <div role="listitem"><b>103</b><span>mises à jour</span></div>
-    <div role="listitem"><b>-476 h 54</b><span>du premier au dernier commit</span></div>
-    <div role="listitem"><b>6 492 → 19 765</b><span>lignes dans index.html</span></div>
+    <div role="listitem"><b>104</b><span>mises à jour</span></div>
+    <div role="listitem"><b>-475 h 14</b><span>du premier au dernier commit</span></div>
+    <div role="listitem"><b>6 492 → 19 818</b><span>lignes dans index.html</span></div>
     <div role="listitem"><b>0</b><span>ligne relue (stable)</span></div>
   </div>
   <p class="legend"><b class="p">+</b> ajouté · <b class="t">~</b> modifié · <b class="m">−</b> retiré</p>
@@ -147,6 +147,7 @@ footer p + p { margin-top: .5em; }
   <nav class="toc" aria-labelledby="toc-t">
     <h2 id="toc-t">Sommaire</h2>
     <ol>
+      <li><span class="n">#104</span><time datetime="2026-11-02T16:41">16 h 41</time><a href="#lscpu">lscpu : le processeur, vu du terminal</a></li>
       <li><span class="n">#103</span><time datetime="2026-11-02T16:21">16 h 21</time><a href="#rm-realiste">rm, pour de vrai : ce qui reste en mémoire</a></li>
       <li><span class="n">#102</span><time datetime="2026-11-02T15:36">15 h 36</time><a href="#fuites-six-facons">Les fuites de clé : deux par jour, six façons</a></li>
       <li><span class="n">#101</span><time datetime="2026-11-02T15:17">15 h 17</time><a href="#reseau">Le réseau : ping, ss, nmap, ufw</a></li>
@@ -253,8 +254,21 @@ footer p + p { margin-top: .5em; }
     </ol>
   </nav>
 
-  <article class="maj latest" id="rm-realiste" aria-labelledby="t103">
-    <p class="meta"><span class="n">#103</span><span class="new">dernière</span><span class="v">alpha 0.103</span><time datetime="2026-11-02T16:21">02 nov. 2026 · 16 h 21</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/5bfb99f">5bfb99f</a><span>19 659 → 19 765 lignes</span></p>
+  <article class="maj latest" id="lscpu" aria-labelledby="t104">
+    <p class="meta"><span class="n">#104</span><span class="new">dernière</span><span class="v">alpha 0.104</span><time datetime="2026-11-02T16:41">02 nov. 2026 · 16 h 41</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/63fdff8">63fdff8</a><span>19 765 → 19 818 lignes</span></p>
+    <h2 id="t104"><a href="#lscpu">lscpu : le processeur, vu du terminal</a></h2>
+    <ul>
+      <li>lscpu décrit le processeur installé dans la partie, comme util-linux en français : le Céléri de départ (2 cœurs, ni AVX ni AES-NI : il date de 2011), puis le Raisin, le Corps Ultra ou le ThreadFlipper que vous achetez ; le constructeur, les cœurs et les threads, les caches, les drapeaux, la virtualisation, les vulnérabilités (dont « Vibe coding : Vulnerable »).</li>
+      <li>La vitesse maximale suit l’overclocking du BIOS. lscpu -e donne une ligne par thread (128 avec le ThreadFlipper), nproc le nombre de threads. Et lscpu | grep marche, comme le reste.</li>
+    </ul>
+    <blockquote>« Un agent a lu « Vibe coding : Vulnerable » dans lscpu. Il a ouvert une issue chez util-linux pour demander un correctif. »<cite>l’agent, 16 h 41</cite></blockquote>
+    <div class="shots">
+      <figure><a href="assets/screen-lscpu.png" title="Voir en grand"><img src="assets/screen-lscpu.png" width="900" height="540" loading="lazy" alt="Le terminal : lscpu sur un Raisin 7 7800X3D overclocké à 5,2 GHz : x86_64, 16 processeurs, AuthenticRaisin, 2 threads par cœur, 8 cœurs, la vitesse maximale à 5 200 MHz, les drapeaux (avx2, avx512, puis vibe yolo friday no_tests), AMD-V, 96 Mio de cache L3, les vulnérabilités, dont Vibe coding ; puis nproc : 16."></a><figcaption>lscpu sur le Raisin 7 : 16 threads, et une vulnérabilité de plus.</figcaption></figure>
+    </div>
+  </article>
+
+  <article class="maj" id="rm-realiste" aria-labelledby="t103">
+    <p class="meta"><span class="n">#103</span><span class="v">alpha 0.103</span><time datetime="2026-11-02T16:21">02 nov. 2026 · 16 h 21</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/5bfb99f">5bfb99f</a><span>19 659 → 19 765 lignes</span></p>
     <h2 id="t103"><a href="#rm-realiste">rm, pour de vrai : ce qui reste en mémoire</a></h2>
     <ul>
       <li>sudo rm -rf /usr ne plante plus sur le coup : rm efface en silence, et le prompt revient. /bin, /sbin, /lib et /lib64 partent avec (Vibian, comme Debian, les fait pointer dans /usr). rm -rf / refuse d’abord (--no-preserve-root), puis /proc, /sys, /dev et /run résistent.</li>
