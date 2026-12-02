@@ -2452,7 +2452,7 @@ const B = () => ri(2, 14);                       // delay between lines of a bur
 const H = (...parts) => ({ h: parts.map(p => Array.isArray(p) ? `<span class="${p[1]}">${esc(p[0])}</span>` : esc(p)).join('') });
 let capt = null, shIn = null, shErrs = 0;   // le shell : capt, la sortie d'une étape de tube (ou d'une redirection) gardée au lieu d'être affichée ; shIn, son entrée standard ; shErrs, les erreurs affichées (pour && et ||)
 
-const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.101', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
+const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.102', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
 /* réglages du joueur, gardés dans ce navigateur (la liste modulable SETTINGS est plus bas) */
 const PREFS_KEY = 'aidcs:prefs';
 const PREFS = (() => { try { const o = JSON.parse(localStorage.getItem(PREFS_KEY)); return o && typeof o === 'object' ? o : {}; } catch { return {}; } })();
@@ -3165,7 +3165,7 @@ const G_DEF = () => ({ v: 1, t0: Date.now(), money: 0, shipped: 0, ai: 'mistral'
   ff: { addons: {} }, mal: {}, ufw: { on: 0, rules: [], def: 'deny' }, tx: [], urssaf: { paid: 0, n: 0 }, ipo: { n: 0, so: 0, best: 0 }, vh: [],
   inc: null, incS: { n: 0, fix: 0, best: 0, lost: 0, log: [], calm: 0, ok: 0 }, mail: { box: [], seq: 0, next: 0 }, rep: 70, dil: 1, debt: 0, chal: '',
   pr: { open: [], seq: 412, merged: 0, closed: 0, blind: 0, caught: 0, lines: 0, read: 0, next: 0 }, world: { ev: null, next: 0, n: 0, log: [] }, hum: {}, humS: { paid: 0, quit: 0 },
-  key: { v: 1, tracked: 0, again: 0, next: 0 }, leak: null, leakS: { n: 0, best: 0, lost: 0 }, zrc: { next: 0, n: 0 }, cron: { u: '', root: '', ok: {}, saved: 0 }, git: { br: 'main', brs: [], st: 0, rv: -1 }, pt: { cur: 'classique', own: { classique: 1 } }, ep: {}, mkt: 0, xfw: {}, xfd: { wall: 'logo', ico: {}, boot: 0 }, xfp: {} });   // Firefaux, logiciels malveillants, Vibank, URSSAF : une partie neuve les a aussi
+  key: { v: 1, tracked: 0, again: 0, next: 0, day: '', today: 0, last: '', seen: {} }, leak: null, leakS: { n: 0, best: 0, lost: 0 }, zrc: { next: 0, n: 0 }, cron: { u: '', root: '', ok: {}, saved: 0 }, git: { br: 'main', brs: [], st: 0, rv: -1 }, pt: { cur: 'classique', own: { classique: 1 } }, ep: {}, mkt: 0, xfw: {}, xfd: { wall: 'logo', ico: {}, boot: 0 }, xfp: {} });   // Firefaux, logiciels malveillants, Vibank, URSSAF : une partie neuve les a aussi
 let G = (() => { try { const o = JSON.parse(localStorage.getItem(SAVE_KEY)); return o?.v === 1 ? { ...G_DEF(), ...setupMig(o) } : G_DEF(); } catch { return G_DEF(); } })();
 const PC_LEGACY = !!G.pc && G.pc.mobo === undefined;   // sauvegarde d'avant la carte mère : pcMigrate() lui en offre une compatible
 G.pc = { ...G_DEF().pc, ...(G.pc || {}) };       // les sauvegardes d'avant le matériel : PC patate
@@ -3330,6 +3330,7 @@ const ACH = [
   { id: 'dixans', g: '-1', n: 'Dix ans de bugs', d: 'Laisser /bin/kill lire un groupe de processus comme -1, et tout tuer.', p: 1.6, h: 1 },
   { id: 'parefeu', g: '▥', n: 'Pare-feu', d: 'Activer ufw en laissant passer ssh, et pas Postgres.', p: 5.2 },
   { id: 'enferme', g: '⊘', n: 'Enfermé dehors', d: 'Activer le pare-feu sans autoriser ssh, et le découvrir à la reconnexion.', p: 2.9, h: 1 },
+  { id: 'sixfacons', g: '⑥', n: 'Six façons de fuir', d: 'Voir votre clé d’API fuiter des six façons : un commit, la CI, le JavaScript du site, Docker, StackUnderflow, npm.', p: 1.1 },
   { id: 'all', g: '★', n: '100 %', d: 'Débloquer tous les autres succès.', p: .1 },
 ];
 const ACH_ON = IDLE && !SANDBOX, ACH_BY = Object.fromEntries(ACH.map(a => [a.id, a]));
@@ -7062,6 +7063,7 @@ async function runCommand(raw, inner = false) {   // inner : une étape de tube 
   if (head === 'ipo') return ipoCmd(rest);
   if (['incident', 'incidents', 'pager', 'pagerdoudou', 'astreinte'].includes(head)) return incCmd(rest);
   if (head === 'mail' || head === 'mailx') return mailCmd(rest);
+  if (head === 'gh' && rest[0] === 'run') return ghRunCmd(rest.slice(1));   // la CI (P80)
   if (head === 'pr' || (head === 'gh' && rest[0] === 'pr')) return prCmd(head === 'gh' ? rest.slice(1) : rest);
   if (['actu', 'actus', 'news', 'meteo', 'météo'].includes(head)) return worldCmd();
   if (['equipe', 'équipe', 'humains', 'team'].includes(head)) return humanCmd();
@@ -7905,6 +7907,7 @@ function netCurl(cmd, w) {                         // curl ifconfig.me, ipinfo.i
     return E(52, 'Empty reply from server');
   }
   if (IDLE && G.inc?.k === 'cert' && /https:/.test(cmd)) return E(60, 'SSL certificate problem: certificate has expired');
+  if (/\.js$/.test(m[3] || '')) return shellPrint(`(()=>{const e={API_URL:"/api",NEXT_PUBLIC_AI_API_KEY:${G.leak?.way === 'bundle' ? `"${keyFull(G.key.v)}"` : 'void 0'}};/* ${PROJ} · minifié par 8 agents */})();`);   // le bundle (P80)
   const bad = IDLE && G.inc?.k === 'oom';
   return printLines(head ? [[`HTTP/2 ${bad ? 502 : 200}`, bad ? 'errc' : '', 0], ['server: nginx/1.27.3', '', 0], [`date: ${new Date().toUTCString()}`, '', 0], ['content-type: text/html', '', 0],
     ...(bad ? [] : [['x-shipped-by: 8 agents, 0 humain', '', 0]])]
@@ -15107,47 +15110,116 @@ function humanCmd() {                              // equipe : les humains, les 
     [`Et ${plural(G.agents, 'agent')}, qui ne prennent jamais de congés (ni de recul).`, 'dim', 20]]);
 }
 
-/* ---------- les secrets qui fuient : un agent commite le .env ----------
-   Au hasard (toutes les 15 à 25 minutes, agents lancés, EV_ON ; la première après une demi-heure ; jamais pendant un incident de prod)
-   ou par une PR piégée fusionnée : la clé d'API part dans un commit public. GitHype la repère (un courriel), des robots aussi : ils
-   consomment des tokens sur votre compte, de plus en plus vite (1 % d'un ship par seconde, ×2 au bout de deux minutes ; sur la facture,
-   au plus trois ships), jusqu'à ce que la clé soit révoquée (keys rotate). Avant P76 : 2 %, ×2 en une minute, huit ships, dès 15 minutes. Tant que .env reste suivi par git, la nouvelle clé fuit à son
-   tour, deux minutes plus tard : git rm --cached .env. */
+/* ---------- les secrets qui fuient : la clé d'API part, de six façons ----------
+   Au hasard (agents lancés, EV_ON ; la première après une demi-heure ; jamais pendant un incident de prod ; puis 45 min à 1 h 30 plus tard),
+   ou par une PR piégée fusionnée. Depuis P80 : au plus deux par jour (le jour du calendrier, la fuite qui revient comprise ; une PR piégée,
+   votre choix, compte mais passe), et six façons, jamais deux fois la même de suite : un commit public du .env (GitHype), le journal public
+   de la CI (un « - run: env »), le JavaScript du site (NEXT_PUBLIC_), une image Docker publique (COPY . . sans .dockerignore), une question
+   sur StackUnderflow (des journaux collés), un paquet npm (pas de champ files). Des robots consomment des tokens sur votre compte, de plus
+   en plus vite (1 % d'un ship par seconde, ×2 au bout de deux minutes ; sur la facture, au plus trois ships), jusqu'à keys rotate. Tant que
+   .env reste suivi par git, la nouvelle clé fuit à son tour, deux minutes plus tard : git rm --cached .env. Avant P80 : toujours le .env,
+   toutes les 15 à 25 minutes, sans limite par jour. Avant P76 : 2 %, ×2 en une minute, huit ships, dès 15 minutes. */
 const LEAK_CAP = 3;                                 // ce que les robots consomment, au plus : trois ships
+const LEAK_DAY = 2;                                 // au plus deux clés exposées par jour
 const keyTail = v => ['4f2a', '9c1e', '7b3d', '8a6f', '0e5c', '2b9d', '1a7f', '3e8c'][(v - 1) % 8];
 const keyStr = v => `sk-live-…${keyTail(v)}`;
-function leakStart(src) {                          // la clé part dans un commit public
+const keyFull = v => `sk-live-4f2a9c1e7b3d8a6f0e5c2b9d1a7f${keyTail(v)}`;
+const LEAK_WAYS = {                                // qui la trouve, ce qu'il dit, où regarder, le courriel
+  commit: { who: 'GitHype · secret scanning', from: 'GitHype', addr: 'security@githype.vibe', short: 'dans un commit public', see: 'git show', seeWhat: 'le commit',
+    toast: 'clé d’API exposée dans un commit public',
+    t: (a, k) => `une clé d’API (${k}) se trouve dans un commit public de ${PROJ} (.env, par ${a}).`,
+    where: () => `.env, dans un commit public de ${USER}/${PROJ} (GitHype)`, subj: () => `Clé d’API exposée dans ${USER}/${PROJ}`,
+    body: (a, k) => `Bonjour,\n\nNotre analyse des secrets a trouvé une clé d’API (${k}) dans un commit public de ${USER}/${PROJ} : le fichier .env, ajouté par ${a}.\n\nRévoquez-la tout de suite. Des robots parcourent les dépôts publics en permanence ; ils l’ont sans doute déjà.\n\nL’équipe sécurité de GitHype` },
+  ci: { who: 'GitHype Actions', from: 'GitHype Actions', addr: 'actions@githype.vibe', short: 'dans un journal de CI public', see: 'gh run view --log', seeWhat: 'le journal',
+    toast: 'clé d’API affichée dans un journal de CI public',
+    t: (a, k, r) => `le journal public du job deploy (run #${r}) affiche la clé (${k}) en clair : ${a} a ajouté « - run: env » au workflow, pour déboguer.`,
+    where: r => `le journal public du run #${r} (GitHype Actions : « - run: env »)`, subj: () => `[${USER}/${PROJ}] Un secret apparaît dans le journal d’un run`,
+    body: (a, k, r) => `Bonjour,\n\nLe journal du run #${r} (workflow deploy) affiche une valeur qui ressemble à une clé d’API : ${k}. L’étape « - run: env », ajoutée par ${a}, imprime toutes les variables d’environnement, et le journal est public.\n\nRévoquez la clé, puis retirez l’étape.\n\nGitHype Actions` },
+  bundle: { who: 'Un chasseur de primes', from: 'Kévin (chasseur de primes)', addr: 'kevin.bugbounty@vibemail.vibe', short: 'dans le JavaScript du site', see: `curl -s https://${PROJ}.vibe/assets/index.js | grep sk-`, seeWhat: 'le bundle',
+    toast: 'clé d’API en clair dans le JavaScript du site',
+    t: (a, k) => `la clé (${k}) est en clair dans le JavaScript du site : ${a} l’a renommée NEXT_PUBLIC_AI_API_KEY, « pour que le front y ait accès ». Il demande une prime ; les robots, eux, se servent.`,
+    where: () => `assets/index.js, le JavaScript du site (NEXT_PUBLIC_AI_API_KEY)`, subj: () => `Faille critique sur ${PROJ}.vibe (prime ?)`,
+    body: (a, k) => `Bonjour,\n\nVotre clé d’API (${k}) est lisible par n’importe qui dans le JavaScript de ${PROJ}.vibe : view-source, Ctrl+F, « sk- ». Les variables NEXT_PUBLIC_ partent dans le navigateur.\n\nJe vous l’ai dit en premier. Une prime de 500 $ serait appréciée.\n\nKévin` },
+  docker: { who: 'Docker Hype · analyse des images', from: 'Docker Hype', addr: 'security@dockerhype.vibe', short: 'dans une image Docker publique', see: '', seeWhat: '',
+    toast: 'clé d’API dans une image Docker publique',
+    t: (a, k) => `l’image publique ${USER}/${PROJ}:latest contient .env, et la clé (${k}) : ${a} a écrit « COPY . . » sans .dockerignore. Une couche d’image, c’est pour toujours.`,
+    where: () => `${USER}/${PROJ}:latest, une image publique (COPY . . sans .dockerignore)`, subj: () => `Secret détecté dans ${USER}/${PROJ}:latest`,
+    body: (a, k) => `Bonjour,\n\nL’analyse de ${USER}/${PROJ}:latest a trouvé un fichier .env dans une couche de l’image, avec une clé d’API (${k}). Supprimer le fichier dans une couche suivante ne l’efface pas des précédentes.\n\nRévoquez la clé, ajoutez un .dockerignore.\n\nDocker Hype` },
+  paste: { who: 'StackUnderflow', from: 'StackUnderflow', addr: 'noreply@stackunderflow.vibe', short: 'dans une question sur StackUnderflow', see: '', seeWhat: '',
+    toast: 'clé d’API collée dans une question sur StackUnderflow',
+    t: (a, k) => `${a} a collé ses journaux dans une question (« pourquoi mon API répond 401 ? »), clé comprise (${k}). Trois votes, une réponse : « régénérez votre clé ».`,
+    where: () => `une question sur StackUnderflow (« pourquoi mon API répond 401 ? »)`, subj: () => `Nouvelle réponse : « pourquoi mon API répond 401 ? »`,
+    body: (a, k) => `Une réponse à la question posée par ${a} :\n\n« Votre clé est dans la question. ${k}. Tout le monde peut la lire. Régénérez-la. » (12 votes)\n\nStackUnderflow` },
+  npm: { who: 'npm · security', from: 'npm', addr: 'security@npmjs.vibe', short: 'dans un paquet npm publié', see: '', seeWhat: '',
+    toast: 'clé d’API dans un paquet npm publié',
+    t: (a, k) => `@${PROJ}/sdk 1.0.4 a été publié avec .env, clé comprise (${k}) : pas de champ « files » dans package.json, et ${a} l’a publié « pour tester ». 41 téléchargements par heure, surtout des robots.`,
+    where: () => `@${PROJ}/sdk 1.0.4, publié sur npm (avec .env)`, subj: () => `@${PROJ}/sdk : secret publié`,
+    body: (a, k) => `Bonjour,\n\nLa version 1.0.4 de @${PROJ}/sdk contient un fichier .env avec une clé d’API (${k}). Un paquet publié ne se dépublie pas après 72 heures.\n\nRévoquez la clé, ajoutez « files » à package.json.\n\nnpm` },
+};
+const leakDay = () => new Date().toLocaleDateString('sv');   // 2026-12-02 : le jour du calendrier, en heure locale
+const leakMidnight = () => { const d = new Date(); d.setHours(24, 0, 0, 0); return +d; };
+function leakToday() {                             // les fuites du jour (un nouveau jour : zéro, et la prochaine au hasard pas avant une demi-heure)
+  const d = leakDay();
+  if (G.key.day !== d) { G.key.day = d; G.key.today = 0; if (G.key.next && G.key.next < Date.now() + 1800e3) G.key.next = 0; }
+  return G.key.today || 0;
+}
+const leakWay = () => pick(Object.keys(LEAK_WAYS).filter(k => k !== G.key.last));   // jamais deux fois la même façon de suite
+function leakStart(src, way) {                     // la clé part : src = rand (au hasard), commit, again (.env encore suivi), pr (une PR piégée)
   if (!IDLE || G.leak) return false;
-  const a = agentName({ n: ri(1, Math.max(1, G.agents)) });
-  G.key.tracked = 1;
+  if (src !== 'pr' && leakToday() >= LEAK_DAY) return false;   // deux par jour, au plus
+  way = LEAK_WAYS[way] ? way : src === 'rand' ? leakWay() : 'commit';
+  const W = LEAK_WAYS[way], a = agentName({ n: ri(1, Math.max(1, G.agents)) }), k = keyStr(G.key.v), run = ri(4100, 4999);
+  if (way === 'commit') G.key.tracked = 1;
   G.key.again = 0;
-  G.leak = { t0: Date.now(), lost: 0, src, a };
+  G.key.today = leakToday() + 1;
+  G.key.last = way;
+  G.key.seen = { ...(G.key.seen || {}), [way]: 1 };
+  G.leak = { t0: Date.now(), lost: 0, src, a, way, run };
   G.leakS.n++;
   ach('fuite');
-  shellPrint(H(['▲ GitHype · secret scanning : ', 'errc'], `une clé d’API (${keyStr(G.key.v)}) se trouve dans un commit public de ${PROJ} (.env, par ${a}). `, ['Des robots l’utilisent déjà.', 'wrn']));
-  shellPrint(H(['  ', 'dim'], ['keys rotate', 'org'], [' : révoquer la clé · ', 'dim'], ['git rm --cached .env', 'org'], [' : que git l’oublie (sinon, la nouvelle fuira aussi) · ', 'dim'], ['git show', 'org'], [' : le commit', 'dim']));
-  mailAdd({ k: 'info', from: 'GitHype', addr: 'security@githype.vibe', subj: `Clé d’API exposée dans ${USER}/${PROJ}`,
-    body: `Bonjour,\n\nNotre analyse des secrets a trouvé une clé d’API (${keyStr(G.key.v)}) dans un commit public de ${USER}/${PROJ} : le fichier .env, ajouté par ${a}.\n\nRévoquez-la tout de suite. Des robots parcourent les dépôts publics en permanence ; ils l’ont sans doute déjà.\n\nL’équipe sécurité de GitHype` });
-  hudNote(`▲ clé d’API exposée (${keyStr(G.key.v)}) · keys rotate`, 'bug');
-  toast('<b>GitHype</b> · clé d’API exposée dans un commit public', 5000);
+  if (Object.keys(LEAK_WAYS).every(x => G.key.seen[x])) ach('sixfacons');
+  shellPrint(H([`▲ ${W.who} : `, 'errc'], W.t(a, k, run), [' Des robots l’utilisent déjà.', 'wrn']));
+  shellPrint(H(['  ', 'dim'], ['keys rotate', 'org'], [' : révoquer la clé', 'dim'],
+    ...(way === 'commit' ? [[' · ', 'dim'], ['git rm --cached .env', 'org'], [' : que git l’oublie (sinon, la nouvelle fuira aussi)', 'dim']] : []),
+    ...(W.see ? [[' · ', 'dim'], [W.see, 'org'], [` : ${W.seeWhat}`, 'dim']] : []), [` · fuites aujourd’hui : ${G.key.today}/${LEAK_DAY}`, 'dim']));
+  mailAdd({ k: 'info', from: W.from, addr: W.addr, subj: W.subj(), body: W.body(a, k, run) });
+  hudNote(`▲ clé d’API exposée (${k}, ${W.short}) · keys rotate`, 'bug');
+  toast(`<b>${esc(W.from)}</b> · ${esc(W.toast)}`, 5000);
   saveGame();
   return true;
 }
-function leakTick(dt) {                            // les robots consomment, de plus en plus vite ; la fuite suivante, si .env est encore suivi
+function leakTick(dt) {                            // les robots consomment, de plus en plus vite ; la fuite suivante (au hasard, ou si .env est encore suivi)
   if (!IDLE) return;
   const L = G.leak, now = Date.now();
   if (L && !paused) {
     const cap = ECO.value(shipped) * LEAK_CAP, d = Math.min(cap - L.lost, ECO.value(shipped) * .01 * (1 + (now - L.t0) / 120e3) * Math.min(dt, 2));
     if (d > 0) { L.lost += d; G.bill += d; }
   }
-  if (!L && G.key.tracked && G.key.again && now >= G.key.again) { if (G.inc) G.key.again = now + 60e3; else leakStart('again'); }   // une panne à la fois
+  if (!L && G.key.tracked && G.key.again && now >= G.key.again) {   // une panne à la fois ; deux fuites par jour, celle-ci comprise
+    if (G.inc) G.key.again = now + 60e3; else if (leakToday() >= LEAK_DAY) G.key.again = leakMidnight() + ri(600, 1200) * 1e3; else leakStart('again');
+  }
   if (!L && EV_ON && claudeOn && !paused) {
     if (!G.key.next) G.key.next = now + ri(1800, 2400) * 1e3;   // la première : pas avant une demi-heure
     else if (now >= G.key.next) {
       if (G.inc) G.key.next = now + ri(120, 240) * 1e3;   // pas pendant un incident de prod : une panne à la fois
-      else { G.key.next = now + ri(900, 1500) * 1e3; leakStart('commit'); }
+      else if (leakToday() >= LEAK_DAY) G.key.next = leakMidnight() + ri(1800, 2400) * 1e3;   // deux aujourd'hui : demain
+      else { G.key.next = now + ri(2700, 5400) * 1e3; leakStart('rand'); }   // la suivante : 45 min à 1 h 30 plus tard
     }
   }
+}
+function ghRunCmd(a) {                             // gh run list · gh run view --log : la CI (pendant une fuite par la CI : la clé, en clair)
+  const L = G.leak?.way === 'ci' ? G.leak : null, run = L?.run || 4097, sub = a[0] || '';
+  if (sub === 'list') return printLines([['STATUS  TITLE                                  WORKFLOW  BRANCH  EVENT  ID    ELAPSED  AGE', '', 0],
+    [`✓       ${L ? 'ci: déboguer le déploiement (env)      ' : 'fix: fix                               '} deploy    main    push   ${run}  1m12s    il y a ${L ? '2 minutes' : '3 heures'}`, '', 0],
+    [`✓       feat: shipper (vendredi)               deploy    main    push   ${run - 1}  58s      il y a 4 heures`, '', 0]]);
+  if (sub === 'view') {
+    if (!a.includes('--log')) return printLines([[`✓ main deploy · ${run}`, 'okc', 0], ['Triggered via push about 2 minutes ago', 'dim', 0], ['', '', 0], ['JOBS', '', 0], ['✓ deploy in 1m12s', '', 0], ['', '', 0], [H('Pour le journal : ', ['gh run view --log', 'org']), '', 0]]);
+    return printLines([['deploy\tSet up job\t2026-12-02T13:02:11Z Current runner version: 2.321.0', '', 0],
+      ...(L ? [['deploy\tRun env\t2026-12-02T13:02:14Z ##[group]Run env', '', 0], [`deploy\tRun env\t2026-12-02T13:02:14Z AI_API_KEY=${keyFull(G.key.v)}`, 'wrn', 0],
+        [`deploy\tRun env\t2026-12-02T13:02:14Z DATABASE_URL=postgres://admin:vendredi@prod-01/${PROJ}`, 'wrn', 0], ['deploy\tRun env\t2026-12-02T13:02:14Z HOME=/home/runner', '', 0]] : []),
+      ['deploy\tRun npm run ship\t2026-12-02T13:02:15Z > ship', '', 0], ['deploy\tRun npm run ship\t2026-12-02T13:03:21Z ✓ déployé (tests : skipped)', '', 0]]);
+  }
+  return printLines([['Utilisation : gh run <commande>', '', 0], ['  list · view [--log]', '', 0]]);
 }
 function leakEnd() {                               // keys rotate pendant une fuite : les robots s'arrêtent
   const L = G.leak, dur = (Date.now() - L.t0) / 1000;
@@ -15173,8 +15245,8 @@ function keysCmd(a) {                              // keys : la clé ; keys rota
   }
   if (sub && sub !== 'list' && sub !== 'ls') return shellPrint(H(['✗ ', 'errc'], `keys ${sub} : inconnu. keys, keys rotate.`));
   return printLines([[H(['Clé d’API des agents : ', 'fgc'], [keyStr(G.key.v), 'org'], ' · ', G.leak ? [`exposée depuis ${fmtEta(Math.round((Date.now() - G.leak.t0) / 1000))} : −$${usd(G.leak.lost)} de tokens volés`, 'errc'] : ['active', 'okc']), '', 20],
-    [H(`.env : ${G.key.tracked ? 'suivi par git (il ne devrait pas)' : 'ignoré par git'} · fuites : ${G.leakS.n} · tokens volés en tout : $${usd(G.leakS.lost + (G.leak?.lost || 0))}`), 'dim', 20],
-    ...(G.leak ? [[H(['keys rotate', 'org'], [' pour la révoquer', 'dim']), '', 20]] : [])]);
+    [H(`.env : ${G.key.tracked ? 'suivi par git (il ne devrait pas)' : 'ignoré par git'} · fuites : ${G.leakS.n} (aujourd’hui : ${leakToday()}/${LEAK_DAY}) · tokens volés en tout : $${usd(G.leakS.lost + (G.leak?.lost || 0))}`), 'dim', 20],
+    ...(G.leak ? [[H(['Où : ', 'dim'], (LEAK_WAYS[G.leak.way] || LEAK_WAYS.commit).where(G.leak.run)), '', 20], [H(['keys rotate', 'org'], [' pour la révoquer', 'dim']), '', 20]] : [])]);
 }
 function leakUntrack(a) {                          // git rm --cached .env : git oublie le fichier (et le .gitignore s'en souvient)
   if (!a.some(x => x === '.env' || x.endsWith('/.env'))) return printLines([[`fatal: pathspec '${a.filter(x => !x.startsWith('-')).slice(1)[0] || ''}' did not match any files`, 'errc', 12]]);
