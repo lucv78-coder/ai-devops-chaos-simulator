@@ -2452,7 +2452,7 @@ const B = () => ri(2, 14);                       // delay between lines of a bur
 const H = (...parts) => ({ h: parts.map(p => Array.isArray(p) ? `<span class="${p[1]}">${esc(p[0])}</span>` : esc(p)).join('') });
 let capt = null, shIn = null, shErrs = 0;   // le shell : capt, la sortie d'une étape de tube (ou d'une redirection) gardée au lieu d'être affichée ; shIn, son entrée standard ; shErrs, les erreurs affichées (pour && et ||)
 
-const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.99', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
+const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.100', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
 /* réglages du joueur, gardés dans ce navigateur (la liste modulable SETTINGS est plus bas) */
 const PREFS_KEY = 'aidcs:prefs';
 const PREFS = (() => { try { const o = JSON.parse(localStorage.getItem(PREFS_KEY)); return o && typeof o === 'object' ? o : {}; } catch { return {}; } })();
@@ -3326,6 +3326,8 @@ const ACH = [
   { id: 'mur', g: '▦', n: 'Le mur', d: 'Laisser les bugs manger 90 % du travail. Le projet n’avance plus : il grossit.', p: 21.3, h: 1 },
   { id: 'hype', g: '↗', n: 'Hype', d: 'Pousser la campagne marketing au niveau 10. Valorisation ×3,5. Le produit n’a pas changé.', p: 1.4 },
   { id: 'parallele', g: '⫴', n: 'Pendant ce temps-là', d: 'Qu’une commande finisse dans un terminal pendant que vous êtes dans un autre.', p: 6.8 },
+  { id: 'tiret', g: '--', n: 'Le double tiret', d: 'Tuer un groupe de processus avec /bin/kill sans tout casser : kill -- -PGID.', p: 4.3 },
+  { id: 'dixans', g: '-1', n: 'Dix ans de bugs', d: 'Laisser /bin/kill lire un groupe de processus comme -1, et tout tuer.', p: 1.6, h: 1 },
   { id: 'all', g: '★', n: '100 %', d: 'Débloquer tous les autres succès.', p: .1 },
 ];
 const ACH_ON = IDLE && !SANDBOX, ACH_BY = Object.fromEntries(ACH.map(a => [a.id, a]));
@@ -4813,7 +4815,7 @@ function shScriptOf(cmd) {                          // ./x.sh, ~/x.sh, /chemin/x
   const segs = resolvePath(path), n = nodeAt(segs), who = via ? w0.toLowerCase() : 'zsh';
   if (!n) return { err: who === 'zsh' ? `aucun fichier ou dossier de ce type : ${path}` : `${path}: Aucun fichier ou dossier de ce type`, who };
   if (n.d) return { err: `${who === 'zsh' ? 'permission non accordée' : 'est un dossier'} : ${path}`, who };
-  if (n.b && n.x && !via) return { cmd: [segs.at(-1), ...w.slice(1)].join(' ') };   // /usr/bin/htop : le programme
+  if (n.b && n.x && !via) return { cmd: [segs.at(-1) === 'kill' ? 'command kill' : segs.at(-1), ...w.slice(1)].join(' ') };   // /usr/bin/htop : le programme ; /bin/kill : celui de procps, pas celui de zsh
   if (!via && !n.x) return { err: `permission non accordée : ${path}`, who, hint: H(['  Un script se rend exécutable : ', 'dim'], [`chmod +x ${path}`, 'org'], [' (ou : ', 'dim'], [`bash ${path}`, 'org'], [')', 'dim']) };
   return { segs, label: path };
 }
@@ -4984,7 +4986,7 @@ function crontabCmd(a, sudo) {
     G.cron[key] = '';
     if (mal) G.mal.cron = 0;
     saveGame();
-    return shellPrint(H(['✓ ', 'okc'], `Crontab supprimée (celle de ${who}).`, mal && G.mal.miner ? [' Le mineur tourne encore, mais plus rien ne le relancera : kill kworker-update.', 'dim'] : ''));
+    return shellPrint(H(['✓ ', 'okc'], `Crontab supprimée (celle de ${who}).`, mal && G.mal.miner ? [' Le mineur tourne encore, mais plus rien ne le relancera : pkill kworker-update.', 'dim'] : ''));
   }
   if (f === '-e') {
     if (!installed.has('nano')) return notInstalled('nano', 'nano');
@@ -5354,6 +5356,7 @@ const PRE_HELP_LINES = () => [
     [H(['  keys              ', 'org'], 'la clé d’API des agents : keys rotate pour la révoquer si elle a fuité'), '', 20],
     [H(['  mail              ', 'org'], 'le courrier : clients, investisseurs, URSSAF, hameçonnage · mail <n> pour lire (mutt, Blunderbird : sudo apt install blunderbird)'), '', 20]] : []),
   [H(['  tskill <nom|PID>  ', 'org'], 'arrêter un programme (tskill htop) ou, une fois lancés, les agents (tskill codex)'), '', 20],
+  [H(['  ps aux · kill PID ', 'org'], 'les vrais : ps, pgrep, kill -l, kill -- -PGID (un groupe), pkill, killall (et sudo kill, avec son bug)'), '', 20],
   [H(['  xfce · startx     ', 'org'], 'bureau Xfce : fenêtres, menu, fichiers (thunar), éditeur (mousepad), PDF (atril), navigateur (firefaux), succès (steam), musique (vlc)'), '', 20],
   [H(['  settings          ', 'org'], 'réglages : couleurs, taille, graphismes, nom d’utilisateur'), '', 20],
   [H(['  fallout · bunker  ', 'org'], 'terminal de bunker antiatomique (hack : forcer le coffre · exit : remonter)'), '', 20],
@@ -6977,7 +6980,7 @@ const TOYS = {
 // binaire présent dans /usr/bin mais sans comportement simulé (avant claude, au lieu de « command not found »)
 const BIN_FAIL = [c => `${c}: Segmentation fault (core dumped)`, c => `${c}: error while loading shared libraries: libmotivation.so.0: cannot open shared object file`,
   c => `${c}: un agent l’a « simplifié » cette nuit. Il ne fait plus rien.`];
-const expandVars = t => t.replace(/\$\{?(USER|HOME|SHELL|PWD|HOSTNAME)\}?/g, (_, v) => ({ USER, HOME: absPath(HOME), SHELL: '/bin/zsh', PWD: absPath(cwd), HOSTNAME: 'prod-01' })[v]).replace(/\$\?/g, '0');
+const expandVars = t => t.replace(/\$\$/g, () => String(termPid(ctxCur.n))).replace(/\$\{?(USER|HOME|SHELL|PWD|HOSTNAME)\}?/g, (_, v) => ({ USER, HOME: absPath(HOME), SHELL: '/bin/zsh', PWD: absPath(cwd), HOSTNAME: 'prod-01' })[v]).replace(/\$\?/g, '0');
 
 async function runCommand(raw, inner = false) {   // inner : une étape de tube ou d'enchaînement (déjà affichée, déjà dans l'historique)
   let cmd = raw.trim().replace(/\s+/g, ' ');
@@ -7105,6 +7108,17 @@ async function runCommand(raw, inner = false) {   // inner : une étape de tube 
     const where = argv(cmd).slice(head === 'sudo' ? 2 : 1).find(a => !a.startsWith('-'));   // thunar ~/Documents
     if (where && PROGS[progCmd].go) PROGS[progCmd].go(where);
     return;
+  }
+  {                                              // les processus (P78) : la casse compte (-TERM, les motifs de pkill)
+    const kw = argv(cmd), kSudo = kw[0] === 'sudo', kR = kSudo ? kw.slice(1) : kw, kVia = ['command', 'env'].includes(kR[0]) ? 1 : 0, kName = kR[kVia];
+    if (['kill', 'pkill', 'killall', 'pgrep', 'pidof', 'ps'].includes(kName)) {
+      if (kSudo && !installed.has('sudo')) return notInstalled('sudo', 'sudo');
+      const ka = kR.slice(kVia + 1);
+      if (kName === 'kill') return killReal(ka, { ext: kSudo || !!kVia, root: kSudo });   // sudo, command, env : le /bin/kill de procps
+      if (kName === 'pkill' || kName === 'killall') return pkillCmd(kName, ka, { root: kSudo });
+      if (kName === 'ps') return psCmd(ka);
+      return pgrepCmd(kName, ka);
+    }
   }
   if (KILL_CMDS.includes(progCmd)) return killCmd(progCmd, head === 'sudo' ? rest.slice(1) : rest);   // tskill codex, tskill htop…
   if (cliWord === 'smartctl') {                  // la santé du disque : SMART (il faut smartmontools, et sudo)
@@ -7440,10 +7454,347 @@ function loginBanner(note) {
       ['help', 'org'], ' pour la liste des commandes.'));
 }
 
-/* ---------- tskill (alias taskkill, pkill, killall, kill) : arrêter un programme par son nom ou son PID ----------
+/* ---------- les processus, pour de vrai (P78) : ps, pgrep, pidof, kill, pkill, killall ----------
+   kill tout court : la commande interne de zsh, qui lit bien les PID négatifs (un groupe de processus : kill -TERM -4242).
+   sudo kill, /bin/kill, command kill, env kill : le /bin/kill de procps-ng 4.0.4, avec son bug de dix ans (« A decade of kill bugs »,
+   alangrow.com, repris par GeekNews le 4 nov. 2026) : getopt lit « -1490947 » comme l'option inconnue « -1 », et le code en tire le PID
+   -1 : tous les processus, sauf init ; « -4242 » devient le groupe 4 (rien, en silence). Le double tiret protège : kill -TERM -- -4242.
+   Les signaux suivent les vrais : un zsh interactif ignore SIGTERM (SIGKILL ou SIGHUP le tuent) ; init ignore SIGKILL, se ré-exécute sur
+   SIGTERM et redémarre la machine sur SIGINT (ctrl-alt-del.target) ; les processus des autres : Operation not permitted, sauf avec sudo ;
+   un zombie ne meurt pas (son parent doit le ramasser) ; STOP et CONT figent et réveillent (tout le groupe des agents : la pause) ;
+   kill -1 tue toute la session (en root : tout, sauf init, l'API de prod comprise). Un kill réussi n'affiche rien. pkill et killall
+   visent par le nom (pkill node vise large) ; tskill et taskkill gardent leurs manières de Windows. */
+const SIGS = ['HUP', 'INT', 'QUIT', 'ILL', 'TRAP', 'ABRT', 'BUS', 'FPE', 'KILL', 'USR1', 'SEGV', 'USR2', 'PIPE', 'ALRM', 'TERM', 'STKFLT', 'CHLD', 'CONT', 'STOP', 'TSTP',
+  'TTIN', 'TTOU', 'URG', 'XCPU', 'XFSZ', 'VTALRM', 'PROF', 'WINCH', 'POLL', 'PWR', 'SYS'];
+function sigNum(s) {                               // « 9 », « KILL », « SIGKILL », « kill » → 9 ; -1 : inconnu
+  s = String(s).toUpperCase().replace(/^SIG/, '');
+  if (/^\d+$/.test(s)) return +s <= 64 ? +s : -1;
+  const i = SIGS.indexOf({ IOT: 'ABRT', CLD: 'CHLD', IO: 'POLL' }[s] || s);
+  return i < 0 ? -1 : i + 1;
+}
+const sigName = n => n ? SIGS[n - 1] || `SIG${n}` : '0';
+const SH_IGN = new Set([0, 2, 3, 15, 17, 18, 20, 21, 22, 23, 28]);   // ce dont un zsh interactif ne meurt pas : INT, QUIT, TERM (et CHLD, CONT, TSTP, TTIN, TTOU, URG, WINCH)
+const SIG_STOP = new Set([19, 20, 21, 22]), SIG_NOP = new Set([0, 17, 18, 23, 28]);   // ce qui fige ; ce qui ne tue pas (par défaut)
+const SIG_ZSH = { 1: 'hangup', 2: 'interrupt', 3: 'quit', 6: 'abort', 9: 'killed', 11: 'segmentation fault', 13: 'broken pipe', 15: 'terminated' };
+const SVC_UNIT = { journald: 'systemd-journald', udevd: 'systemd-udevd', nm: 'NetworkManager', sshd: 'ssh', cron: 'cron', dbus: 'dbus', pg: 'postgresql@17-main',
+  redis: 'redis-server', corectrl: 'corectrl', nginx: 'nginx', 'nginx-w': 'nginx', ollama: 'ollama', thermald: 'thermald', oomd: 'systemd-oomd', xorg: 'lightdm' };
+const INC_KILLED = 'l’API a été tuée par un kill (quelqu’un a visé large), et un agent avait retiré Restart= de son unité (« les redémarrages masquent les bugs »)';
+const termPid = n => n === 'zsh' ? 30872 : (MON.procs.get('term-' + n) || (sysSample(), MON.procs.get('term-' + n)))?.pid || 0;   // le PID du zsh d'un terminal
+function psRows() {                                // les processus, avec leur parent (PPID), leur groupe (PGID), leur session et leur terminal
+  const P = sysSample().procs, pid = k => P.find(p => p.k === k)?.pid;
+  const zsh = pid('zsh'), lead = pid('lead'), xf = pid('xfwm4'), ff = pid('firefaux'), sess = pid('sshd-dev'), ngx = pid('nginx'), ship = pid('ship');
+  const agOf = n => P.find(p => p.k === 'ag' + n || p.k.startsWith(`ag${n}-`));
+  return P.map(p => {
+    const k = p.k;
+    let ppid = 1, pgid = p.pid, tty = '?', sid = 0;
+    if (k === 'systemd') ppid = 0;
+    else if (k === 'kswapd') { ppid = 2; pgid = 0; }
+    else if (k === 'sshd-dev') ppid = pid('sshd') || 1;
+    else if (k === 'zsh') { ppid = sess || 1; tty = 'pts/0'; }
+    else if (k.startsWith('term-')) { ppid = sess || 1; tty = `pts/${(TERMS[k.slice(5)]?.k || 2) - 1}`; sid = p.pid; }
+    else if (['lead', 'htop', 'atop', 'ship'].includes(k)) { ppid = zsh; tty = 'pts/0'; }
+    else if (k === 'shipjs' || k === 'publish') { ppid = pgid = ship || zsh; tty = 'pts/0'; }
+    else if (/^ag\d/.test(k)) { ppid = lead || zsh; pgid = lead || p.pid; tty = 'pts/0'; }
+    else if (/^c\d+-/.test(k)) { const a = agOf(k.slice(1).split('-')[0]); ppid = a?.pid || lead || 1; pgid = lead || ppid; tty = 'pts/0'; }
+    else if (/^bg-\w+-\d+$/.test(k)) ppid = pgid = pid(k.replace(/-\d+$/, '')) || 1;
+    else if (k === 'xfpanel' || k === 'xfdesktop') { ppid = xf || 1; pgid = xf || p.pid; }
+    else if (/^ff(tab|pop)/.test(k)) ppid = pgid = ff || 1;
+    else if (k === 'nginx-w') ppid = pgid = ngx || 1;
+    else if (['thunar', 'mousepad', 'atril', 'firefaux'].includes(k)) ppid = xf || 1;
+    if (!sid) sid = tty === 'pts/0' ? zsh : pgid;
+    return { ...p, ppid, pgid, sid, tty, comm: procName(p.c) };
+  });
+}
+const psTime = (t, h) => { t = Math.floor(t || 0); const z = n => String(n).padStart(2, '0'); return h ? `${z(Math.floor(t / 3600))}:${z(Math.floor(t / 60) % 60)}:${z(t % 60)}` : `${Math.floor(t / 60)}:${z(t % 60)}`; };
+const psStart = t => { const d = new Date(t || bootT); return Date.now() - d < 864e5 ? d.toTimeString().slice(0, 5) : `${MOIS[d.getMonth()].replace('.', '').slice(0, 3)}${String(d.getDate()).padStart(2, '0')}`; };
+function psCmd(a) {                                // ps : celui du terminal ; ps aux, ps -ef, ps -ej, ps -o pid,pgid,cmd, ps -p, ps -u
+  const rows = psRows(), me = ctxCur.n, myTty = me === 'zsh' ? 'pts/0' : `pts/${(TERMS[me]?.k || 2) - 1}`, flat = a.join(' ');
+  const self = { pid: (MON.nextPid += ri(3, 40)), ppid: termPid(me), pgid: 0, sid: termPid(me), tty: myTty, u: USER, c: ['ps', ...a].join(' '), comm: 'ps', cpu: 0, res: 4, virt: 11, s: 'R', time: 0, t0: Date.now(), thr: 1 };
+  self.pgid = self.pid;
+  let L = [...rows, self], fmt = 'std', sel = 'tty', cols = null;
+  const bsd = a[0] && !a[0].startsWith('-') ? a[0] : '';
+  if (bsd) { if (/[ax]/.test(bsd)) sel = 'all'; if (bsd.includes('u')) fmt = 'u'; else if (bsd.includes('j')) fmt = 'bj'; else if (bsd.includes('x') || bsd.includes('a')) fmt = 'bsd'; }
+  for (let i = 0; i < a.length; i++) {
+    const x = a[i];
+    if (x === '-e' || x === '-A' || x === '--everyone') sel = 'all';
+    else if (x === '-f' || x === '-ef' || x === '-fe') { fmt = 'f'; if (x !== '-f') sel = 'all'; }
+    else if (x === '-j' || x === '-ej' || x === '-je' || x === '-ejH') { fmt = 'j'; if (x !== '-j') sel = 'all'; }
+    else if (x === '-o' || x === '-eo' || x === '--format') { cols = (a[++i] || '').split(','); fmt = 'o'; if (x === '-eo') sel = 'all'; }
+    else if (x === '-p' || x === '--pid') { const ps = (a[++i] || '').split(',').map(Number); L = L.filter(p => ps.includes(p.pid)); sel = 'none'; }
+    else if (x === '-u' || x === '-U' || x === '--user') { const us = (a[++i] || '').split(','); L = L.filter(p => us.includes(p.u)); sel = 'none'; }
+    else if (x === '-C') { const n = a[++i] || ''; L = L.filter(p => p.comm === n); sel = 'none'; }
+    else if (/^-/.test(x) && !/^-(H|w+|-forest|-sort.*)$/.test(x)) return shellPrint(H(['error: ', 'errc'], `option inconnue « ${x} » (ps aux, ps -ef, ps -ej, ps -eo pid,ppid,pgid,stat,cmd, ps -p PID, ps -u utilisateur)`));
+  }
+  if (sel === 'tty') L = L.filter(p => p.tty === myTty && (p.k === 'zsh' || p.k === 'term-' + me || p === self || (me === 'zsh' && ['htop', 'atop', 'lead'].includes(p.k))));
+  L.sort((x, y) => x.pid - y.pid);
+  const W = Math.max(60, gridOf(shellOut).cols || 120), mem = r => (r / HW.mem * 100).toFixed(1).replace('.', ','), cpu = c => Math.min(999, c).toFixed(1).replace('.', ',');
+  const st = p => p.s + (p.pid === p.sid ? 's' : '') + (p.thr > 1 ? 'l' : '') + (p.tty !== '?' && p.pgid === (p.tty === 'pts/0' ? (rows.find(q => q.k === 'lead')?.pid || p.pgid) : p.pgid) ? '+' : '');
+  const C = {
+    pid: ['PID', 7, p => p.pid], ppid: ['PPID', 7, p => p.ppid], pgid: ['PGID', 7, p => p.pgid], sid: ['SID', 7, p => p.sid], user: ['USER', -9, p => p.u.slice(0, 8)],
+    uid: ['UID', -9, p => p.u.slice(0, 8)], stat: ['STAT', -5, st], s: ['S', -2, p => p.s], tty: ['TT', -8, p => p.tty], '%cpu': ['%CPU', 5, p => cpu(p.cpu)], '%mem': ['%MEM', 5, p => mem(p.res)],
+    rss: ['RSS', 8, p => Math.round(p.res * 1024)], vsz: ['VSZ', 9, p => Math.round(p.virt * 1024)], time: ['TIME', 9, p => psTime(p.time, !['u', 'bsd', 'bj'].includes(fmt))], comm: ['COMMAND', -16, p => p.comm],
+    cmd: ['CMD', 0, p => p.c], args: ['COMMAND', 0, p => p.c], command: ['COMMAND', 0, p => p.c], nlwp: ['NLWP', 5, p => p.thr], lstart: ['STARTED', -6, p => psStart(p.t0)],
+  };
+  const spec = fmt === 'u' ? ['user', 'pid', '%cpu', '%mem', 'vsz', 'rss', 'tty', 'stat', 'lstart', 'time', 'command'] : fmt === 'f' ? ['uid', 'pid', 'ppid', 'c', 'lstart', 'tty', 'time', 'cmd']
+    : fmt === 'j' ? ['pid', 'pgid', 'sid', 'tty', 'time', 'cmd'] : fmt === 'bj' ? ['ppid', 'pid', 'pgid', 'sid', 'tty', 'stat', 'uid', 'time', 'command'] : fmt === 'bsd' ? ['pid', 'tty', 'stat', 'time', 'command']
+    : fmt === 'o' ? cols.map(c => c.trim().toLowerCase()).filter(Boolean) : ['pid', 'tty', 'time', 'comm'];
+  C.c = ['C', 2, p => Math.min(99, Math.round(p.cpu))];
+  const bad = spec.find(c => !C[c]);
+  if (bad) return shellPrint(H(['error: ', 'errc'], `colonne inconnue « ${bad} » (pid, ppid, pgid, sid, user, stat, tty, %cpu, %mem, rss, vsz, time, comm, cmd)`));
+  const cell = (c, v) => { const [, w] = C[c]; v = String(v); return w > 0 ? v.padStart(w) : w < 0 ? v.padEnd(-w) : v; };
+  const line = vals => { const t = spec.map((c, i) => cell(c, vals[i])).join(' ').trimEnd(); return t.length > W ? t.slice(0, W) : t; };
+  const head = c => c === 'tty' ? 'TTY' : c === 'lstart' ? (fmt === 'u' ? 'START' : fmt === 'f' ? 'STIME' : 'STARTED') : c === 'comm' && fmt === 'std' ? 'CMD' : C[c][0];
+  shellPrint(line(spec.map(head)));
+  L.forEach(p => shellPrint(line(spec.map(c => C[c][2](p)))));
+}
+function pgrepCmd(name, a) {                       // pgrep [-f] [-x] [-l] [-a] [-c] [-u utilisateur] motif · pidof nom…
+  const rows = psRows().filter(p => p.pgid !== 0);
+  if (name === 'pidof') {
+    const names = a.filter(x => !x.startsWith('-'));
+    if (!names.length) return;
+    const ps = rows.filter(p => names.includes(p.comm)).map(p => p.pid).sort((x, y) => y - x);
+    if (ps.length) shellPrint(ps.join(' '));
+    return ps.length ? undefined : false;
+  }
+  let full = false, exact = false, user = '', list = false, all = false, count = false;
+  const pats = [];
+  for (let i = 0; i < a.length; i++) {
+    const x = a[i];
+    if (x === '-f' || x === '--full') full = true; else if (x === '-x' || x === '--exact') exact = true; else if (x === '-l' || x === '--list-name') list = true;
+    else if (x === '-a' || x === '--list-full') all = true; else if (x === '-c' || x === '--count') count = true; else if (x === '-u' || x === '--euid') user = a[++i] || '';
+    else if (/^-/.test(x)) return shellPrint(H(['pgrep: ', 'errc'], `option non valable -- « ${x.replace(/^-+/, '')} »`));
+    else pats.push(x);
+  }
+  if (!pats.length && !user) return shellPrint(H(['pgrep: ', 'errc'], 'aucun critère de correspondance indiqué'));
+  let re = null;
+  try { re = pats[0] ? new RegExp(exact ? `^(?:${pats[0]})$` : pats[0]) : null; } catch { return shellPrint(H(['pgrep: ', 'errc'], 'expression rationnelle incorrecte')); }
+  const hit = rows.filter(p => (!re || re.test(full ? p.c : p.comm)) && (!user || p.u === user)).sort((x, y) => x.pid - y.pid);
+  if (count) return shellPrint(String(hit.length));
+  hit.forEach(p => shellPrint(all ? `${p.pid} ${p.c}` : list ? `${p.pid} ${p.comm}` : String(p.pid)));
+  return hit.length ? undefined : false;
+}
+function killTargets(rows, n) {                    // n > 0 : un PID ; n < -1 : un groupe ; -1 : tout le monde (sauf init et les fils du noyau) ; 0 : le groupe du terminal
+  if (n === -1) return rows.filter(p => p.pid > 1 && p.pgid !== 0);
+  if (n === 0) return rows.filter(p => p.pid === termPid(ctxCur.n));
+  if (n < 0) return rows.filter(p => p.pgid === -n);
+  return rows.filter(p => p.pid === n);
+}
+const fxNew = () => ({ notes: new Set(), zombies: [], thaw: new Set(), freeze: new Set(), cont: 0, stopAg: 0, logout: '', close: new Set(), lead: 0, agents: [], child: 0,
+  miner: 0, api: 0, xorg: 0, tabs: new Map(), ff: 0, svc: [], gone: [], reboot: 0, all: 0, bug: '' });
+function sigApply(T, sig, o, fx) {                 // envoie sig à ces processus, comme le noyau ; → ceux qu'on n'a pas le droit de viser
+  const deny = [];
+  for (const p of T) {
+    if (!o.root && p.u !== USER) { deny.push(p); continue; }
+    if (p.pgid === 0 || sig === 0) continue;       // les fils du noyau ignorent tout ; 0 : on vérifie seulement qu'il existe
+    const st = MON.procs.get(p.k), k = p.k, shellK = k === 'zsh' ? 'zsh' : k.startsWith('term-') ? k.slice(5) : '';
+    if (p.pid === 1) { if (sig === 2) fx.reboot = 1; else if (sig === 15) fx.notes.add('systemd[1]: Reexecuting.'); else if (sig === 1) fx.notes.add('systemd[1]: Reloading.'); continue; }   // init : SIGKILL ne lui parvient jamais
+    if (p.s === 'Z') { fx.zombies.push(p); continue; }
+    if (sig === 18) { if (st) st.stop = 0; if (shellK) fx.thaw.add(shellK); if (/^(ag\d|lead)/.test(k)) fx.cont = 1; continue; }
+    if (SIG_STOP.has(sig)) { if (shellK) { if (sig === 19) fx.freeze.add(shellK); continue; } if (st) st.stop = 1; if (/^ag\d/.test(k)) fx.stopAg++; continue; }
+    if (SIG_NOP.has(sig)) continue;
+    if (shellK) { if (!SH_IGN.has(sig)) { if (shellK === 'zsh') fx.logout = fx.logout || `SIG${sigName(sig)} au zsh du premier terminal`; else fx.close.add(shellK); } continue; }
+    if (k === 'sshd-dev') { fx.logout = fx.logout || `sshd: ${USER}@pts/0 a reçu SIG${sigName(sig)}`; continue; }
+    if (k === 'lead') { fx.lead = sig; continue; }
+    if (/^ag\d/.test(k)) { const q = panes.find(x => agentKey(x) === k); if (q) fx.agents.push(q); continue; }
+    if (/^(c\d|bg-)/.test(k)) { fx.child++; continue; }
+    if (k === 'miner') { fx.miner = p.pid; continue; }
+    if (k === 'api') { fx.api = sig; continue; }
+    if (k === 'xorg') { fx.xorg = 1; continue; }
+    if (['xfwm4', 'xfpanel', 'xfdesktop'].includes(k)) { fx.notes.add(`xfce4-session relance ${p.comm}`); continue; }
+    if (PROGS[k]?.make && tabs.includes(k)) { fx.tabs.set(k, [p, sig]); continue; }
+    if (/^ff(tab|pop)/.test(k)) { fx.ff++; continue; }
+    if (k === 'rtx' || k === 'ia') { fx.notes.add(`${p.comm} revient aussitôt : c’est un réglage (Paramètres › Graphismes)`); continue; }
+    if (p.u !== USER) { fx.svc.push([p, sig]); continue; }   // un service : systemd le relance (Restart=always)
+    MON.dead.add(k); fx.gone.push(p);              // un programme à vous : parti, jusqu'au prochain démarrage
+  }
+  return deny;
+}
+function sigFreeze(n, on) {                        // SIGSTOP au zsh d'un terminal : il ne lit plus rien jusqu'au SIGCONT
+  const T = TERMS[n];
+  if (!T) return;
+  if (on && !T.frozen) { let r; T.frozen = new Promise(x => { r = x; }); T.frozen.go = r; }
+  if (!on && T.frozen) { T.frozen.go(); T.frozen = null; }
+}
+async function sessionDrop(why) {                  // la session ssh tombe : plus de shell, plus d'agents, plus de bureau ; on se reconnecte
+  await printLines([['Connection to prod-01 closed by remote host.', '', 300], ['Connection to prod-01 closed.', '', 900]]);
+  if (claudeOn) await stopAgents('kill', true);
+  if (xfOn) xfExit(true);
+  closeProgs();
+  Object.keys(TERMS).forEach(n => sigFreeze(n, false));
+  switchTab('zsh');
+  ctxLive();
+  shellOut.innerHTML = '';
+  cwd = [...HOME]; oldpwd = null;
+  updateCwd();
+  loginBanner(H('[  ', ['OK', 'okc'], `  ] Reconnecté : la session précédente a été tuée (${why}).`));
+}
+async function sigFx(fx, sig, o) {                 // les conséquences, une fois tous les signaux envoyés
+  const lead = psRows().find(p => p.k === 'lead');
+  fx.notes.forEach(t => shellPrint(t, 'dim'));
+  fx.zombies.forEach(p => shellPrint(H([`(${p.comm}, PID ${p.pid}, est un zombie : déjà mort, il attend que son parent, PID ${p.ppid}, le ramasse. C’est le parent qu’il faut tuer.)`, 'dim'])));
+  fx.freeze.forEach(n => sigFreeze(n, true));
+  fx.thaw.forEach(n => sigFreeze(n, false));
+  if (fx.freeze.has(ctxCur.n)) shellPrint(H(['(ce terminal est figé : SIGSTOP. Ce que vous tapez attendra. Depuis un autre terminal, ', 'dim'], ['Ctrl+B puis c', 'org'], [', réveillez-le : ', 'dim'], [`kill -CONT ${termPid(ctxCur.n)}`, 'org'], [')', 'dim']));
+  const live = fx.stopAg ? psRows().filter(p => /^ag\d/.test(p.k) && p.s !== 'Z') : [];   // les agents vivants (un zombie ne se fige pas)
+  if (live.length && live.every(p => p.s === 'T')) {
+    if (!paused) { togglePause(); MON.sigPause = true; }
+    shellPrint(H(['(tous les agents sont figés, état T : plus personne ne travaille, plus rien n’est facturé. ', 'dim'], [`kill -CONT -${lead?.pid || 0}`, 'org'], [' les réveille)', 'dim']));
+  }
+  if (fx.cont && paused && MON.sigPause) { MON.sigPause = false; togglePause(); }
+  if (fx.reboot) {
+    await printLines([['systemd[1]: Received SIGINT.', 'dim', 200], ['systemd[1]: Activating special unit ctrl-alt-del.target…', 'dim', 300]]);
+    setTimeout(pcReboot, 300);
+    return;
+  }
+  const svc = fx.svc.filter(([p]) => p.k !== 'api');
+  const after = [];
+  if (svc.length) {
+    const u = [...new Set(svc.map(([p]) => SVC_UNIT[p.k] || p.comm))];
+    after.push(u.length > 3 ? H(['systemd[1] relance ', 'dim'], `${u.length} services`, [` (Restart=always) : ${u.slice(0, 6).join(', ')}${u.length > 6 ? '…' : ''}`, 'dim'])
+      : H(['systemd[1]: ', 'dim'], `${u.map(x => x + '.service').join(', ')} : Main process exited, code=killed, status=${svc[0][1]}/${sigName(svc[0][1])}`, [' · relancé (Restart=always)', 'dim']));
+  }
+  if (fx.logout) {
+    await sessionDrop(fx.logout);
+    after.forEach(h => shellPrint(h));
+    if (fx.bug) shellPrint(fx.bug);
+    if (fx.api) apiKilled(fx.api);
+    return;
+  }
+  after.forEach(h => shellPrint(h));
+  if (fx.bug) shellPrint(fx.bug);
+  if (fx.api) apiKilled(fx.api);
+  fx.close.forEach(n => setTimeout(() => termClose(n, true), 0));
+  if (fx.xorg && xfOn) { xfExit(true); shellPrint(H(['✗ ', 'errc'], 'Xorg tué : la session graphique s’arrête, ses fenêtres avec. ', ['(xfce pour la relancer)', 'dim'])); }
+  fx.tabs.forEach(([p, s2], k) => { closeTab(k); shellPrint(`zsh: ${SIG_ZSH[s2] || 'killed'}  ${p.c}`); });
+  if (fx.ff) shellPrint(H(['Firefaux : ', 'dim'], `« Oups, ${fx.ff > 1 ? `${fx.ff} onglets ont` : 'cet onglet a'} planté. » `, ['Il recharge, et la pub revient.', 'dim']));
+  if (fx.miner) malKill(fx.miner);
+  if (fx.child) shellPrint(H([`(${fx.child} processus des agents relancé${fx.child > 1 ? 's' : ''} aussitôt : ils en avaient besoin pour « finir ».)`, 'dim']));
+  if (fx.lead && claudeOn) {
+    if (fx.lead === 9 && !fx.agents.length) {      // SIGKILL au seul CLI : ses agents, orphelins, écrivent dans un tube fermé
+      shellPrint(H(['● ', 'wrn'], `${cli().label} (PID ${lead?.pid}) tué net. Ses ${plural(panes.length, 'agent')}, orphelins, sont adoptés par systemd (PPID 1) et travaillent encore… `, ['sans personne pour lire ce qu’ils écrivent.', 'dim']));
+      await sleep(reducedMotion.matches ? 0 : 2200);
+      shellPrint(H(['● ', 'wrn'], 'Ils écrivent dans un tube fermé : SIGPIPE. Un par un, ils s’arrêtent.'));
+    }
+    return stopAgents('kill');
+  }
+  if (claudeOn) fx.agents.forEach(q => killAgent(q, 'kill', `kill -- -${lead?.pid || 0}`));
+}
+function apiKilled(sig) {                          // l'API de prod (node, PID 4242) tuée : un agent avait retiré Restart= de son unité
+  if (!IDLE || G.inc) return shellPrint(H(['systemd[1]: ', 'dim'], `api.service : Main process exited, code=killed, status=${sig}/${sigName(sig)}`, [' · relancé', 'dim']));
+  shellPrint(H(['systemd[1]: ', 'dim'], `api.service : Main process exited, code=killed, status=${sig}/${sigName(sig)} · `, ["Failed with result 'signal'.", 'errc']));
+  if (incStart('oom') && G.inc) { G.inc.why = 'kill'; saveGame(); }
+}
+function kErr(o, n, code) {                        // les messages de zsh, ou ceux de procps (en français, comme sa traduction)
+  shellPrint(o.ext ? H(['kill: ', 'errc'], `(${n}): ${code === 'ESRCH' ? 'Aucun processus de ce type' : 'Opération non permise'}`)
+    : H(['kill: ', 'errc'], `kill ${n} failed: ${code === 'ESRCH' ? 'no such process' : 'operation not permitted'}`));
+}
+const KILL_PROCPS_USAGE = [['', '', 0], ['Utilisation :', '', 0], [' kill [options] <PID> [...]', '', 0], ['', '', 0], ['Options :', '', 0],
+  [' <PID> [...]            envoyer un signal à chaque <PID> indiqué (négatif : un groupe ; après --)', '', 0], [' -<signal>, -s, --signal <signal>', '', 0],
+  ['                        indiquer le <signal> à envoyer', '', 0], [' -l, --list=[<signal>]  lister les noms de signaux, ou convertir un signal', '', 0],
+  [' -L, --table            lister les noms de signaux en tableau', '', 0], ['', '', 0], ['Pour plus de détails, consultez kill(1).', '', 0]];
+async function killReal(a, o) {                    // kill : zsh (o.ext faux) ou /bin/kill de procps (o.ext) ; o.root : sudo
+  const E = m => shellPrint(H(['kill: ', 'errc'], m));
+  if (o.root) shellPrint(H([`[sudo] mot de passe pour ${USER} : ********`, 'dim'], ['   (deviné par un agent : « vendredi »)', 'dim']));
+  a = a.map(x => x === '$$' ? String(termPid(ctxCur.n)) : x);
+  if (!a.length) return o.ext ? printLines(KILL_PROCPS_USAGE) : E('not enough arguments');
+  if (['-l', '--list', '-L', '--table'].includes(a[0])) {
+    if (a[1]) { const n = sigNum(a[1]); return n < 0 ? E(`unknown signal: SIG${a[1].toUpperCase()}`) : shellPrint(/^\d+$/.test(a[1]) ? sigName(n) : String(n)); }
+    if (a[0] === '-L' || a[0] === '--table') return printLines(Array.from({ length: Math.ceil(SIGS.length / 7) }, (_, r) => [SIGS.slice(r * 7, r * 7 + 7).map((x, i) => `${String(r * 7 + i + 1).padStart(2)} ${x.padEnd(7)}`).join(' '), '', 0]));
+    return shellPrint(SIGS.join(' '));
+  }
+  const rows = psRows(), fx = fxNew();
+  let sig = 15, pids = [];
+  if (o.ext) {                                     // procps : skill_sig_option prend le premier « -SIGNAL » valable, puis getopt lit le reste
+    const args = [...a], si = args.findIndex(x => x.length > 1 && x[0] === '-' && x !== '--' && sigNum(x.slice(1)) >= 0);
+    if (si >= 0) { sig = sigNum(args[si].slice(1)); args.splice(si, 1); }
+    let end = false;
+    for (let i = 0; i < args.length; i++) {
+      const x = args[i];
+      if (end || x[0] !== '-' || x === '-') { pids.push(x); continue; }
+      if (x === '--') { end = true; continue; }
+      if (x === '-s' || x === '--signal') { const n = sigNum(args[++i] || ''); if (n < 0) return E(`signal inconnu « ${args[i] || ''} »`); sig = n; continue; }
+      if (/^-\d/.test(x)) {                        // le bug : getopt n'a gardé que le premier chiffre (optopt) ; « '0' - optopt » en fait un PID négatif
+        const n = -(+x[1]);
+        if (n === -1) {
+          fx.all = 1;
+          fx.bug = H(['(', 'dim'], ['/bin/kill', 'org'], [` (procps-ng 4.0.4) a lu « ${x} » comme l’option « -1 » : le PID -1, tous les processus${o.root ? ' sauf init' : ' à vous'}. Le double tiret l’aurait évité : `, 'dim'],
+            [`${o.root ? 'sudo ' : ''}kill -${sigName(sig)} -- ${x}`, 'org'], ['. Dix ans de bugs, et ça continue.)', 'dim']);
+          ach('dixans');
+        }
+        if (n) sigApply(killTargets(rows, n), sig, o, fx);   // le groupe 4, 5… : personne, en silence
+        await sigFx(fx, sig, o);
+        return false;                              // exit 1, sans un mot : c'est ce qui le rend dangereux
+      }
+      return printLines([[H(['kill: ', 'errc'], `argument incorrect ${x[1]}`), '', 0], ...KILL_PROCPS_USAGE]);
+    }
+    if (!pids.length) return printLines(KILL_PROCPS_USAGE);
+  } else {                                         // zsh : le premier « -… » est le signal (-9, -KILL, -s KILL, -n 9), puis -- éventuel, puis les PID (négatif : un groupe)
+    let i = 0;
+    if (a[0] === '-s' || a[0] === '-n') { sig = sigNum(a[1] || ''); i = 2; if (sig < 0) { E(`unknown signal: SIG${String(a[1] || '').toUpperCase()}`); return E('type kill -l for a list of signals'); } }
+    else if (/^-./.test(a[0]) && a[0] !== '--') { sig = sigNum(a[0].slice(1)); i = 1; if (sig < 0) { E(`unknown signal: SIG${a[0].slice(1).toUpperCase()}`); return E('type kill -l for a list of signals'); } }
+    if (a[i] === '--') i++;
+    pids = a.slice(i);
+    if (!pids.length) return E('not enough arguments');
+  }
+  let ok = true, named = '';
+  for (const w of pids) {
+    if (/^%/.test(w) && !o.ext) { E(`${w}: no such job`); ok = false; continue; }
+    if (!/^-?\d+$/.test(w)) { if (o.ext) E(`échec de l’analyse de l’argument : « ${w} »`); else E(`illegal pid: ${w}`); named = named || w; ok = false; continue; }
+    const n = +w, T = killTargets(rows, n);
+    if (!T.length) { kErr(o, n, 'ESRCH'); ok = false; continue; }
+    const deny = sigApply(T, sig, o, fx);
+    if (deny.length === T.length) { kErr(o, n, 'EPERM'); ok = false; continue; }
+    if (n === -1) fx.all = 1;
+    if (n < -1 && o.ext && a.includes('--') && sig !== 0) ach('tiret');   // le bon geste : un groupe, après le double tiret
+  }
+  if (named) shellPrint(H(['(kill prend un PID : ', 'dim'], [`pgrep ${named}`, 'org'], [', ', 'dim'], ['ps aux', 'org'], [' ou htop pour le trouver. Par le nom : ', 'dim'], [`pkill ${named}`, 'org'], [' (ou ', 'dim'], [`tskill ${named}`, 'org'], [', à la Windows).)', 'dim']));
+  if (fx.all && !fx.bug) fx.bug = H([`(kill -1 : ${o.root ? 'tous les processus, sauf init' : 'tous vos processus'}.${sig === 15 && !o.root ? ' Vos zsh ignorent SIGTERM ; votre session ssh, non.' : ''})`, 'dim']);
+  await sigFx(fx, sig, o);
+  return ok ? undefined : false;
+}
+async function pkillCmd(name, a, o) {              // pkill (procps : un motif, -f la ligne entière) · killall (psmisc : le nom exact)
+  if (o.root) shellPrint(H([`[sudo] mot de passe pour ${USER} : ********`, 'dim'], ['   (deviné par un agent : « vendredi »)', 'dim']));
+  let sig = 15, full = false, exact = name === 'killall', user = '', echo = false, quiet = false;
+  const pats = [], E = m => shellPrint(H([`${name}: `, 'errc'], m));
+  for (let i = 0; i < a.length; i++) {
+    const x = a[i];
+    if (x === '-f' || x === '--full') full = true;
+    else if (x === '-x' || x === '--exact') exact = true;
+    else if (x === '-u' || x === '--user' || x === '--euid') user = a[++i] || '';
+    else if (x === '-s' || x === '--signal') sig = sigNum(a[++i] || '');
+    else if ((x === '-e' || x === '--echo') && name === 'pkill') echo = true;
+    else if ((x === '-q' || x === '--quiet') && name === 'killall') quiet = true;
+    else if ((x === '-v' || x === '--verbose') && name === 'killall') echo = true;
+    else if (/^-/.test(x) && sigNum(x.slice(1)) >= 0) sig = sigNum(x.slice(1));
+    else if (/^-/.test(x)) return E(name === 'pkill' ? `option non valable -- « ${x.replace(/^-+/, '')} »` : `signal inconnu ; ${name} -l pour la liste`);
+    else pats.push(x.replace(/\.exe$/, ''));
+  }
+  if (sig < 0) return E(`signal inconnu ; ${name} -l pour la liste`);
+  if (!pats.length && !user) return E(name === 'pkill' ? 'aucun critère de correspondance indiqué' : 'Utilisation : killall [-s SIGNAL | -SIGNAL] [-u UTILISATEUR] NOM...');
+  const rows = psRows().filter(p => p.pid > 1 && p.pgid !== 0), fx = fxNew(), hits = new Map();
+  let none = 0;
+  for (const pat of pats.length ? pats : ['']) {
+    let re;
+    try { re = new RegExp(exact ? `^(?:${pat.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})$` : pat); } catch { return E('expression rationnelle incorrecte'); }
+    const m = rows.filter(p => (!pat || re.test(full ? p.c : p.comm)) && (!user || p.u === user));
+    if (!m.length) { none++; if (name === 'killall' && !quiet) shellPrint(H([`${pat} : `, 'errc'], 'aucun processus trouvé')); continue; }
+    m.forEach(p => hits.set(p.pid, p));
+  }
+  const T = [...hits.values()];
+  if (!T.length) return false;
+  const deny = new Set(sigApply(T, sig, o, fx));
+  deny.forEach(p => shellPrint(name === 'pkill' ? H(['pkill: ', 'errc'], `killing pid ${p.pid} failed: Opération non permise`) : H(['killall: ', 'errc'], `${p.comm}(${p.pid}): Opération non permise`)));
+  if (echo) T.filter(p => !deny.has(p)).forEach(p => shellPrint(name === 'pkill' ? `${p.comm} killed (pid ${p.pid})` : `${p.comm}(${p.pid}) tué par le signal ${sig}`));
+  if (deny.size === T.length && name === 'pkill' && T.some(p => p.u !== USER)) shellPrint(H(['(ces processus ne sont pas à vous : ', 'dim'], [`sudo ${name} ${a.join(' ')}`, 'org'], [', si vous êtes sûr de viser juste.)', 'dim']));
+  await sigFx(fx, sig, o);
+  return deny.size || none ? false : undefined;
+}
+
+/* ---------- tskill (alias taskkill) : arrêter un programme par son nom ou son PID, à la Windows ----------
    claude · codex · mistral : le CLI s'arrête avec tous ses agents, retour au zsh du départ (et on peut en lancer un autre) ;
    htop · atop : l'onglet se ferme ; un agent seul est aussitôt relancé (chez Mistral : il plante, puis redémarre) ;
-   le reste est relancé par systemd, comme avec F9 dans htop. */
+   le reste est relancé par systemd, comme avec F9 dans htop. Depuis P78, kill, pkill et killall sont les vrais (voir plus haut) ;
+   KILL_CMDS sert encore à la complétion des noms. */
 const KILL_CMDS = ['tskill', 'taskkill', 'pkill', 'killall', 'kill'];
 let tskillSeen = false;
 const procName = c => c.split(' ')[0].split('/').pop().replace(/^[-[]+|[\]:]+$/g, '').toLowerCase();   // « /usr/bin/steam -silent » → steam
@@ -7463,7 +7814,7 @@ const KILL_USAGE = () => [
   [H(['  htop · atop               ', 'org'], 'ferme le moniteur et son onglet'), '', 20],
   [H([`  ${cfg.model}-3`.padEnd(28), 'org'], 'un seul agent… qui ne reste pas mort longtemps'), '', 20],
   [H(['  <PID>                     ', 'org'], 'les numéros affichés par htop'), '', 20],
-  [H(['Aussi : taskkill, pkill, killall, kill. Options acceptées, et ignorées.', 'dim']), '', 20],
+  [H(['Aussi : taskkill. Options acceptées, et ignorées. Les vrais : ', 'dim'], ['kill <PID>', 'org'], [' (ps aux, kill -l, kill -- -PGID), ', 'dim'], ['pkill <motif>', 'org'], [', ', 'dim'], ['killall <nom>', 'org'], ['.', 'dim']), '', 20],
 ];
 function killNames() {                           // pour la complétion Tab
   const L = [...tabs.filter(t => PROGS[t].make), ...procTemplates(sysLoad()).map(p => procName(p.c))];
@@ -7519,7 +7870,7 @@ async function killOne(t, word) {
     ? H(['✓ ', 'okc'], `${n} tué${s}… `, [`et relancé${s} aussitôt par les agents : ils en avaient besoin pour « finir ».`, 'wrn'])
     : H(['✓ ', 'okc'], `${n} tué${s}… `, [`systemd ${many ? 'les' : 'l’'}a relancé${s} aussitôt.`, 'dim']));
 }
-function killAgent(p, word) {
+function killAgent(p, word, hint = `${word} ${provider}`) {
   ach('kill');
   const pid = MON.procs.get(agentKey(p))?.pid || ri(31400, 31999), now = performance.now();
   if (provider === 'mistral') {                  // chez Mistral, mourir fait partie du métier
@@ -7535,19 +7886,21 @@ function killAgent(p, word) {
   ping(p);
   if (leadOn()) leadLog(H(['● ', 'fgc'], `${agentName(p)} was killed by ${USER}. Respawned it. Context reloaded, invoice too.`));
   shellPrint(H(['✓ ', 'okc'], `${agentName(p)} (PID ${pid}) arrêté… `, [`et relancé aussitôt par ${cli().label}, contexte rechargé (facturé).`, 'wrn'],
-    ' Pour arrêter tout le monde : ', [`${word} ${provider}`, 'org'], '.'));
+    ' Pour arrêter tout le monde : ', [hint, 'org'], '.'));
 }
-async function stopAgents(word) {                // le CLI s'arrête : retour au zsh nu du départ
+async function stopAgents(word, quiet = false) {  // le CLI s'arrête : retour au zsh nu du départ (quiet : la session est tombée, personne ne regarde)
   const label = cli().label, n = panes.length, total = usage.usd;
   const pidOf = k => MON.procs.get(k)?.pid || (MON.nextPid += ri(3, 60));
   const words = shuffle([...LAST_WORDS.all, ...LAST_WORDS[provider]]);
   paused = false;
-  shellPrint(H([`${word} : `, 'dim'], `arrêt de ${label} (PID ${pidOf('lead')}) et de ses ${n} agent${n > 1 ? 's' : ''}…`));
+  MON.sigPause = false;
+  if (!quiet) shellPrint(H([`${word} : `, 'dim'], `arrêt de ${label} (PID ${pidOf('lead')}) et de ses ${n} agent${n > 1 ? 's' : ''}…`));
   for (const [i, p] of panes.entries()) {
+    if (quiet) break;
     shellPrint(H(['  ✗ ', 'errc'], `${agentName(p).padEnd(14)}PID ${String(pidOf(agentKey(p))).padEnd(7)}`, [`« ${words[i % words.length]} »`, 'dim']));
     await sleep(reducedMotion.matches ? 0 : 70);
   }
-  if (provider === 'mistral') shellPrint(H(['  ▲ ', 'wrn'], [`${agentName(pick(panes))} tente de redémarrer… plus de processus parent. Adieu.`, 'dim']));
+  if (provider === 'mistral' && !quiet) shellPrint(H(['  ▲ ', 'wrn'], [`${agentName(pick(panes))} tente de redémarrer… plus de processus parent. Adieu.`, 'dim']));
   claudeOn = false;
   if (IDLE) { G.running = 0; saveGame(); }       // plus personne ne travaille : plus de production, plus de facture
   for (const k of MON.procs.keys()) if (/^(lead|ollama|ag\d|c\d|bg-)/.test(k)) MON.procs.delete(k);   // le prochain CLI aura ses propres PID
@@ -7557,6 +7910,7 @@ async function stopAgents(word) {                // le CLI s'arrête : retour au
   shell.hidden = true;                           // comme au départ : ce volet ne sert qu'à l'onglet claude
   renderTabs();
   updateLabels();                                // titre du navigateur et barre du bas reviennent au zsh
+  if (quiet) return;
   shellPrint(H(['✓ ', 'okc'], `${label} arrêté. Facture de la session : `, [`$${usd(total)}`, 'wrn'], ' · projets shippés : ', [String(shipped), shipped ? 'okc' : 'errc'], '.'));
   shellPrint(H(['Tapez ', 'dim'], ['claude', 'org'], [', ', 'dim'], ['codex', 'org'], [' ou ', 'dim'], ['mistral', 'org'], [' pour relancer des agents (ou pas).', 'dim']));
   lineFocus();
@@ -8050,6 +8404,9 @@ const BASE_PROCS = [
   ['dbus', 'messagebus', '/usr/bin/dbus-daemon --system --address=systemd: --nofork --nopidfile --systemd-activation', .02, 6, 10, 1, 1095],
   ['pg', 'postgres', '/usr/lib/postgresql/17/bin/postgres -D /var/lib/postgresql/17/main', .03, 31, 221, 1, 1204],
   ['redis', 'redis', '/usr/bin/redis-server 127.0.0.1:6379', .12, 12, 72, 5, 1210],
+  ['nginx', 'root', 'nginx: master process /usr/sbin/nginx -g daemon on; master_process on;', 0, 6, 55, 1, 1188],
+  ['nginx-w', 'www-data', 'nginx: worker process', .05, 9, 56, 1, 1189],
+  ['api', 'www-data', `node /srv/${PROJ}/api/server.js --port 8080`, .4, 160, 1240, 11, 4242],
   ['corectrl', 'root', '/usr/bin/corectrl_helper', 0, 11, 230, 2, 1302],
   ['kwin', 'dev', '/usr/bin/kwin_wayland --wayland-fd 7 --socket wayland-0 --xwayland-fd 8', .8, 212, 2911, 18, 1877],
   ['pipewire', 'dev', '/usr/bin/pipewire', .1, 18, 121, 3, 1904],
@@ -8075,10 +8432,11 @@ const AGENT_CHILDREN = [
 ];
 const sysLoad = () => chaos || mode === 'gameover' ? 'melt' : claudeOn ? (paused ? 'pause' : 'busy') : 'idle';
 function procTemplates(load) {
-  const L = BASE_PROCS.map(([k, u, c, cpu, res, virt, thr, pid]) => ({ k, u, c, cpu, res, virt, thr, pid }));
+  const L = BASE_PROCS.map(([k, u, c, cpu, res, virt, thr, pid]) => ({ k, u, c, cpu, res, virt, thr, pid })).filter(p => !(p.k === 'api' && IDLE && G.inc?.k === 'oom'));   // l'API tuée : plus de processus
   const add = (k, u, c, cpu, res, virt, thr, x = {}) => L.push({ k, u, c, cpu, res, virt, thr, ...x });
   if (tabs.includes('htop')) add('htop', 'dev', 'htop', 1.2, 6, 13, 1);
-  if (tabs.includes('atop')) add('atop', 'root', `atop ${PROGS.atop.delay / 1000}`, .5, 9, 23, 1);
+  if (tabs.includes('atop')) add('atop', 'dev', `atop ${PROGS.atop.delay / 1000}`, .5, 9, 23, 1);   // lancé depuis votre terminal : à vous (kill, killall)
+  tabs.filter(t => PROGS[t]?.term).forEach(t => add('term-' + t, 'dev', 'zsh', 0, 8, 18, 1));   // un zsh par terminal de plus
   if (xfOn) {                                    // session graphique : le serveur X et les morceaux de Xfce
     add('xorg', 'root', '/usr/lib/xorg/Xorg :0 vt7 -nolisten tcp -background none', 3.2, 184, 940, 5);
     add('xfwm4', 'dev', 'xfwm4 --compositor=on', .8, 61, 470, 4);
@@ -8138,9 +8496,9 @@ function procTemplates(load) {
     if (p.u === 'dev') p.u = USER;
     p.c = p.c.replace('/home/dev/', `/home/${USER}/`).replace('sshd: dev@', `sshd: ${USER}@`);
   });
-  return L;
+  return L.filter(p => !MON.dead.has(p.k));          // un programme tué ne revient qu'au démarrage suivant
 }
-const MON = { t: 0, procs: new Map(), nextPid: 31337, la: claudeOn ? [14.2, 12.8, 9.6] : [.14, .11, .09] };
+const MON = { dead: new Set(), sigPause: false, t: 0, procs: new Map(), nextPid: 31337, la: claudeOn ? [14.2, 12.8, 9.6] : [.14, .11, .09] };
 function sysSample() {
   const now = Date.now(), dt = MON.t ? Math.min(10, Math.max(.2, (now - MON.t) / 1000)) : 1.5;
   MON.t = now;
@@ -8148,15 +8506,15 @@ function sysSample() {
   const procs = procTemplates(load).map(p => {
     let st = MON.procs.get(p.k);
     if (!st) {
-      st = { pid: p.pid || (MON.nextPid += ri(3, 60)), f: .7 + R() * .6 };
+      st = { pid: p.pid || (MON.nextPid += ri(3, 60)), f: .7 + R() * .6, t0: p.pid ? bootT : now };
       st.time = p.pid ? up * p.cpu / 100 * st.f : 0;
       MON.procs.set(p.k, st);
     }
     seen.add(p.k);
-    const cpu = p.s === 'Z' ? 0 : Math.min(p.thr * 100, p.cpu * st.f * (p.ag && load === 'pause' ? .02 : 1) * (.8 + R() * .4));
+    const cpu = p.s === 'Z' || st.stop ? 0 : Math.min(p.thr * 100, p.cpu * st.f * (p.ag && load === 'pause' ? .02 : 1) * (.8 + R() * .4));
     st.time += cpu / 100 * dt;
     return { ...p, pid: st.pid, cpu, time: st.time, shr: p.res * (.08 + st.f * .1),
-      s: p.s || (cpu >= 50 ? 'R' : melt && R() < .3 ? 'D' : 'S') };
+      s: p.s || (st.stop ? 'T' : cpu >= 50 ? 'R' : melt && R() < .3 ? 'D' : 'S'), t0: st.t0 };
   });
   for (const k of MON.procs.keys()) if (!seen.has(k)) MON.procs.delete(k);
   const hw = hwState(), hot = hw.temp >= 90, ghz = cpuMhz();
@@ -12788,7 +13146,7 @@ function malInfect(src) {                          // → ce que dit Firefaux
   if (first) setTimeout(() => { if (G.mal.miner) toast('Le ventilateur s’emballe. Quelque chose tourne en arrière-plan : <b>htop</b> le sait.', 4200); }, 8000);
   return msg;
 }
-function malKill(pids) {                           // kill kworker-update : cron le relance, tant que sa tâche et son fichier sont là
+function malKill(pids) {                           // pkill kworker-update : cron le relance, tant que sa tâche et son fichier sont là
   if (G.mal.cron && malBinOk()) return shellPrint(H(['✓ ', 'okc'], `kworker-update (PID ${pids}) tué… `, ['et relancé une minute plus tard par cron. Qui a mis ça dans votre crontab ? (crontab -l)', 'wrn']));
   G.mal.miner = 0;
   saveGame();
@@ -12875,7 +13233,7 @@ async function clamscanCmd(args) {                 // clamscan [-r] [--remove] [
     if (del && hits.length) {
       saveGame();
       PROGS.thunar.redraw?.();
-      if (G.mal.miner && !malBinOk()) shellPrint(H(['Le fichier du mineur est supprimé, mais son processus tourne encore en mémoire (clamscan ne tue rien) : ', 'wrn'], ['kill kworker-update', 'org']));
+      if (G.mal.miner && !malBinOk()) shellPrint(H(['Le fichier du mineur est supprimé, mais son processus tourne encore en mémoire (clamscan ne tue rien) : ', 'wrn'], ['pkill kworker-update', 'org']));
     }
     if (fresh && !hits.length && G.mal.miner && !rec) shellPrint(H(['Rien ici. Sans -r, les sous-dossiers ne sont pas analysés : ', 'dim'], ['clamscan -r ~', 'org']));
   } finally { endJob(job); }
@@ -13634,7 +13992,7 @@ function incCmd(rest) {                            // incident : la panne en cou
     [H(['▲ ', 'errc'], [`${I.id} · P1 · ${K.t}`, 'errc'], ` · depuis ${fmtEta(Math.round(incDur(I)))}`), '', 20],
     [H('  Symptôme : ', [K.sym, 'wrn']), '', 20],
     [H('  Remboursements : ', [`−$${usd(I.lost)}`, 'errc'], ` (−$${usd(incRate() * I.x * 60)} par minute, au plus $${usd(ECO.value(shipped) * INC_CAP)}) · le prochain ship attend`), '', 20],
-    ...(G.sk.sentry ? [[H('  Monitoring : ', [K.cause, 'org']), '', 20]] : []),
+    ...(G.sk.sentry ? [[H('  Monitoring : ', [I.why === 'kill' ? INC_KILLED : K.cause, 'org']), '', 20]] : []),
     ...(G.sk.runbook ? [[H('  Runbook (écrit par un agent) : ', [INC_KINDS[I.rb].how, 'org']), '', 20]] : []),
     ...(incGuide() ? [[H('  La commande qui répare (votre premier incident) : ', [K.how, 'org']), '', 20]] : []),
     [H(['  Pistes : ', 'dim'], ['systemctl status <service>', 'org'], ' · ', ['journalctl -u <service>', 'org'], ' · ', ['kubectl get pods', 'org'], ' · ', ['df -h', 'org'], ' · ',
@@ -13650,6 +14008,8 @@ const SVC_DESC = () => ({ api: `${PROJ} API (node)`, postgresql: 'PostgreSQL 17 
 function svcJournal(s) {                           // les dernières lignes d'un service : saines, ou celles de l'incident
   const k = IDLE && G.inc?.k, a = agentName({ n: ri(1, Math.max(1, G.agents)) }), t0 = G.inc?.t0 || Date.now();
   const L = (proc, m, t = Date.now() - ri(5, 300) * 1000) => `${jStamp(t)} prod-01 ${proc}: ${m}`;
+  if (s === 'api' && k === 'oom' && G.inc?.why === 'kill') return [L('systemd[1]', 'api.service: Main process exited, code=killed, status=15/TERM', t0 - 1500),
+    L('systemd[1]', "api.service: Failed with result 'signal'.", t0 - 1000), L('systemd[1]', 'api.service: Unit configured to not restart (Restart= retiré par un agent).', t0 - 900)];
   if (s === 'api') return k === 'oom' ? [L('kernel', 'Out of memory: Killed process 4242 (node) total-vm:31.2G, anon-rss:30.9G', t0 - 2000), L('systemd[1]', 'api.service: A process of this unit has been killed by the OOM killer.', t0 - 1500),
     L('systemd[1]', "api.service: Failed with result 'oom-kill'.", t0 - 1000), L('node[4242]', `cache: catalogue entier chargé en mémoire (idée de ${a} : « plus rapide »)`, t0 - 6000)]
     : [L('node[4242]', 'GET /api/checkout 200 12ms'), L('node[4242]', 'GET /api/health 200 1ms'), L('node[4242]', `${a} a ajouté un console.log de 4 Mo`)];
@@ -15877,7 +16237,7 @@ function submit(v) {                             // la commande part dans la fil
   let t0 = 0;
   T.busy++;
   termPr(T);
-  const run = () => { ctxLoad(T); t0 = performance.now(); return runCommand(v); };
+  const run = async () => { if (T.frozen) await T.frozen; ctxLoad(T); t0 = performance.now(); return runCommand(v); };   // figé (SIGSTOP) : on attend le SIGCONT
   const done = () => {
     T.busy = Math.max(0, T.busy - 1);
     if (!T.busy && !T.dead && T !== TERMS[liveTerm] && performance.now() - t0 > 1000) ach('parallele');   // finie pendant qu'on était ailleurs
@@ -16205,6 +16565,7 @@ async function restart() {
     xfExit(true);                                // la session graphique n'a pas survécu au crash
     closeProgs();
     bootT = Date.now() - 4000;
+    MON.dead.clear(); MON.sigPause = false;   // un démarrage : les programmes tués reviennent
     MON.la = [.6, .3, .1];
   }
   if (!claudeOn) {                               // crash avant même « claude » : on revient au zsh du départ
@@ -18011,6 +18372,7 @@ async function biosBoot(o = {}) {
   removeEventListener('keydown', skipper, true);
   el.removeEventListener('pointerdown', skipper);
   bootT = Date.now() - ri(4000, 9000);
+  MON.dead.clear(); MON.sigPause = false;   // un démarrage : les programmes tués reviennent
   noAgents = choice === 'noagents';
   o.then?.();
   el.classList.add('out');
