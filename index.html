@@ -1868,6 +1868,8 @@ body:has(.wb[data-tone="clair"])::after { background: repeating-linear-gradient(
 .wp-cartbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5em 2ch; padding: .5em 1.4ch; border: 1px solid var(--orange); border-radius: 4px; background: var(--panel); }
 .wp-card.in-cart { border-color: var(--orange); }
 .wp-in { display: inline-flex; flex-wrap: wrap; gap: 1ch; align-items: center; }
+.cart-x1 { margin: .45em 0 0; white-space: normal; }   /* l'achat en 1 clic (P87) : le bouton, son explication */
+.cart-del.on { border-color: var(--orange); color: var(--orange); font-weight: 700; }
 /* store : l'onglet Plateformes (plusieurs boutons par ligne) */
 .sto-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .35em 1ch; max-width: 40ch; }
 .sto-row.plat .sto-buy { min-width: 0; }
@@ -2477,7 +2479,7 @@ const B = () => ri(2, 14);                       // delay between lines of a bur
 const H = (...parts) => ({ h: parts.map(p => Array.isArray(p) ? `<span class="${p[1]}">${esc(p[0])}</span>` : esc(p)).join('') });
 let capt = null, shIn = null, shErrs = 0;   // le shell : capt, la sortie d'une étape de tube (ou d'une redirection) gardée au lieu d'être affichée ; shIn, son entrée standard ; shErrs, les erreurs affichées (pour && et ||)
 
-const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.108', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
+const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.109', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
 /* réglages du joueur, gardés dans ce navigateur (la liste modulable SETTINGS est plus bas) */
 const PREFS_KEY = 'aidcs:prefs';
 const PREFS = (() => { try { const o = JSON.parse(localStorage.getItem(PREFS_KEY)); return o && typeof o === 'object' ? o : {}; } catch { return {}; } })();
@@ -3363,6 +3365,7 @@ const ACH = [
   { id: 'signale', g: '!', n: 'Cet incident sera signalé', d: 'Tenter sudo sur le serveur d’un client.', p: 4.4, h: 1 },
   { id: 'zipbombe', g: '42', n: '42 Ko', d: 'Ouvrir une bombe de décompression : 42 Ko, 4,5 Po.', p: 3.7, h: 1 },
   { id: 'grubroot', g: 'e', n: 'Accès physique', d: 'Changer son mot de passe depuis GRUB : qui touche la machine est root.', p: 5.1 },
+  { id: 'unclic', g: '↯', n: 'Un clic', d: 'Acheter du matériel en 1 clic : le panier se vide en se payant, sans relecture.', p: 11.3 },
   { id: 'all', g: '★', n: '100 %', d: 'Débloquer tous les autres succès.', p: .1 },
 ];
 const ACH_ON = IDLE && !SANDBOX, ACH_BY = Object.fromEntries(ACH.map(a => [a.id, a]));
@@ -5383,6 +5386,7 @@ const PRE_HELP_LINES = () => [
   [H(['  htop · atop       ', 'org'], 'moniteurs système : le PC est-il à terre ? (aussi : sensors, free, lscpu, sudo smartctl -a)'), '', 20],
   [H(['  reboot            ', 'org'], 'redémarrer le PC · DEL (ou F2) pendant le POST : le BIOS, pour overclocker'), '', 20],
   ...(IDLE ? [[H(['  store             ', 'org'], 'acheter des agents, un terminal plus rapide, des skills, des modèles, Claude Code ou Codex'), '', 20],
+    [H(['  panier            ', 'org'], 'le panier de matériel (matos.vibe) : panier ajouter gpu, panier vider, panier commander · panier 1clic : l’achat en 1 clic'), '', 20],
     [H(['  plateformes       ', 'org'], 'vos plateformes · switch <plateforme> : premier plan · bg <plateforme> : arrière-plan'), '', 20],
     [H(['  ultracode         ', 'org'], 'mode boost de Claude Code (Codex : xhigh · Mistral : flash) · au store, 1 min par jour'), '', 20],
     [H(['  lolama · studiolm ', 'org'], 'IA locale : 0 API, toute la VRAM · sudo apt install lolama (ou lolama.vibe, githype.vibe dans Firefaux)'), '', 20],
@@ -5423,6 +5427,7 @@ const HELP_LINES = () => !claudeOn ? PRE_HELP_LINES() : [
   [H(['  htop · atop      ', 'org'], 'voir la machine souffrir · q pour quitter'), '', 20],
   [H(['  reboot           ', 'org'], 'redémarrer (les agents repartent) · DEL pendant le POST : le BIOS, l’overclocking'), '', 20],
   ...(IDLE ? [[H(['  store · B        ', 'org'], 'agents, orchestrateur, modèles, skills, plateformes, matériel · la barre shippe toute seule'), '', 20],
+    [H(['  panier           ', 'org'], 'le panier de matériel (matos.vibe) : panier ajouter gpu, panier vider, panier commander · panier 1clic : l’achat en 1 clic'), '', 20],
     [H(['  plateformes      ', 'org'], 'switch <plateforme> : premier plan · bg <plateforme> : arrière-plan, si le PC suit'), '', 20],
     [H(['  ultracode · U    ', 'org'], 'mode boost (Codex : xhigh · Mistral : flash) · 1 min par jour, prolongeable au store'), '', 20],
     [H(['  lolama ps        ', 'org'], 'IA locale : la VRAM prise (lolama list, lolama run <modèle>)'), '', 20],
@@ -5828,7 +5833,7 @@ const ZSH_MEM = new Set(['clear', 'cd', 'chdir', 'cd..', 'pwd', 'echo', 'print',
   'pushd', 'popd', 'let', 'local', 'declare', 'typeset', 'command', 'builtin', 'disown', 'suspend', 'r', 'fc']);
 const GAME_CMDS = new Set(['help', 'aide', 'store', 'shop', 'boutique', 'magasin', 'settings', 'config', 'menu', 'parametres', 'paramètres', 'reglages', 'réglages', 'score', 'wiki',
   'license', 'licence', 'copyright', 'about', 'restart', 'defi', 'défi', 'defis', 'défis', 'actu', 'actus', 'news', 'meteo', 'météo', 'equipe', 'équipe', 'humains', 'team', 'keys', 'key',
-  'cles', 'clés', 'cle', 'clé', 'incident', 'incidents', 'pager', 'pagerdoudou', 'astreinte', 'ipo', 'fallout', 'bunker', 'hack', 'xfce', 'startx']);
+  'cles', 'clés', 'cle', 'clé', 'panier', 'incident', 'incidents', 'pager', 'pagerdoudou', 'astreinte', 'ipo', 'fallout', 'bunker', 'hack', 'xfce', 'startx']);
 const PATH_DIRS = () => [['usr', 'local', 'bin'], ['usr', 'bin'], ['bin'], ['usr', 'sbin'], ['sbin'], [...HOME, '.local', 'bin'], ['opt', 'agents', 'bin']];
 let BASE_BINS = null;
 function binFind(name) {                           // le chemin du programme, s'il existe (un fichier dans le PATH)
@@ -6270,7 +6275,7 @@ const FS_CMDS = {
 };
 
 /* complétion Tab : noms de commandes, puis chemins */
-const COMPLETE_CMDS = ['unzip', 'zipinfo', 'ssh', 'scp', 'ssh-keygen', 'ssh-copy-id', 'passwd', 'su', 'lscpu', 'nproc', 'ping', 'ip', 'ss', 'netstat', 'traceroute', 'tracepath', 'nmap', 'nc', 'telnet', 'ufw', 'hostname', 'ifconfig', 'ps', 'pgrep', 'pidof', 'pkill', 'killall', 'agents', 'apt', 'apt-get', 'atop', 'atril', 'bunker', 'alias', 'bash', 'cat', 'cd', 'chmod', 'cp', 'git', 'sleep', 'find', 'history', 'man', 'mv', 'omv', 'source', 'vi', 'vim', 'yes', 'type', 'unalias', 'which', 'grep', 'head', 'less', 'sort', 'tail', 'tee', 'uniq', 'wc', 'claude', 'clear', 'codex', 'coffee', 'cost', 'date', 'echo', 'fallout', 'firefaux', 'free', 'help', 'htop', 'layout', 'lead', 'ls', 'mistral', 'mkdir', 'mousepad', 'nano',
+const COMPLETE_CMDS = ['panier', 'unzip', 'zipinfo', 'ssh', 'scp', 'ssh-keygen', 'ssh-copy-id', 'passwd', 'su', 'lscpu', 'nproc', 'ping', 'ip', 'ss', 'netstat', 'traceroute', 'tracepath', 'nmap', 'nc', 'telnet', 'ufw', 'hostname', 'ifconfig', 'ps', 'pgrep', 'pidof', 'pkill', 'killall', 'agents', 'apt', 'apt-get', 'atop', 'atril', 'bunker', 'alias', 'bash', 'cat', 'cd', 'chmod', 'cp', 'git', 'sleep', 'find', 'history', 'man', 'mv', 'omv', 'source', 'vi', 'vim', 'yes', 'type', 'unalias', 'which', 'grep', 'head', 'less', 'sort', 'tail', 'tee', 'uniq', 'wc', 'claude', 'clear', 'codex', 'coffee', 'cost', 'date', 'echo', 'fallout', 'firefaux', 'free', 'help', 'htop', 'layout', 'lead', 'ls', 'mistral', 'mkdir', 'mousepad', 'nano',
   'model', 'npm', 'npx', 'pwd', 'reboot',
   'restart', 'rm', 'rmdir', 'score', 'curl', 'pip', 'uv', 'wiki', 'smartctl', 'logitheque', 'xfce4-settings-manager', 'xfdesktop-settings', 'xfce4-session-settings', 'xfce4-panel', 'ipo', 'defi', 'pr', 'gh', 'actu', 'equipe', 'keys', 'incident', 'mail', 'mutt', 'blunderbird', 'journalctl', 'systemctl', 'kubectl', 'certbot', 'dig', 'df', 'tmux', 'xfce4-terminal', 'mc', 'lynx', 'nvlc', 'steamcmd', 'moon', 'xfce4-about', 'clamscan', 'freshclam', 'crontab', 'plateformes', 'switch', 'bg', 'ultracode', 'xhigh', 'flash', 'lolama', 'studiolm', 'sensors', 'settings', 'license', 'startx', 'status', 'store', 'thunar', 'touch', 'trash', 'trash-empty', 'trash-list', 'trash-put', 'trash-restore', 'tree', 'tskill', 'vibe', 'vlc', 'whoami', 'xfce'];
 // commandes de Claude Code : elles n'existent pas tant que « claude » n'est pas lancé
@@ -7199,6 +7204,7 @@ async function runCommand(raw, inner = false) {   // inner : une étape de tube 
   if (['actu', 'actus', 'news', 'meteo', 'météo'].includes(head)) return worldCmd();
   if (['equipe', 'équipe', 'humains', 'team'].includes(head)) return humanCmd();
   if (['keys', 'key', 'cles', 'clés', 'cle', 'clé'].includes(head)) return keysCmd(rest);
+  if (head === 'panier') return panierCmd(rest);   // le panier de matos.vibe (P87)
   if (head === 'defi' || head === 'défi' || head === 'defis' || head === 'défis') return defiCmd(rest);
   if (cliWord === 'git' && installed.has('git')) { const r = gitCmd(argv(cmd).slice(head === 'sudo' ? 2 : 1)); if (r !== null) return r; }   // status, diff, commit, blame, branch, stash…
   if (OPS.has(cliWord) && (head !== 'sudo' || installed.has('sudo'))) { const r = opsCmd(cliWord, head === 'sudo' ? low.slice(5) : low, head === 'sudo'); if (r !== false) return r; }
@@ -9417,6 +9423,84 @@ function cartCheckout() {
   updateFoot();
   return { ok: true, msg: `Commande ${lastOrder.id} validée (${money0(tot)}) : ${plural(lines.length, 'pièce')} installée${lines.length > 1 ? 's' : ''} à chaud`
     + `${mobo ? ', carte mère comprise (un agent a tenu le PC pendant l’opération)' : ''}. Ne faites pas ça chez vous.${warn.length ? ' ' + warn[0] : ''}` };
+}
+/* ---------- l'achat en 1 clic, et le panier dans le terminal (P87) ----------
+   « Achat en 1 clic » (store, matos.vibe, terminal) : chaque ajout passe la commande dès que le panier est valide, panier compris (il se
+   vide en se payant) ; sinon l'article attend dans le panier, avec la raison (une incompatibilité, l'argent). « Vider » et « Valider la
+   commande » aussi sur le catalogue de matos.vibe. Dans le terminal : panier, panier ajouter <pièce> [n], panier retirer <pièce>,
+   panier vider, panier commander, panier 1clic [on|off], panier catalogue <pièce>. */
+function cartX1(on) {                            // on : true, false, ou rien (basculer)
+  G.x1 = (on ?? !G.x1) ? 1 : 0;
+  cartVer++;
+  saveGame();
+  return G.x1 ? 'Achat en 1 clic activé : chaque ajout passe la commande, panier compris. Comme le déploiement en 1 clic : sans relecture, sans retour.'
+    : 'Achat en 1 clic désactivé : le panier attend de nouveau qu’on valide. Un agent trouve ça « moins fluide ».';
+}
+function cartGo(m) {                             // après un ajout : en 1 clic, la commande part si elle peut → { msg, ok, order }
+  if (!G.x1 || !m || m.startsWith('Impossible')) return { msg: m };
+  const st = cartState();
+  if (st.dis) return { msg: `${m} Achat en 1 clic en attente : ${st.note}.` };
+  const r = cartCheckout();
+  if (r.ok) { lastOrder.x1 = 1; ach('unclic'); }
+  return { msg: `1 clic : ${r.msg}`, ok: r.ok, order: r.ok };
+}
+const cartBuy = (slot, tier) => cartGo(cartAdd(slot, tier));
+const x1Html = () => !IDLE ? '' : `<p class="cart-x1"><button type="button" class="cart-del${G.x1 ? ' on' : ''}" data-cart="x1" aria-pressed="${G.x1 ? 'true' : 'false'}">Achat en 1 clic : ${G.x1 ? 'activé' : 'désactivé'}</button> `
+  + `<span class="dim">${G.x1 ? 'chaque ajout passe la commande, panier compris, dès qu’elle est possible. Sans relecture, sans retour.' : 'chaque ajout passerait la commande tout de suite : le panier se vide en se payant.'}</span></p>`;
+const PANIER_SLOTS = { cpu: 'cpu', processeur: 'cpu', proc: 'cpu', mobo: 'mobo', cm: 'mobo', 'carte-mere': 'mobo', cartemere: 'mobo', ram: 'ram', memoire: 'ram',
+  gpu: 'gpu', cg: 'gpu', 'carte-graphique': 'gpu', disk: 'disk', disque: 'disk', ssd: 'disk', stockage: 'disk', psu: 'psu', alim: 'psu', alimentation: 'psu',
+  cool: 'cool', refroidissement: 'cool', ventirad: 'cool', kit: 'kit' };
+function panierCmd(a) {                          // le panier de matos.vibe, dans le terminal
+  if (!IDLE) return shellPrint('Mode libre : rien à acheter, tout est déjà dans le PC.', 'dim');
+  const sub = xfNorm(a[0] || ''), SL = 'cpu, mobo, ram, gpu, disk, psu, cool';
+  const say = m => shellPrint(m, /^(Impossible|✗)/.test(m) ? 'errc' : /^(✓|1 clic : Commande)/.test(m) ? 'okc' : '');
+  if (['vider', 'vide', 'clear', 'empty'].includes(sub)) return cartLines().length ? say(cartClear()) : shellPrint('Le panier est déjà vide. Comme vos tests.', 'dim');
+  if (['commander', 'valider', 'checkout', 'payer'].includes(sub)) { const r = cartCheckout(); return say((r.ok ? '✓ ' : '✗ ') + r.msg); }
+  if (['1clic', '1-clic', 'unclic', 'express'].includes(sub)) {
+    const v = xfNorm(a[1] || '');
+    return say(cartX1(['on', 'oui', '1'].includes(v) ? true : ['off', 'non', '0'].includes(v) ? false : undefined));
+  }
+  if (['catalogue', 'rayon'].includes(sub)) {
+    const k = PANIER_SLOTS[xfNorm(a[1] || '')];
+    if (!k || k === 'kit') return shellPrint(H(['✗ ', 'errc'], `panier catalogue <pièce> : ${SL}`));
+    const P = PARTS[k], cur = G.pc[k];
+    return printLines([[H([`${P.name} · matos.vibe`, 'fgc']), '', 10], ...P.t.map((p, i) => {
+      const old = i < cur && k !== 'mobo', blk = i > 0 && i !== cur && CART[k] !== i && !old ? partBlock(k, i) : null;
+      const tag = i === cur ? ['dans votre PC', 'okc'] : i === 0 ? ['épuisé', 'dim'] : old ? ['moins bien que le vôtre', 'dim'] : CART[k] === i ? ['au panier', 'org'] : blk ? [blk.need, 'errc'] : money0(p.cost);
+      return [H(`  ${String(i).padStart(2)}  `, [p.n.padEnd(34), i === cur ? 'okc' : ''], ' ', tag), '', 10];
+    }), [H([`panier ajouter ${k} <n>`, 'org'], [' : dans le panier', 'dim']), '', 10]]);
+  }
+  if (['ajouter', 'add', 'retirer', 'del', 'rm', 'enlever'].includes(sub)) {
+    const k = PANIER_SLOTS[xfNorm(a[1] || '')], add = ['ajouter', 'add'].includes(sub);
+    if (!k || (k === 'kit' && !add)) return shellPrint(H(['✗ ', 'errc'], `panier ${sub} <pièce> : ${SL}${add ? ', kit' : ''}`, add ? [' · panier catalogue <pièce> : les numéros', 'dim'] : ''));
+    if (!add) return say(cartDel(k) || `Pas de ${PARTS[k].name.toLowerCase()} dans le panier.`);
+    if (k === 'kit') {
+      const K = pcKit();
+      if (!K) return say('Pas de kit à proposer : le processeur suivant rentre dans votre carte mère.');
+      K.parts.forEach(([sl, t]) => cartAdd(sl, t));
+      return say(cartGo(`Kit ajouté au panier : ${K.parts.map(([sl, t]) => PARTS[sl].t[t].n).join(' + ')}.`).msg);
+    }
+    const P = PARTS[k], cur = G.pc[k], n = a[2] != null ? parseInt(a[2], 10) : NaN;
+    const t = !isNaN(n) ? n : P.t.map((_, i) => i).find(i => i > cur && !partBlock(k, i)) ?? cur + 1;
+    if (!P.t[t]) return say(isNaN(n) ? `${P.name} : vous avez déjà le meilleur (${P.t[cur].n}).` : `Impossible : pas de n° ${a[2]} au rayon ${P.name.toLowerCase()} (panier catalogue ${k}).`);
+    if (t === cur) return say(`Impossible : ${P.t[t].n} est déjà dans votre PC.`);
+    if (t === 0) return say(`Impossible : ${P.t[0].n} est épuisé (trouvé sur le trottoir).`);
+    if (t < cur && k !== 'mobo') return say(`Impossible : ${P.t[t].n} est moins bien que votre ${P.t[cur].n}.`);
+    if (CART[k] === t) return say(`${P.t[t].n} est déjà dans le panier.`);
+    return say(cartBuy(k, t).msg);
+  }
+  if (sub && !['voir', 'show', 'list', 'ls'].includes(sub))
+    return shellPrint(H(['✗ ', 'errc'], `panier ${a[0]} : inconnu. panier, panier ajouter <pièce> [n], panier retirer <pièce>, panier vider, panier commander, panier 1clic, panier catalogue <pièce>.`));
+  const L = cartLines(), pc = pcCart(), iss = L.length ? pcIssues(pc) : [], st = cartState(), row = h => [h, '', 15];
+  return printLines([
+    row(H(['Panier matos.vibe', 'fgc'], ` · ${L.length ? `${plural(L.length, 'article')} · ${money0(cartTotal())}` : 'vide'}`)),
+    ...L.map(l => row(H(`  ${l.slot.padEnd(5)} `, [l.p.n.padEnd(34), 'org'], ` ${money0(l.p.cost).padStart(7)}  `, [`remplace ${l.old.n}`, 'dim']))),
+    ...iss.map(i => row(H(['  ✗ ', 'errc'], `${i.msg} ${issueFix(i, pc, false)}`))),
+    L.length ? row(H(st.dis ? [`  ${st.t}`, 'wrn'] : ['  Commande possible', 'okc'], ` : ${st.note}`)) : row(H(['  Votre panier est vide, comme vos tests.', 'dim'])),
+    row(H(['  Achat en 1 clic : ', 'dim'], G.x1 ? ['activé', 'org'] : 'désactivé')),
+    row(H(['panier ajouter <pièce> [n]', 'org'], [' · ', 'dim'], ['panier retirer <pièce>', 'org'], [' · ', 'dim'], ['panier vider', 'org'], [' · ', 'dim'], ['panier commander', 'org'],
+      [' · ', 'dim'], ['panier 1clic', 'org'], [' · ', 'dim'], ['panier catalogue <pièce>', 'org'])),
+  ]);
 }
 function pwGauge() {                             // la jauge d'alimentation : config installée, plus le panier, face à l'étiquette de l'alim
   const pc = pcCart(), now = pcPeakW(PC()), peak = pcPeakW(pc), ps = part('psu', pc), cap = ps.lbl, c = part('cpu', pc), g = part('gpu', pc);
@@ -14656,7 +14740,7 @@ function matosBand(pc) {                         // le bandeau commun : config, 
 }
 const MT_ICO = { cpu: '▦', mobo: '▤', ram: '▥', gpu: '▰', disk: '◫', psu: 'ϟ', cool: '✻' };   // les vignettes de matos.vibe, une par rayon
 function webMatos() {                            // le catalogue : ajouter au panier ; une pièce incompatible ne s'ajoute pas
-  const pc = PC(), n = cartLines().length, iss = n ? pcIssues(pcCart()) : [];
+  const pc = PC(), n = cartLines().length, iss = n ? pcIssues(pcCart()) : [], st = cartState();
   const nav = SLOTS.map(s => `<button type="button" data-jump="${s}">${esc(PARTS[s].name)}</button>`).join('');
   const sections = SLOTS.map(slot => {
     const P = PARTS[slot], cur = pc[slot];
@@ -14667,7 +14751,7 @@ function webMatos() {                            // le catalogue : ajouter au pa
       const btn = own ? '<span class="tag">dans votre PC</span>' : sold ? '<span class="dim">épuisé (trouvé sur le trottoir)</span>'
         : old ? '<span class="dim">moins bien que le vôtre</span>' : !IDLE ? '<span class="dim">mode libre</span>'
         : inCart ? `<span class="wp-in"><span class="tag">au panier</span><button type="button" class="cart-del" data-cart-del="${slot}">retirer</button></span>`
-        : wbBuyBtn(blk ? '' : `data-cart-add="${slot}:${i}"`, blk ? blk.need : CART[slot] != null ? 'Remplacer dans le panier' : 'Ajouter au panier', !!blk);
+        : wbBuyBtn(blk ? '' : `data-cart-add="${slot}:${i}"`, blk ? blk.need : G.x1 ? 'Acheter en 1 clic' : CART[slot] != null ? 'Remplacer dans le panier' : 'Ajouter au panier', !!blk);
       return `<div class="wp-card${own ? ' own' : ''}${old || sold ? ' old' : ''}${inCart ? ' in-cart' : ''}"><span class="mt-img" aria-hidden="true">${MT_ICO[slot] || '▦'}</span><span class="nm">${esc(p.n)}</span><span class="spec">${esc(p.s)}</span>`
         + `<span class="mt-rate">${'★★★★★☆☆☆☆☆'.slice(5 - (2 + (i * 7 + slot.length) % 4), 10 - (2 + (i * 7 + slot.length) % 4))} <span>(${(i + 1) * 37 + slot.length * 11} avis, dont ${i + 3} d’agents)</span></span>`
         + `<span class="dim">${esc(p.d)}</span>${note}<div class="row"><span class="price">${own || old || sold ? '' : money0(p.cost)}</span>${btn}</div></div>`;
@@ -14675,7 +14759,9 @@ function webMatos() {                            // le catalogue : ajouter au pa
   }).join('');
   const bar = !IDLE ? '' : `<div class="wp-cartbar"><span>Panier : <b>${plural(n, 'article')}</b> · ${money0(cartTotal())}`
     + `${iss.length ? ` · <span class="errc">${plural(iss.length, 'incompatibilité')}</span>` : ''}</span>`
-    + `<button type="button" class="wp-buy" data-href="https://matos.vibe/panier"${n ? '' : ' disabled'}>Voir le panier et commander</button></div>`;
+    + `<span class="cart-acts">${n ? '<button type="button" class="cart-del" data-cart="clear">vider</button>' : ''}`
+    + `${n ? '<button type="button" class="dl-real" data-href="https://matos.vibe/panier">Voir le panier</button>' : ''}`
+    + `<button type="button" class="wp-buy" data-cart="checkout"${st.dis ? ' disabled' : ''}>${esc(st.t)}</button></span></div>${x1Html()}`;
   return { title: 'Matos.vibe · composants PC pour vibecoders', html: `<div class="wp"><h1>Matos.vibe</h1>
     <p class="dim">Composants PC pour vibecoders. Compatibilité vérifiée : si ça ne rentre pas, ça ne part pas. Livraison en 0 seconde, garantie 0 jour.</p>
     ${matosBand(pc)}${pwGauge()}${bar}
@@ -14684,7 +14770,7 @@ function webMatos() {                            // le catalogue : ajouter au pa
 }
 function webCart() {
   const body = !IDLE ? '<p class="wp-band">Mode libre : rien à acheter, tout est déjà dans le PC.</p>'
-    : `${pwGauge()}${cartHtml('wp-buy')}`;
+    : `${pwGauge()}${cartHtml('wp-buy')}${x1Html()}`;
   return { title: 'Votre panier · Matos.vibe', html: `<div class="wp"><h1>Votre panier</h1>
     <p class="dim">Vérification de compatibilité automatique : socket, DDR, slots, alimentation. Si ça ne rentre pas, ça ne part pas. Même pour un agent.</p>
     ${body}<p><a data-href="https://matos.vibe/">← Continuer mes achats</a></p></div>` };
@@ -14695,6 +14781,7 @@ function webOrder() {
     <p class="dim">Rien commandé pour l’instant. Votre PC reste ce qu’il est, en toute sérénité.</p><p><a data-href="https://matos.vibe/">Voir le catalogue</a></p></div>` };
   return { title: `Commande ${o.id} · Matos.vibe`, html: `<div class="wp"><h1>Commande ${esc(o.id)} validée</h1>
     <p class="wp-band ok">Payé : <b>${money0(o.tot)}</b> · Livraison : 0 seconde · Installation : à chaud, par un agent qui n’a pas lu la notice.</p>
+    ${o.x1 ? '<p class="wp-band">Commandé en 1 clic : le panier s’est vidé en se payant. Personne n’a relu, comme pour la prod.</p>' : ''}
     <ul>${o.lines.map(l => `<li><b>${esc(l.p.n)}</b> <span class="dim">· remplace ${esc(l.old.n)}. L’ancienne pièce est partie sur Leboncoin, donnée par l’agent.</span></li>`).join('')}</ul>
     ${o.warn.map(w => `<p class="wp-band bad">${esc(w)}</p>`).join('')}
     <p class="dim">Un mail de confirmation a été envoyé à ${esc(USER)}@prod-01. Un agent l’a lu, puis archivé.</p>
@@ -16697,10 +16784,11 @@ function makeBrowser() {
     else if (h) go(h.dataset.href);
     else if (b && !b.disabled) { flash(buy(b.dataset.buy)); draw(true); }
     else if (lc && !lc.disabled) { flash(localAct(lc.dataset.local)); draw(true); }   // IA locale : installer, télécharger, utiliser
-    else if (ca && !ca.disabled) { const [s, i] = ca.dataset.cartAdd.split(':'); flash(cartAdd(s, +i)); draw(true); }
+    else if (ca && !ca.disabled) { const [s, i] = ca.dataset.cartAdd.split(':'), r = cartBuy(s, +i); flash(r.msg); if (r.order) go('https://matos.vibe/commande'); else draw(true); }
     else if (cd) { flash(cartDel(cd.dataset.cartDel)); draw(true); }
     else if (cc && !cc.disabled) {
       if (cc.dataset.cart === 'clear') { flash(cartClear()); draw(true); }
+      else if (cc.dataset.cart === 'x1') { flash(cartX1()); draw(true); }
       else { const r = cartCheckout(); flash(r.msg); if (r.ok) go('https://matos.vibe/commande'); else draw(true); }
     }
     else if (dl) flash(dlStart(dl.dataset.dl));    // telecharge.vibe : le vrai lien
@@ -18729,7 +18817,7 @@ function pcItems() {                             // matériel : par emplacement,
 function storeItems() { return stoTab === 'pc' ? pcItems() : stoTab === 'plat' ? [] : aiItems(); }
 let platSeen = '';
 function itemState(it) {
-  if (it.pc && !it.done) return it.inCart ? { t: '✓ au panier', dis: true, cls: 'owned' } : it.block ? { t: it.block, dis: true, cls: '' } : { t: `Ajouter · ${money0(it.cost)}`, dis: false, cls: '' };
+  if (it.pc && !it.done) return it.inCart ? { t: '✓ au panier', dis: true, cls: 'owned' } : it.block ? { t: it.block, dis: true, cls: '' } : { t: `${G.x1 ? '1 clic' : 'Ajouter'} · ${money0(it.cost)}`, dis: false, cls: '' };
   if (it.done) return { t: it.id === 'agent' || it.id === 'mkt' || it.id === 'term' || it.id === 'lead' || it.id.startsWith('pc:') || it.id.startsWith('boostx:') || it.id === 'elec' ? 'max' : it.id.startsWith('human:') ? '✓ dans l’équipe' : '✓ acheté', dis: true, cls: 'owned' };
   if (it.excl) return { t: `${CLIS[it.excl].label} choisi`, dis: true, cls: '' };
   if (it.need) return { t: it.need, dis: true, cls: '' };
@@ -18753,7 +18841,7 @@ function renderStore(focusId) {
   $('#sto-list').innerHTML = stoTab === 'plat' ? platHtml() : stoTab !== 'pc' ? rows
     : '<p class="dim sto-hint">Une pièce qui ne rentre pas ne passe pas : le processeur suit le socket de la carte mère, la RAM sa DDR, et le tout '
       + 'doit tenir dans l’alim. Ajoutez au panier, puis validez la commande. Catalogue complet : matos.vibe, dans Firefaux.</p>'
-      + pwGauge() + cartHtml('sto-buy') + rows;
+      + pwGauge() + x1Html() + cartHtml('sto-buy') + rows;
   const f = focusId && $(`#sto-list [data-buy="${focusId}"]:not(:disabled)`);
   (f || $('#sto-list .sto-buy:not(:disabled)') || $('#sto-close')).focus({ preventScroll: true });
 }
@@ -18780,7 +18868,8 @@ function buy(id) {
   const pcIt = id.startsWith('pc:') && pcItems().find(x => x.id === id);
   if (pcIt) {                                    // matériel : dans le panier ; la commande se valide en bas du rayon
     if (itemState(pcIt).dis) return '';
-    const m = pcIt.kit ? (pcIt.kit.forEach(([sl, k]) => cartAdd(sl, k)), `Kit ajouté au panier : ${pcIt.name}. Reste à valider la commande.`) : cartAdd(id.slice(3), pcIt.tier);
+    const r = cartGo(pcIt.kit ? (pcIt.kit.forEach(([sl, k]) => cartAdd(sl, k)), `Kit ajouté au panier : ${pcIt.name}.${G.x1 ? '' : ' Reste à valider la commande.'}`) : cartAdd(id.slice(3), pcIt.tier));
+    const m = r.order ? '✓ ' + r.msg : r.msg;
     if (storeDlg.open) { renderStore(id); $('#sto-msg').textContent = m; }
     return m;
   }
@@ -19035,6 +19124,7 @@ $('#sto-list').addEventListener('click', e => {
   let m = '';
   if (d) m = cartDel(d.dataset.cartDel);
   else if (c.dataset.cart === 'clear') m = cartClear();
+  else if (c.dataset.cart === 'x1') m = cartX1();
   else { const r = cartCheckout(); m = (r.ok ? '✓ ' : '✗ ') + r.msg; }
   renderStore();
   $('#sto-msg').textContent = m;
