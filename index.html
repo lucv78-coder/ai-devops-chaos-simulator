@@ -2454,7 +2454,7 @@ const B = () => ri(2, 14);                       // delay between lines of a bur
 const H = (...parts) => ({ h: parts.map(p => Array.isArray(p) ? `<span class="${p[1]}">${esc(p[0])}</span>` : esc(p)).join('') });
 let capt = null, shIn = null, shErrs = 0;   // le shell : capt, la sortie d'une étape de tube (ou d'une redirection) gardée au lieu d'être affichée ; shIn, son entrée standard ; shErrs, les erreurs affichées (pour && et ||)
 
-const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.103', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
+const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.104', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
 /* réglages du joueur, gardés dans ce navigateur (la liste modulable SETTINGS est plus bas) */
 const PREFS_KEY = 'aidcs:prefs';
 const PREFS = (() => { try { const o = JSON.parse(localStorage.getItem(PREFS_KEY)); return o && typeof o === 'object' ? o : {}; } catch { return {}; } })();
@@ -5349,7 +5349,7 @@ const PRE_HELP_LINES = () => [
   [H(['    --model <nom>   ', 'org'], modelsOf('mistral').join(' · ')), '', 20],
   [H(['    --agents <n>    ', 'org'], `de 1 à ${AGENTS.length} agents, quel que soit le fournisseur`), '', 20],
   [H(['  vibe « demande »  ', 'org'], 'Vibe CLI écrit le code tout de suite, dans le terminal (vibe seul : l’équipe Mistral)'), '', 20],
-  [H(['  htop · atop       ', 'org'], 'moniteurs système : le PC est-il à terre ? (aussi : sensors, free, sudo smartctl -a)'), '', 20],
+  [H(['  htop · atop       ', 'org'], 'moniteurs système : le PC est-il à terre ? (aussi : sensors, free, lscpu, sudo smartctl -a)'), '', 20],
   [H(['  reboot            ', 'org'], 'redémarrer le PC · DEL (ou F2) pendant le POST : le BIOS, pour overclocker'), '', 20],
   ...(IDLE ? [[H(['  store             ', 'org'], 'acheter des agents, un terminal plus rapide, des skills, des modèles, Claude Code ou Codex'), '', 20],
     [H(['  plateformes       ', 'org'], 'vos plateformes · switch <plateforme> : premier plan · bg <plateforme> : arrière-plan'), '', 20],
@@ -6237,7 +6237,7 @@ const FS_CMDS = {
 };
 
 /* complétion Tab : noms de commandes, puis chemins */
-const COMPLETE_CMDS = ['ping', 'ip', 'ss', 'netstat', 'traceroute', 'tracepath', 'nmap', 'nc', 'telnet', 'ufw', 'hostname', 'ifconfig', 'ps', 'pgrep', 'pidof', 'pkill', 'killall', 'agents', 'apt', 'apt-get', 'atop', 'atril', 'bunker', 'alias', 'bash', 'cat', 'cd', 'chmod', 'cp', 'git', 'sleep', 'find', 'history', 'man', 'mv', 'omv', 'source', 'vi', 'vim', 'yes', 'type', 'unalias', 'which', 'grep', 'head', 'less', 'sort', 'tail', 'tee', 'uniq', 'wc', 'claude', 'clear', 'codex', 'coffee', 'cost', 'date', 'echo', 'fallout', 'firefaux', 'free', 'help', 'htop', 'layout', 'lead', 'ls', 'mistral', 'mkdir', 'mousepad', 'nano',
+const COMPLETE_CMDS = ['lscpu', 'nproc', 'ping', 'ip', 'ss', 'netstat', 'traceroute', 'tracepath', 'nmap', 'nc', 'telnet', 'ufw', 'hostname', 'ifconfig', 'ps', 'pgrep', 'pidof', 'pkill', 'killall', 'agents', 'apt', 'apt-get', 'atop', 'atril', 'bunker', 'alias', 'bash', 'cat', 'cd', 'chmod', 'cp', 'git', 'sleep', 'find', 'history', 'man', 'mv', 'omv', 'source', 'vi', 'vim', 'yes', 'type', 'unalias', 'which', 'grep', 'head', 'less', 'sort', 'tail', 'tee', 'uniq', 'wc', 'claude', 'clear', 'codex', 'coffee', 'cost', 'date', 'echo', 'fallout', 'firefaux', 'free', 'help', 'htop', 'layout', 'lead', 'ls', 'mistral', 'mkdir', 'mousepad', 'nano',
   'model', 'npm', 'npx', 'pwd', 'reboot',
   'restart', 'rm', 'rmdir', 'score', 'curl', 'pip', 'uv', 'wiki', 'smartctl', 'logitheque', 'xfce4-settings-manager', 'xfdesktop-settings', 'xfce4-session-settings', 'xfce4-panel', 'ipo', 'defi', 'pr', 'gh', 'actu', 'equipe', 'keys', 'incident', 'mail', 'mutt', 'blunderbird', 'journalctl', 'systemctl', 'kubectl', 'certbot', 'dig', 'df', 'tmux', 'xfce4-terminal', 'mc', 'lynx', 'nvlc', 'steamcmd', 'moon', 'xfce4-about', 'clamscan', 'freshclam', 'crontab', 'plateformes', 'switch', 'bg', 'ultracode', 'xhigh', 'flash', 'lolama', 'studiolm', 'sensors', 'settings', 'license', 'startx', 'status', 'store', 'thunar', 'touch', 'trash', 'trash-empty', 'trash-list', 'trash-put', 'trash-restore', 'tree', 'tskill', 'vibe', 'vlc', 'whoami', 'xfce'];
 // commandes de Claude Code : elles n'existent pas tant que « claude » n'est pas lancé
@@ -7227,6 +7227,8 @@ async function runCommand(raw, inner = false) {   // inner : une étape de tube 
   if (cliWord === 'crontab') return crontabCmd(argv(cmd).slice(head === 'sudo' ? 2 : 1), head === 'sudo');
   if (head === 'sensors') return installed.has('lm-sensors') ? printLines(sensorsLines()) : notInstalled('sensors', 'lm-sensors');   // l'état du PC : température, alimentation
   if (head === 'free') return printLines(freeLines());                       // la mémoire et le swap
+  if (head === 'lscpu') return lscpuCmd(rest);                               // le processeur (P82)
+  if (head === 'nproc') return nprocCmd(rest);
   if (['license', 'licence', 'copyright', 'about'].includes(head)) {   // mentions : auteur, parodie, licence
     return printLines([
       [H(['AI DevOps Chaos Simulator', 'fgc'], ` · ${VERSION} · © 2026 `, ['LVT-DEV', 'org']), '', 20],
@@ -8254,6 +8256,57 @@ async function netCmd(w, a, sudo) {                // le dispatcher du réseau
   if (w === 'ufw') return ufwCmd(a, sudo);
   return ncCmd(w === 'telnet' ? 'telnet' : 'nc', a);
 }
+
+/* ---------- lscpu, nproc (P82) : le processeur installé, comme util-linux (en français) ----------
+   Le vrai modèle de la partie (le Céléri d'occasion, le Raisin, le ThreadFlipper…), ses cœurs et ses threads, sa fréquence (overclockée
+   au BIOS : la vitesse maximale suit), ses caches, ses drapeaux (les vieux n'ont pas l'AVX2), la virtualisation, les vulnérabilités. */
+const CPU_INFO = {                                  // par modèle : famille, modèle, révision, caches (L1d par cœur en Kio, L2 par cœur, L3 total en Mio), minimum en MHz
+  'Céléri G530': { fam: 6, mod: 42, rev: 7, l1: 32, l2: 256, l3: 2, min: 1600, old: 1, noavx: 1 },   // un Celeron de 2011 : ni AVX ni AES-NI
+  'Corps i5-3570 (Leboncoin)': { fam: 6, mod: 58, rev: 9, l1: 32, l2: 256, l3: 6, min: 1600, old: 1 },
+  'Raisin 5 5600': { fam: 25, mod: 33, rev: 2, l1: 32, l2: 512, l3: 32, min: 550 },
+  'Raisin 7 7800X3D': { fam: 25, mod: 97, rev: 2, l1: 32, l2: 1024, l3: 96, min: 545 },
+  'Corps Ultra 9 285K': { fam: 6, mod: 198, rev: 2, l1: 48, l2: 3072, l3: 36, min: 800 },
+  'Raisin 9 9950X3D': { fam: 26, mod: 68, rev: 0, l1: 48, l2: 1024, l3: 128, min: 600 },
+  'ThreadFlipper 7980X': { fam: 25, mod: 24, rev: 1, l1: 32, l2: 1024, l3: 256, min: 545 },
+};
+function cpuTopo() {                               // les cœurs, les threads, le constructeur
+  const c = part('cpu'), cores = +((/(\d+) cœurs/.exec(c.s) || [])[1] || c.thr), raisin = /Raisin|ThreadFlipper/.test(c.n);
+  return { c, cores, thr: c.thr, tpc: Math.max(1, Math.round(c.thr / cores)), raisin, I: CPU_INFO[c.n] || { fam: 6, mod: 1, rev: 1, l1: 32, l2: 512, l3: 8, min: 800 } };
+}
+const kio = n => n >= 1024 ? `${frx(+(n / 1024).toFixed(n % 1024 ? 1 : 0))} MiB` : `${n} KiB`;
+function lscpuCmd(a) {
+  const T = cpuTopo(), { c, cores, thr, tpc, raisin, I } = T, max = Math.max(cpuMhz(), cpuBase()), mhz = n => n.toFixed(4).replace('.', ',');
+  const name = `${c.n.replace(/ \(.*\)$/, '')}${raisin ? ` ${cores}-Core Processor` : ' CPU @ ' + frx(c.ghz) + 'GHz'}`;
+  if (a.includes('-e') || a.includes('--extended')) {
+    const L = [[`CPU NODE SOCKET CORE L1d:L1i:L2:L3 ONLINE    MAXMHZ    MINMHZ       MHZ`, '', 0]];
+    for (let i = 0; i < Math.min(thr, 128); i++) {
+      const core = i % cores, cur = Math.round(max * (.55 + R() * .45));
+      L.push([`${String(i).padStart(3)}    0      0 ${String(core).padStart(4)} ${`${core}:${core}:${core}:0`.padEnd(15)} oui    ${mhz(max).padStart(9)} ${mhz(I.min).padStart(9)} ${mhz(cur).padStart(9)}`, '', 0]);
+    }
+    return printLines(L);
+  }
+  const base = ['fpu', 'vme', 'de', 'pse', 'tsc', 'msr', 'pae', 'mce', 'cx8', 'apic', 'sep', 'mtrr', 'pge', 'mca', 'cmov', 'pat', 'pse36', 'clflush', 'mmx', 'fxsr', 'sse', 'sse2', 'ht', 'syscall', 'nx', 'rdtscp', 'lm',
+    'constant_tsc', 'nopl', 'pni', 'pclmulqdq', 'ssse3', 'cx16', 'sse4_1', 'sse4_2', 'popcnt', 'aes', 'xsave', 'avx'];
+  const flags = [...base.filter(f => !(I.noavx && ['avx', 'aes', 'xsave', 'pclmulqdq'].includes(f))), ...(I.old ? [] : ['f16c', 'rdrand', 'fma', 'bmi1', 'avx2', 'bmi2', 'adx', 'sha_ni', 'clflushopt', 'xsaveopt', 'rdpid']), ...(raisin ? ['svm', 'sse4a', 'topoext', 'perfctr_core', 'clzero', 'xsaveerptr'] : ['vmx', 'ept', 'vpid', 'tpr_shadow']),
+    ...(/X3D|7980X|9950/.test(c.n) ? ['avx512f', 'avx512dq', 'avx512bw', 'avx512vl', 'avx512_bf16', 'avx512_vnni'] : []), 'vibe', 'yolo', 'friday', 'no_tests'];
+  const row = (k, v, ind = '') => [`${(ind + k + ' :').padEnd(44)}${v}`, '', 0];
+  return printLines([
+    row('Architecture', 'x86_64'), row('Mode(s) opératoire(s) des processeurs', '32-bit, 64-bit', '  '), row('Taille des adresses', `${I.old ? 36 : raisin ? 48 : 46} bits physical, 48 bits virtual`, '  '),
+    row('Boutisme', 'Little Endian', '  '), row('Processeur(s)', String(thr)), row('Liste de processeur(s) en ligne', `0-${thr - 1}`, '  '),
+    row('Identifiant constructeur', raisin ? 'AuthenticRaisin' : 'GenuineCorps'), row('Nom de modèle', name, '  '), row('Famille de processeur', String(I.fam), '    '), row('Modèle', String(I.mod), '    '),
+    row('Thread(s) par cœur', String(tpc), '    '), row('Cœur(s) par socket', String(cores), '    '), row('Socket(s)', '1', '    '), row('Révision', String(I.rev), '    '),
+    row('Fréquence boost', I.old ? 'désactivé' : 'activé', '    '), row('Vitesse maximale du processeur en MHz', mhz(max), '    '), row('Vitesse minimale du processeur en MHz', mhz(I.min), '    '),
+    row('BogoMIPS', (cpuBase() * 2 * .8301).toFixed(2).replace('.', ','), '    '), row('Drapeaux', flags.join(' '), '    '),
+    row('Virtualisation', raisin ? 'AMD-V' : 'VT-x'), ['Caches (somme de toutes) :', '', 0],
+    row('L1d', `${kio(I.l1 * cores)} (${cores} instance${cores > 1 ? 's' : ''})`, '  '), row('L1i', `${kio(32 * cores)} (${cores} instance${cores > 1 ? 's' : ''})`, '  '),
+    row('L2', `${kio(I.l2 * cores)} (${cores} instance${cores > 1 ? 's' : ''})`, '  '), row('L3', `${kio(I.l3 * 1024)} (1 instance)`, '  '),
+    ['NUMA :', '', 0], row('Nœud(s) NUMA', '1', '  '), row('Nœud NUMA 0 de processeur(s)', `0-${thr - 1}`, '  '),
+    ['Vulnérabilités :', '', 0], row('Meltdown', I.old ? 'Mitigation; PTI' : 'Not affected', '  '), row('Spectre v1', 'Mitigation; usercopy/swapgs barriers and __user pointer sanitization', '  '),
+    row('Spectre v2', I.old ? 'Mitigation; Retpolines; IBPB conditional; IBRS_FW' : 'Mitigation; Enhanced / Automatic IBRS; IBPB conditional; STIBP always-on', '  '),
+    row('Vibe coding', `Vulnerable; no mitigation (${claudeOn ? `${panes.length} agent${panes.length > 1 ? 's' : ''}, ` : ''}--dangerously-skip-permissions)`, '  '),
+  ]);
+}
+function nprocCmd(a) { shellPrint(String(part('cpu').thr)); }   // nproc, nproc --all : les threads
 
 /* ---------- tskill (alias taskkill) : arrêter un programme par son nom ou son PID, à la Windows ----------
    claude · codex · mistral : le CLI s'arrête avec tous ses agents, retour au zsh du départ (et on peut en lancer un autre) ;
