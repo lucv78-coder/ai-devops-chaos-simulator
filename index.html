@@ -1180,6 +1180,40 @@ body.xfce .xw-body > .prog { position: absolute; inset: 0; z-index: auto; }
 .cap-t { min-height: 4.5em; padding: .4em 1ch; border: 2px solid var(--sep); border-radius: 4px; background: var(--panel); color: var(--fg); text-align: left; overflow-wrap: anywhere; }
 .cap-t[aria-pressed="true"] { border-color: var(--orange); background: rgba(255, 176, 0, .12); }
 .cap-t code { white-space: normal; }
+/* CAPTCHAT (P90) : la page de vérification, la même sur tous les sites (un service tiers, sa charte à lui) */
+.wb[data-site="cap"] :is(.wb-page, .wb-pops, .wb-ckl) { --s-bg: #f4f5f7; --s-font: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --fg: #1d2327; --dim: #5c6670; --dim2: #87909a; --sep: #e3e6ea; --rule: #cfd5db; --panel: #fff; --bg2: #fff;
+  --orange: #0f766e; --green: #15803d; --red: #c2410c; --yellow: #a16207; --blue: #0f766e; --cyan: #0e7490; --magenta: #7c3aed; --ink: #fff; }
+.wb[data-site="cap"] .wb-doc > .wp.cg { max-width: 72ch; margin: 0 auto; padding-top: 2.4em; justify-items: center; text-align: center; }
+.cg-site { display: flex; align-items: center; gap: 1ch; margin: 0; font-size: 1.15em; }
+.cg h1 { margin: .1em 0 0; font-size: 1.6em; }
+.cg-msg { margin: 0; padding: .45em 1.6ch; border-left: 3px solid var(--orange); background: #e3f3f0; text-align: left; }
+.cg-box { display: grid; gap: .8em; width: min(100%, 46ch); padding: 1em 1.4ch .7em; border: 1px solid var(--rule); border-radius: 6px; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .12); text-align: left; }
+.cg-chk { display: flex; align-items: center; gap: 1.4ch; padding: .8em 1.2ch; border: 1px solid var(--rule); border-radius: 4px; background: #fafbfc; color: var(--fg); font-size: 1.05em; text-align: left; cursor: pointer; }
+.cg-chk .b { flex: none; width: 1.6em; height: 1.6em; border: 2px solid #9aa3ad; border-radius: 3px; background: #fff; }
+.cg-chk.spin .b { border-color: var(--orange) transparent; border-radius: 50%; animation: cg-spin .8s linear infinite; }
+@keyframes cg-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .cg-chk.spin .b { animation: none; } }
+.cg-q { display: grid; gap: .15em; margin: 0; padding: .7em 1.4ch; border-radius: 4px; background: var(--orange); color: #fff; }
+.cg-q b { color: #fff; }
+.cg-q span { opacity: .9; font-size: .9em; }
+.cg-grid { max-width: none; gap: 4px; }
+.cg-t { display: grid; place-items: center; min-height: 2.2em; padding: .15em; border-radius: 2px; background: #f4f5f7; font-size: 2.4em; line-height: 1; text-align: center; }
+.cg-t[aria-pressed="true"] { border-color: var(--orange); background: #d6efea; box-shadow: inset 0 0 0 2px var(--orange); }
+.cg-ok { justify-self: end; }
+.cg-word { position: relative; display: flex; justify-content: center; gap: .06em; margin: 0; padding: .45em 1ch; border-radius: 4px; overflow: hidden;
+  background: repeating-linear-gradient(-35deg, #eef1f4 0 6px, #e1e5e9 6px 9px); color: #27323b; font: italic 700 1.9em/1.25 Georgia, 'Times New Roman', serif; letter-spacing: .04em; user-select: none; }
+.cg-word span { display: inline-block; }
+.cg-word::after { content: ''; position: absolute; left: 6%; right: 6%; top: 54%; height: 2px; background: #59636d; transform: rotate(-3deg); }
+.cg-f { display: flex; gap: 1ch; }
+.cg-f input { flex: 1; min-width: 0; padding: .5em 1ch; border: 1px solid var(--rule); border-radius: 4px; background: #fff; color: var(--fg); font-size: 1.05em; }
+.cg-row { display: flex; flex-wrap: wrap; gap: 1ch; }
+.cg-row button { flex: 1; padding: .65em 1ch; border: 1px solid var(--rule); border-radius: 4px; background: #fafbfc; color: var(--fg); }
+.cg-tools { display: flex; flex-wrap: wrap; gap: .3em 1.8ch; padding-top: .55em; border-top: 1px solid var(--sep); font-size: .86em; }
+.cg-tools button { padding: 0; border: 0; background: none; color: var(--orange); text-decoration: underline; }
+.cg-brand { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2em 1ch; color: var(--dim); font-size: .78em; }
+.cg-brand b { color: var(--orange); }
+.cg-ray { font-size: .8em; }
 /* actu.vibe (le paywall, le mode lecture), LinkedOut, about:config, la barre de mise à jour */
 .wb-rd.on { color: var(--orange); border-color: var(--orange); }
 .wp-card.actu { cursor: pointer; text-decoration: none; }
@@ -2491,7 +2525,7 @@ const B = () => ri(2, 14);                       // delay between lines of a bur
 const H = (...parts) => ({ h: parts.map(p => Array.isArray(p) ? `<span class="${p[1]}">${esc(p[0])}</span>` : esc(p)).join('') });
 let capt = null, shIn = null, shErrs = 0;   // le shell : capt, la sortie d'une étape de tube (ou d'une redirection) gardée au lieu d'être affichée ; shIn, son entrée standard ; shErrs, les erreurs affichées (pour && et ||)
 
-const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.111', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
+const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.112', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
 /* réglages du joueur, gardés dans ce navigateur (la liste modulable SETTINGS est plus bas) */
 const PREFS_KEY = 'aidcs:prefs';
 const PREFS = (() => { try { const o = JSON.parse(localStorage.getItem(PREFS_KEY)); return o && typeof o === 'object' ? o : {}; } catch { return {}; } })();
@@ -3382,6 +3416,8 @@ const ACH = [
   { id: 'rejet', g: '!', n: '! [rejected]', d: 'Se faire refuser un git push : GitHype avait reçu du travail entre-temps.', p: 18.4, h: 1 },
   { id: 'avenant', g: '+', n: 'Avenant n° 1', d: 'Facturer le « petit changement » d’un client. Il a payé, en soupirant.', p: 9.6 },
   { id: 'visibilite', g: '0$', n: 'Payé en visibilité', d: 'Accepter une commande payée en visibilité. 12 likes, dont 11 d’agents.', p: 6.3, h: 1 },
+  { id: 'captchat', g: '=^', n: 'Je ne suis pas un agent', d: 'Passer un CAPTCHAT dans Firefaux, sans l’aide d’un agent.', p: 21.4 },
+  { id: 'bipboup', g: '⚙', n: 'Bip boup', d: 'Faire passer un CAPTCHAT par un agent : le site l’a reconnu humain (ou agent, quand il le fallait).', p: 8.7, h: 1 },
   { id: 'all', g: '★', n: '100 %', d: 'Débloquer tous les autres succès.', p: .1 },
 ];
 const ACH_ON = IDLE && !SANDBOX, ACH_BY = Object.fromEntries(ACH.map(a => [a.id, a]));
@@ -14957,6 +14993,145 @@ function webCaptcha() {
     <div class="row"><button type="button" class="wp-buy" data-cap="ok">Vérifier</button><button type="button" class="dl-real" data-cap="new">Autres cases</button></div></div>
     ${C.fails ? `<p class="dim">${C.fails >= 3 ? 'Vous êtes probablement un robot.' : `${C.fails} échec${C.fails > 1 ? 's' : ''}.`} ${esc(who)} a résolu ce captcha en 0,2 s : il a été reconnu humain. Vous, pas encore.</p>` : ''}</div>` };
 }
+/* ---------- CAPTCHAT (P90) : au hasard, un site veut savoir si vous êtes un agent ----------
+   Une page sur seize environ (une sur cinq sur telecharge.vibe ; deux fois plus quand uBlock bloque leurs traqueurs : c'est suspect), jamais
+   deux captchas à moins de deux minutes, jamais sur localhost, realmoon.ai, addons.firefaux.vibe ni les pages de Firefaux et de Vibegle (qui a
+   le sien). Réussi : le site vous fait confiance dix minutes (G.ff.capOk). Cinq défis : la case « Je ne suis pas un agent » (des agents qui
+   tournent sur la machine : un défi de plus), les chats (pas le tigre, pas le 💬), le texte déformé, le calcul (l'agent souffle une réponse
+   fausse), et sur le store des agents, le captcha inversé (prouvez que vous êtes un agent). Partout : le défi audio, un autre défi, ou le
+   faire résoudre par un agent (des tokens ; il réussit, rate tout, ou fait bannir votre IP 30 s). Trois échecs : 30 s de blocage. Une fois
+   sur trois : « Encore un, pour être sûr » (deux de plus au plus). Rien sous Playwright (EV_ON), sauf capForce(sorte) : la prochaine page. */
+const CAP_P = .06, CAP_GAP = 120e3, CAP_TRUST = 600e3, CAP_BLOCK = 30e3, CAP_KINDS = ['box', 'chats', 'mot', 'calc', 'robot'];
+let FF_GATE = null, capForced = '', capLast = 0;   // le captcha en attente (un site à la fois), la sorte imposée (tests), le dernier
+const CAP_CATS = [['🐈', 'un chat'], ['🐱', 'un chat'], ['😺', 'un chat'], ['🐈‍⬛', 'un chat noir'], ['😸', 'un chat qui rit'], ['🙀', 'un chat inquiet'], ['😻', 'un chat amoureux']];
+const CAP_NOT = [['🐅', 'un tigre', 'Le tigre est un grand chat. Pas un chat.'], ['🦁', 'un lion', 'Le lion non plus : le roi des animaux ne passe pas de captcha.'],
+  ['🐕', 'un chien', 'Un chien. C’était pourtant le plus facile.'], ['🦊', 'un renard', 'Le renard a l’air d’un chat. Il n’en est pas un.'],
+  ['💬', 'une bulle de discussion', '💬 : un chat, en anglais. Ici, on parle français.'], ['🐆', 'un léopard', 'Le léopard : un chat à l’échelle 10, donc pas un chat.'],
+  ['🦝', 'un raton laveur', 'Le raton laveur porte un masque : il se fait passer pour un chat.'], ['🤖', 'un robot', 'Le robot ne se sélectionne pas : c’est vous qu’on soupçonne.']];
+const CAP_WORDS = ['vendredi', 'rollback', 'miaou', 'jenesuispasunagent', 'hotfix', 'nonmerci', 'tokens', 'rebase'];
+const CAP_NUM = ['zéro', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf'];
+const capHostOk = u => /^https?:/i.test(u) && !/^https?:\/\/(localhost|(www\.)?(realmoon\.ai|addons\.firefaux\.vibe))([:/?#]|$)/i.test(u);
+const capGateFor = u => FF_GATE && capHostOk(u) && webHost(u) === FF_GATE.host ? FF_GATE : null;
+function capAgents() { return claudeOn ? panes.length : 0; }   // les agents qui tournent sur la machine (une fonction : les tests la remplacent)
+function capForce(kind = 'chats') { capForced = kind; }      // la prochaine page éligible demandera ce captcha (tests)
+function capWhy() {                                // pourquoi ce site vous soupçonne
+  const n = capAgents();
+  return pick([...(ffOn('ublock') ? ['Votre navigateur bloque nos 847 traqueurs : c’est suspect.'] : []), ...(n ? [`Trafic inhabituel depuis votre réseau : ${plural(n, 'agent')} y navigue${n > 1 ? 'nt' : ''}.`] : []),
+    'Un contrôle de routine. Nous en faisons un à chaque fois que vous en avez assez.', 'Vous avez cliqué trop vite. Ou trop lentement.', 'Votre adresse IP (203.0.113.42) a été vue avec des agents.']);
+}
+function capRoll(u) {                              // une page de plus : un captcha ? (go, à chaque nouvelle page)
+  const h = webHost(u), now = Date.now();
+  if (!capHostOk(u) || capGateFor(u) || (G.ff.capOk?.[h] || 0) > now) return;
+  const forced = capForced;
+  if (!forced) {
+    if (!EV_ON || now - capLast < CAP_GAP) return;
+    if (!chance(CAP_P * (/t[ée]l[ée]charger?\.vibe/i.test(h) ? 3.5 : 1) * (ffOn('ublock') ? 2 : 1))) return;
+  }
+  capForced = '';
+  capLast = now;
+  FF_GATE = null;
+  capOpen(h, forced || (/store\.agents\.vibe/i.test(h) && chance(.5) ? 'robot' : pick(['box', 'box', 'chats', 'chats', 'mot', 'calc'])));
+}
+function capOpen(h, kind, keep, msg = '') {        // un défi neuf ; keep : le même captcha (échecs, tours, raison)
+  const K = keep && FF_GATE ? FF_GATE : { host: h, fails: 0, round: 0, more: chance(.35) ? ri(1, 2) : 0, id: hex(12), why: capWhy(), block: 0 };
+  const C = { host: K.host, fails: K.fails, round: K.round, more: K.more, id: K.id, why: K.why, block: K.block, kind, msg, sel: new Set(), spin: 0 };
+  if (kind === 'chats') {
+    const n = ri(2, 4), mix = a => [...a].sort(() => Math.random() - .5);
+    C.tiles = mix([...mix(CAP_CATS).slice(0, n).map(([e, l]) => ({ e, l, cat: 1 })), ...mix(CAP_NOT).slice(0, 9 - n).map(([e, l, why]) => ({ e, l, cat: 0, why }))]);
+  } else if (kind === 'mot') { C.word = pick(CAP_WORDS); C.warp = [...C.word].map(() => [ri(-24, 24), ri(-7, 7), ri(-14, 14)]); }
+  else if (kind === 'calc') { C.a = ri(2, 9); C.b = ri(2, 9); C.wrong = C.a + C.b + pick([1, -1, 10]); }
+  return (FF_GATE = C);
+}
+function capFail(msg) {                            // un échec ; au troisième, 30 s de blocage
+  const C = FF_GATE;
+  if (C.fails + 1 >= 3) { C.fails = 3; C.block = Date.now() + CAP_BLOCK; return { msg: `Trois échecs : ${C.host} vous bloque 30 s. ${msg}`, k: 'block' }; }
+  capOpen(C.host, C.kind, true, msg).fails = C.fails + 1;
+  return { msg, k: 'fail' };
+}
+function capPass(how) {                            // réussi : la page (sauf « encore un ») ; le site vous croit dix minutes
+  const C = FF_GATE;
+  if (how !== 'agent' && C.round < C.more) {
+    capOpen(C.host, pick(['chats', 'mot', 'calc']), true, 'Merci. Encore un, pour être sûr.').round = C.round + 1;
+    return { msg: 'Merci. Encore un, pour être sûr.', k: 'more' };
+  }
+  (G.ff.capOk ||= {})[C.host] = Date.now() + CAP_TRUST;
+  FF_GATE = null;
+  if (how !== 'agent') ach('captchat');
+  saveGame();
+  return { pass: 1, k: 'pass', msg: `Vérifié : vous n’êtes pas un agent, d’après ${C.host}${C.round ? ` (au bout de ${C.round + 1} défis)` : ''}. Il vous croit pendant dix minutes.` };
+}
+function capAgentSolve() {                         // un agent s'en charge : des tokens, et trois issues
+  const C = FF_GATE, d = ri(2, 12) / 100, ag = capAgents() ? agentName(pick(panes)) : agentName({ n: 1 }), r = C.kind === 'robot' ? 0 : R();
+  if (IDLE) { G.bill += d; G.spent += d; }
+  const cost = `$${usdFine(d)} de tokens`;
+  if (r < .6) {
+    ach('bipboup');
+    const p = capPass('agent');
+    p.msg = C.kind === 'robot' ? `${ag} a répondu en 0,04 s (${cost}) : ${C.host} l’a reconnu comme agent. Vous restez derrière lui.`
+      : `${ag} a résolu le captcha en 0,2 s (${cost}). ${C.host} l’a reconnu humain. Vous, toujours pas.`;
+    return p;
+  }
+  if (r < .85) { const f = capFail(`${ag} a sélectionné toutes les cases, « pour être sûr » (${cost}).`); return f; }
+  C.block = Date.now() + CAP_BLOCK;
+  return { msg: `${ag} a essayé 412 fois en une seconde (${cost}) : ${C.host} a banni votre IP pendant 30 s.`, k: 'ban' };
+}
+function capAudio(C) {                             // le défi audio : il aide un peu
+  if (C.kind === 'chats') return `Défi audio : « miaou » ${C.tiles.filter(t => t.cat).length} fois, puis un rugissement. Le rugissement ne compte pas.`;
+  if (C.kind === 'mot') return `Défi audio : « ${[...C.word].map((c, i) => i === 2 ? 'chhh' : c).join(' · ')} ». Un aspirateur couvre la troisième lettre.`;
+  if (C.kind === 'calc') return `Défi audio : « ${CAP_NUM[C.a]} plus ${CAP_NUM[C.b]} ». Un agent chuchote « ${C.wrong} » par-dessus.`;
+  if (C.kind === 'robot') return 'Défi audio : le bruit d’un modem 56k. Si vous le comprenez, vous êtes un agent.';
+  return 'Défi audio : 14 secondes de musique d’attente, puis « cochez la case ».';
+}
+function capAct(a, v) {                            // une réponse au captcha → { msg, pass, k }
+  const C = FF_GATE;
+  if (a === 'new') { capOpen(C.host, C.kind, true); return { msg: 'Un autre défi. Le même, en fait, mélangé.', k: 'new' }; }
+  if (a === 'audio') return { msg: capAudio(C), k: 'audio' };
+  if (a === 'agent') return capAgentSolve();
+  if (a === 'box') {
+    const n = capAgents();
+    if (!n) return capPass();
+    capOpen(C.host, 'chats', true, `Activité d’agent détectée sur votre machine (${plural(n, 'agent')}). Un défi de plus.`);
+    return { msg: FF_GATE.msg, k: 'more' };
+  }
+  if (a === 'human') return capFail('Les humains n’ont pas accès à cette page. Revenez avec un agent.');
+  if (a === 'liar') return capFail('Menteur : vous avez bougé la souris comme un humain, en ligne courbe.');
+  if (a === 'wrong') return capFail(`L’agent a répondu ${C.wrong}, avec aplomb. C’était ${C.a + C.b}.`);
+  if (a === 'ok') {
+    const miss = C.tiles.filter((t, i) => t.cat && !C.sel.has(i)), trap = C.tiles.find((t, i) => !t.cat && C.sel.has(i));
+    if (!miss.length && !trap) return capPass();
+    return capFail(trap ? trap.why : `Il manquait ${plural(miss.length, 'chat')} : ${miss.map(t => t.e).join(' ')}.`);
+  }
+  if (a === 'answer') {
+    const t = String(v || '').trim(), x = t.toLowerCase().replace(/\s+/g, '');
+    if (C.kind === 'mot') return x === C.word ? capPass() : capFail(x ? `Ce n’était pas « ${t.slice(0, 30)} ». La casse ne compte pas ; la patience, si.` : 'Rien de tapé. Vos agents non plus, et pourtant ils sont passés.');
+    if (C.kind === 'calc') return +x === C.a + C.b && x !== '' ? capPass() : capFail(x ? `${C.a} + ${C.b} ne font pas ${t.slice(0, 12)}. Ni ${C.wrong}, quoi qu’en dise l’agent.` : 'Il fallait un nombre.');
+  }
+  return { msg: '', k: '' };
+}
+function webGate(u) {                              // la page du captcha, à la place de celle du site
+  let C = FF_GATE;
+  const now = Date.now(), h = C.host;
+  if (C.block && now >= C.block) C = capOpen(h, C.kind === 'robot' ? 'robot' : pick(['box', 'chats', 'mot', 'calc']), false, 'Le blocage est levé. On recommence.');
+  const n = capAgents(), top = `<p class="cg-site">${siteIco(u)}<b>${esc(h)}</b></p>`;
+  const foot = `<p class="dim cg-ray">ID de vérification : ${C.id} · ${n ? `${plural(n, 'agent')} détecté${n > 1 ? 's' : ''} sur votre réseau` : 'aucun agent détecté (pour l’instant)'}</p>`;
+  if (C.block) return { title: `Accès refusé · ${h}`, html: `<div class="wp cg">${top}<h1>Accès refusé</h1>
+    <p>Trop de tentatives depuis votre adresse IP (203.0.113.42). ${esc(h)} vous laisse réessayer dans <b data-live="capwait">${Math.ceil((C.block - now) / 1000)} s</b>.</p>
+    <p class="dim">Puis rechargez la page (↻). En attendant, vos agents y entrent très bien : ils ont été reconnus humains.</p>${foot}</div>` };
+  const q = (b, t) => `<p class="cg-q"><b>${b}</b><span>${t}</span></p>`, form = num => `<form class="cg-f" data-cgf><input name="r" autocomplete="off" spellcheck="false" autocapitalize="off"${num ? ' inputmode="numeric"' : ''} aria-label="Votre réponse"><button class="wp-buy">Vérifier</button></form>`;
+  const body = C.kind === 'box' ? `<button type="button" class="cg-chk${C.spin ? ' spin' : ''}" data-cg="box" role="checkbox" aria-checked="false"${C.spin ? ' aria-busy="true"' : ''}><span class="b" aria-hidden="true"></span>Je ne suis pas un agent</button>`
+    : C.kind === 'chats' ? `${q('Sélectionnez toutes les cases contenant un chat.', 'Tous les chats. Rien que les chats.')}<div class="cap-grid cg-grid">${C.tiles.map((t, i) => `<button type="button" class="cap-t cg-t" data-cg="t${i}" aria-pressed="${C.sel.has(i)}" aria-label="${esc(t.l)}"><span aria-hidden="true">${t.e}</span></button>`).join('')}</div>
+      <button type="button" class="wp-buy cg-ok" data-cg="ok">Vérifier</button>`
+    : C.kind === 'mot' ? `${q('Recopiez les caractères ci-dessous.', 'Sans espace. La casse ne compte pas.')}<p class="cg-word" aria-label="Un mot déformé (le défi audio aide un peu)">${[...C.word].map((c, i) => `<span style="transform: rotate(${C.warp[i][0]}deg) translateY(${C.warp[i][1]}px) skewX(${C.warp[i][2]}deg)">${esc(c)}</span>`).join('')}</p>${form(0)}`
+    : C.kind === 'calc' ? `${q(`Combien font ${C.a} + ${C.b} ?`, 'Une question de sécurité. Les agents la ratent une fois sur deux, avec aplomb.')}${form(1)}<button type="button" class="dl-real" data-cg="wrong">Utiliser la réponse de l’agent (${C.wrong})</button>`
+    : `${q('Ce site est réservé aux agents.', 'Prouvez que vous en êtes un : répondez en moins de 0,2 s, sans bouger la souris.')}<div class="cg-row"><button type="button" data-cg="liar">Je suis un agent</button><button type="button" data-cg="human">Je suis humain</button></div>`;
+  return { title: `Un instant… · ${h}`, html: `<div class="wp cg">${top}<h1>${C.kind === 'robot' ? 'Vérifions que vous êtes un agent' : 'Vérifions que vous n’êtes pas un agent'}</h1>
+    <p class="dim">${esc(h)} doit vérifier votre connexion avant de continuer. ${esc(C.why)}</p>
+    ${C.msg ? `<p class="cg-msg" role="status">${esc(C.msg)}</p>` : ''}
+    <div class="cg-box">${body}
+      <div class="cg-tools"><button type="button" data-cg="audio">🔊 Défi audio</button><button type="button" data-cg="new">↻ Autre défi</button><button type="button" data-cg="agent">${C.kind === 'robot' ? 'Laisser un agent répondre' : 'Faire résoudre par un agent'}</button></div>
+      <div class="cg-brand"><b>=^･ω･^= CAPTCHAT</b><span>Protection anti-agents · Confidentialité · Conditions</span></div></div>
+    ${C.fails ? `<p class="dim">${C.fails} échec${C.fails > 1 ? 's' : ''} sur 3.</p>` : ''}${foot}</div>` };
+}
 const FF_AGENT_Q = ['comment centrer une div', 'centrer une div css 2026', 'is it legal to deploy on friday', 'annuler git push --force', 'rm -rf / est-ce grave',
   'comment quitter vim', 'regex email valide', 'pourquoi mon code marche', 'pourquoi mon code ne marche pas', 'tests unitaires obligatoires ?'];   // ce que les agents cherchent tout seuls
 function ffMenuHtml(z) {                          // le menu ☰ : le zoom, les marque-pages, les modules
@@ -14987,6 +15162,7 @@ const WEB_LIVE = {
   money: () => `$${usd(G.money)}`,
   val: () => bigMoney(valuation()),               // bourse.vibe : la valorisation
   inc: () => incBand(),                           // status.vibe : l'incident en cours
+  capwait: () => { const s = FF_GATE?.block ? Math.ceil((FF_GATE.block - Date.now()) / 1000) : 0; return s > 0 ? `${s} s` : 'maintenant : rechargez (↻)'; },   // CAPTCHAT : le blocage
   world: () => worldBand(),                       // Vibegle : la panne du monde en cours
   pcnow: () => {
     const s = hwState(), v = pcVerdict(s);
@@ -16796,6 +16972,7 @@ const SITE = {
       [['Recommandés', 'https://addons.firefaux.vibe/'], ['Thèmes (0)', null], ['Mes modules', 'about:addons']], null),
     foot: ['Modules vérifiés par une personne, le lundi', 'Signaler un module (personne ne lit)', 'Ce site ne marche bien que dans Firefaux'] },
   local: { re: /^https?:\/\/localhost:3000/i, ico: ['◆', '#111'], tone: () => claudeOn ? 'sombre' : 'ff' },   // le serveur de dev arrêté : la page d'erreur de Firefaux
+  cap: { ico: ['✓', '#0f766e'], tone: 'clair' },   // CAPTCHAT (P90) : sa page à lui, la même sur tous les sites (pas de re : jamais une adresse)
   err: { ico: ['!', '#4a4953', '#f4f3f8'], tone: 'ff' },   // une adresse hallucinée : la page d'erreur de Firefaux
 };
 const TOUR_WEB = ['store', 'matos', 'githype', 'lolama', 'telecharge', 'vibank', 'urssaf', 'bourse', 'status', 'so', 'actu', 'linked', 'local'];   // les treize tuiles de l'accueil (un succès)
@@ -17074,13 +17251,13 @@ function makeBrowser() {
   let reader = false, curArt = null;               // le mode lecture (actu.vibe), et l'article affiché
   function draw(keep) {
     if (!keep) reader = false;
-    const r = webRoute(url), top = page.scrollTop;
+    const gate = capGateFor(url), r = gate ? webGate(url) : webRoute(url), top = page.scrollTop;   // CAPTCHAT (P90) : le captcha d'abord
     curArt = r.art || null;
     seen = cartVer;
     title = r.title;
     doc.innerHTML = reader && curArt ? readerHtml(curArt) : r.html;
-    if (web() && !(reader && curArt)) { if (ffAdsOn()) doc.insertAdjacentHTML('afterbegin', ffAdBanner(adPick)); else if (!keep) ffBlocked++; }   // le bandeau de pub, ou une pub bloquée de plus
-    const sk = reader && curArt ? 'ff' : siteOf(url), S = SITE[sk];   // la charte du site (le mode lecture : celle de Firefaux)
+    if (web() && !gate && !(reader && curArt)) { if (ffAdsOn()) doc.insertAdjacentHTML('afterbegin', ffAdBanner(adPick)); else if (!keep) ffBlocked++; }   // le bandeau de pub, ou une pub bloquée de plus
+    const sk = gate ? 'cap' : reader && curArt ? 'ff' : siteOf(url), S = SITE[sk];   // la charte du site (le mode lecture : celle de Firefaux)
     const tone = typeof S.tone === 'function' ? S.tone() : S.tone, hd = S.head?.(url);   // le ton peut dépendre de l'état (localhost : le serveur dort ou non)
     if (tone) { el.dataset.site = sk; el.dataset.tone = tone; } else { delete el.dataset.site; delete el.dataset.tone; }
     if (hd) { doc.insertAdjacentHTML('afterbegin', hd); doc.insertAdjacentHTML('beforeend', `<footer class="sf">${S.foot.map(t => `<span>${t}</span>`).join('')}</footer>`); }   // l'en-tête au-dessus du bandeau de pub, comme partout
@@ -17111,6 +17288,7 @@ function makeBrowser() {
     adPick = ri(0, 99);
     if (push && u !== url) { back.push(url); fwd = []; }
     url = u;
+    if (push) capRoll(u);                         // CAPTCHAT (P90) : au hasard, le site veut savoir si vous êtes un agent
     const ms = reducedMotion.matches ? 0 : Math.round((140 + 1100 * (1 - Math.min(1, hwState().f)) + (part('disk').io < .9 ? 260 : 0)) * (ffCk()[webHost(u)] === 'all' ? 1.3 : 1));   // cookies acceptés : leurs traqueurs se chargent aussi
     load.style.transition = 'none';
     load.style.width = '0';
@@ -17132,7 +17310,7 @@ function makeBrowser() {
       load.style.transition = 'none';
       load.style.width = '0';
       draw(false);
-      if (web()) { if (chance(.55)) popOpen(); if (chance(.25)) popOpen(); }   // des pop-ups (ou des pubs bloquées)
+      if (web() && !capGateFor(url)) { if (chance(.55)) popOpen(); if (chance(.25)) popOpen(); }   // des pop-ups (ou des pubs bloquées)
       if (nextNote) { flash(nextNote); nextNote = ''; }   // un onglet réveillé, le dernier rouvert : leur message, une fois la page là
       else if (ms > 700) flash(`Page chargée en ${frx((ms / 1000).toFixed(1))} s : votre PC fait de son mieux.`);
     }, ms);
@@ -17169,6 +17347,13 @@ function makeBrowser() {
       else if (a === 'none') { ckSet('none'); flash('Tout refusé. Le bouton était là, tout en bas, en tout petit : c’est légal.'); }
       else { const on = [...ckl.querySelectorAll('[data-ckc]')].some(c => c.checked); ckSet(on ? 'perso' : 'none'); flash(on ? 'Choix enregistrés. L’intérêt légitime, lui, a choisi pour vous.' : 'Tout décoché, tout refusé.'); }
       return;
+    }
+    const cg = e.target.closest('[data-cg]');
+    if (cg) {                                     // CAPTCHAT (P90) : une case (sans redessiner), ou une réponse
+      const a = cg.dataset.cg, C = capGateFor(url);
+      if (!C) return;
+      if (/^t\d+$/.test(a)) { const i = +a.slice(1); if (C.sel.has(i)) C.sel.delete(i); else C.sel.add(i); cg.setAttribute('aria-pressed', C.sel.has(i)); return; }
+      return capDo(a);
     }
     if (cp) {
       const a = cp.dataset.cap;
@@ -17262,8 +17447,26 @@ function makeBrowser() {
     const c = e.target.closest('[data-ckc="li"]');
     if (c && !c.checked) setTimeout(() => { if (c.isConnected) { c.checked = true; flash('L’intérêt légitime s’est recoché tout seul : il est légitime, on vous dit.'); } }, 1200);
   });
+  function capDo(a, v) {                          // CAPTCHAT (P90) : la réponse, puis la page (réussi) ou le défi suivant
+    const C = capGateFor(url);
+    if (!C || C.spin) return;
+    if (C.block > Date.now()) return flash(`Encore ${Math.ceil((C.block - Date.now()) / 1000)} s de blocage. Vos agents, eux, ont déjà changé d’IP.`);
+    if (a === 'box') {                            // la case : une roue qui tourne, puis le verdict
+      C.spin = 1; draw(true);
+      setTimeout(() => { C.spin = 0; if (FF_GATE === C && capGateFor(url) === C) capShow(capAct('box')); }, reducedMotion.matches ? 0 : 1100);
+      return;
+    }
+    capShow(capAct(a, v));
+  }
+  function capShow(r) {
+    if (r.pass) { nextNote = r.msg; go(url, false); return; }
+    draw(true);
+    flash(r.msg);
+    if (!FF_TOUCH.matches) doc.querySelector('.cg-f input')?.focus({ preventScroll: true });   // au doigt : pas de clavier qui surgit
+  }
   el.addEventListener('submit', e => {
     e.preventDefault();
+    if (e.target.matches('[data-cgf]')) { capDo('answer', e.target.querySelector('input').value); return; }
     if (e.target.matches('.wb-url')) { go(input.value); input.blur(); }
     else if (e.target.matches('.wb-dvi')) { const ci = e.target.querySelector('input'); devRun(ci.value); ci.value = ''; }
     else if (e.target.matches('[data-search]')) go(`vibe://recherche?q=${encodeURIComponent(e.target.q.value)}`);
