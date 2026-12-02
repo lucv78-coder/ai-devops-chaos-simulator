@@ -192,6 +192,11 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 }
 #shell[hidden] { display: none; }
 #shell-out { overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--rule) transparent; }
+#shell-form.pw #shell-in { color: transparent; caret-color: transparent; }   /* sudo, passwd : rien de ce qu'on tape ne s'affiche (P83) */
+#shell-form.pw #shell-in::selection { background: transparent; }
+#shell-pwl { display: none; }
+#shell-form.pw #shell-pwl { display: inline; white-space: pre; }
+#shell-form.pw .prompt > span:not(#shell-pwl) { display: none; }
 #shell-out .ln { height: auto; min-height: var(--lh); white-space: pre-wrap; overflow-wrap: anywhere; }
 #shell-form { display: flex; align-items: center; gap: 1ch; height: var(--lh); }
 #shell-form .prompt { display: flex; gap: 1ch; min-width: 0; max-width: 45%; color: var(--green); white-space: pre; }
@@ -2305,7 +2310,7 @@ button, a[href], label, summary, select, textarea, input:not([type="range"]), [r
     <div id="shell-out" class="sh-out" role="log" aria-live="polite"></div>
     <div id="shell-sugg" role="toolbar" aria-label="Suggestions de commandes"></div>
     <form id="shell-form" autocomplete="off">
-      <label class="prompt" for="shell-in"><span id="shell-user"></span><span id="shell-dir"></span><span id="shell-info" hidden></span><span id="shell-sym">❯</span><span id="shell-rs"></span></label>
+      <label class="prompt" for="shell-in"><span id="shell-pwl"></span><span id="shell-user"></span><span id="shell-dir"></span><span id="shell-info" hidden></span><span id="shell-sym">❯</span><span id="shell-rs"></span></label>
       <input id="shell-in" type="text" spellcheck="false" autocapitalize="off" autocorrect="off" enterkeyhint="go" aria-label="Commande du terminal">
       <button type="submit" id="shell-go" tabindex="-1" aria-label="Lancer la commande">↵</button>
     </form>
@@ -2454,7 +2459,7 @@ const B = () => ri(2, 14);                       // delay between lines of a bur
 const H = (...parts) => ({ h: parts.map(p => Array.isArray(p) ? `<span class="${p[1]}">${esc(p[0])}</span>` : esc(p)).join('') });
 let capt = null, shIn = null, shErrs = 0;   // le shell : capt, la sortie d'une étape de tube (ou d'une redirection) gardée au lieu d'être affichée ; shIn, son entrée standard ; shErrs, les erreurs affichées (pour && et ||)
 
-const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.104', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
+const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.105', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
 /* réglages du joueur, gardés dans ce navigateur (la liste modulable SETTINGS est plus bas) */
 const PREFS_KEY = 'aidcs:prefs';
 const PREFS = (() => { try { const o = JSON.parse(localStorage.getItem(PREFS_KEY)); return o && typeof o === 'object' ? o : {}; } catch { return {}; } })();
@@ -3334,6 +3339,7 @@ const ACH = [
   { id: 'enferme', g: '⊘', n: 'Enfermé dehors', d: 'Activer le pare-feu sans autoriser ssh, et le découvrir à la reconnexion.', p: 2.9, h: 1 },
   { id: 'sixfacons', g: '⑥', n: 'Six façons de fuir', d: 'Voir votre clé d’API fuiter des six façons : un commit, la CI, le JavaScript du site, Docker, StackUnderflow, npm.', p: 1.1 },
   { id: 'enmemoire', g: '*', n: 'Encore en mémoire', d: 'Lister un dossier avec echo *, faute de ls : il n’existe plus.', p: 3.4 },
+  { id: 'troisessais', g: '#3', n: 'Désolé, essayez de nouveau', d: 'Rater trois fois son propre mot de passe sudo.', p: 7.7, h: 1 },
   { id: 'all', g: '★', n: '100 %', d: 'Débloquer tous les autres succès.', p: .1 },
 ];
 const ACH_ON = IDLE && !SANDBOX, ACH_BY = Object.fromEntries(ACH.map(a => [a.id, a]));
@@ -4109,6 +4115,7 @@ function termUse(n) {                              // ce terminal devient celui 
   U.act = false;
   shellIn.value = U.input || '';
   updateCwd();
+  pwMode();                                        // ce terminal attend-il un mot de passe ? (P83)
   if (xfOn) {                                      // le vrai terminal passe dans la fenêtre choisie ; la fenêtre quittée garde sa sortie, vivante
     if (xw[n]) xw[n].body.replaceChildren(shell);
     if (xw[from]) xw[from].body.replaceChildren(termBox(T));
@@ -4573,7 +4580,7 @@ function vimCmd(args, sudo) {
   if (!installed.has('vim')) return notInstalled('vim', 'vim');
   const f = args.find(a => !a.startsWith('-') && !a.startsWith('+')), segs = f ? resolvePath(f) : null, n = segs && nodeAt(segs);
   if (n?.d) { fsErr('vim', `« ${f} » est un répertoire`); return false; }
-  if (sudo) shellPrint(H([`[sudo] mot de passe pour ${USER} : ********`, 'dim'], ['   (deviné par un agent : « vendredi »)', 'dim']));
+  if (sudo) void 0;
   const t = n && !n.b ? (n.t || '') : '';
   vimS = { segs, buf: t ? t.split('\n') : [], was: t, ins: false, t0: Date.now(), tries: 0, sudo };
   vimLabel();
@@ -4982,7 +4989,7 @@ function cronEditDone() {                           // nano refermé : la cronta
 }
 function crontabCmd(a, sudo) {
   const f = a.find(x => /^-[lre]$/.test(x)) || '', file = a.find(x => !x.startsWith('-')), key = sudo ? 'root' : 'u', who = sudo ? 'root' : USER, mal = !sudo && G.mal.cron;
-  if (sudo) shellPrint(H([`[sudo] mot de passe pour ${USER} : ********`, 'dim'], ['   (deviné par un agent : « vendredi »)', 'dim']));
+  if (sudo) void 0;
   if (f === '-l') {
     const t = G.cron[key] || '';
     if (!t.trim() && !mal) { shellPrint(`pas de crontab pour ${who}`); return false; }
@@ -5360,6 +5367,7 @@ const PRE_HELP_LINES = () => [
     [H(['  keys              ', 'org'], 'la clé d’API des agents : keys rotate pour la révoquer si elle a fuité'), '', 20],
     [H(['  mail              ', 'org'], 'le courrier : clients, investisseurs, URSSAF, hameçonnage · mail <n> pour lire (mutt, Blunderbird : sudo apt install blunderbird)'), '', 20]] : []),
   [H(['  tskill <nom|PID>  ', 'org'], 'arrêter un programme (tskill htop) ou, une fois lancés, les agents (tskill codex)'), '', 20],
+  [H(['  sudo · passwd    ', 'org'], 'sudo <commande> : votre mot de passe (le premier sudo le fait choisir ; pas un vrai !), 15 minutes par terminal · sudo -k, -l · passwd le change'), '', 20],
   [H(['  ps aux · kill PID ', 'org'], 'les vrais : ps, pgrep, kill -l, kill -- -PGID (un groupe), pkill, killall (et sudo kill, avec son bug)'), '', 20],
   [H(['  ping · ip a · ss  ', 'org'], 'le réseau : ping, ip a, ip r, ss -tulpn, traceroute, nmap, nc -zv, sudo ufw status, curl ifconfig.me'), '', 20],
   [H(['  xfce · startx     ', 'org'], 'bureau Xfce : fenêtres, menu, fichiers (thunar), éditeur (mousepad), PDF (atril), navigateur (firefaux), succès (steam), musique (vlc)'), '', 20],
@@ -6237,7 +6245,7 @@ const FS_CMDS = {
 };
 
 /* complétion Tab : noms de commandes, puis chemins */
-const COMPLETE_CMDS = ['lscpu', 'nproc', 'ping', 'ip', 'ss', 'netstat', 'traceroute', 'tracepath', 'nmap', 'nc', 'telnet', 'ufw', 'hostname', 'ifconfig', 'ps', 'pgrep', 'pidof', 'pkill', 'killall', 'agents', 'apt', 'apt-get', 'atop', 'atril', 'bunker', 'alias', 'bash', 'cat', 'cd', 'chmod', 'cp', 'git', 'sleep', 'find', 'history', 'man', 'mv', 'omv', 'source', 'vi', 'vim', 'yes', 'type', 'unalias', 'which', 'grep', 'head', 'less', 'sort', 'tail', 'tee', 'uniq', 'wc', 'claude', 'clear', 'codex', 'coffee', 'cost', 'date', 'echo', 'fallout', 'firefaux', 'free', 'help', 'htop', 'layout', 'lead', 'ls', 'mistral', 'mkdir', 'mousepad', 'nano',
+const COMPLETE_CMDS = ['passwd', 'su', 'lscpu', 'nproc', 'ping', 'ip', 'ss', 'netstat', 'traceroute', 'tracepath', 'nmap', 'nc', 'telnet', 'ufw', 'hostname', 'ifconfig', 'ps', 'pgrep', 'pidof', 'pkill', 'killall', 'agents', 'apt', 'apt-get', 'atop', 'atril', 'bunker', 'alias', 'bash', 'cat', 'cd', 'chmod', 'cp', 'git', 'sleep', 'find', 'history', 'man', 'mv', 'omv', 'source', 'vi', 'vim', 'yes', 'type', 'unalias', 'which', 'grep', 'head', 'less', 'sort', 'tail', 'tee', 'uniq', 'wc', 'claude', 'clear', 'codex', 'coffee', 'cost', 'date', 'echo', 'fallout', 'firefaux', 'free', 'help', 'htop', 'layout', 'lead', 'ls', 'mistral', 'mkdir', 'mousepad', 'nano',
   'model', 'npm', 'npx', 'pwd', 'reboot',
   'restart', 'rm', 'rmdir', 'score', 'curl', 'pip', 'uv', 'wiki', 'smartctl', 'logitheque', 'xfce4-settings-manager', 'xfdesktop-settings', 'xfce4-session-settings', 'xfce4-panel', 'ipo', 'defi', 'pr', 'gh', 'actu', 'equipe', 'keys', 'incident', 'mail', 'mutt', 'blunderbird', 'journalctl', 'systemctl', 'kubectl', 'certbot', 'dig', 'df', 'tmux', 'xfce4-terminal', 'mc', 'lynx', 'nvlc', 'steamcmd', 'moon', 'xfce4-about', 'clamscan', 'freshclam', 'crontab', 'plateformes', 'switch', 'bg', 'ultracode', 'xhigh', 'flash', 'lolama', 'studiolm', 'sensors', 'settings', 'license', 'startx', 'status', 'store', 'thunar', 'touch', 'trash', 'trash-empty', 'trash-list', 'trash-put', 'trash-restore', 'tree', 'tskill', 'vibe', 'vlc', 'whoami', 'xfce'];
 // commandes de Claude Code : elles n'existent pas tant que « claude » n'est pas lancé
@@ -7110,6 +7118,13 @@ async function runCommand(raw, inner = false) {   // inner : une étape de tube 
   if (!inner || aliased) { const P = shPlan(cmd); if (P) return shRun(P); }
   { const gw = argv(cmd), ge = sysGate(gw[0]) || (gw[0] === 'sudo' ? sysGate(gw[1]) : '');   // P81 : un programme se charge depuis le disque
     if (ge) return sysGateSay(ge); }
+  if (/^sudo(\s|$)/.test(cmd)) {                  // le vrai sudo (P83) : le mot de passe, ou le ticket de ce terminal
+    const S = await sudoPre(cmd);
+    if (!S.go) return S.r;
+    if (S.again) cmd = cmd.replace(/^sudo\s+-[kK]\s+/, 'sudo ');
+  }
+  if (/^passwd(\s|$)/.test(cmd) || /^sudo passwd(\s|$)/.test(cmd)) return passwdCmd(argv(cmd).slice(cmd.startsWith('sudo') ? 2 : 1), cmd.startsWith('sudo'));
+  if (/^su(\s|$)/.test(cmd)) return suCmd();
   if (mode === 'idle' && !hackGame) {               // un script : ./ship.sh, ~/x.sh, bash x.sh (un binaire par son chemin : le programme)
     const X = shScriptOf(cmd);
     if (X?.cmd) return runCommand(X.cmd, true);
@@ -7117,7 +7132,7 @@ async function runCommand(raw, inner = false) {   // inner : une étape de tube 
     if (X) return shScript(X.segs, X.label);
   }   // (un alias peut en contenir : yolo='rm -rf node_modules && npm i')   // des tubes, des redirections, des enchaînements           // partie de hack en cours : tout ce qu'on tape est une tentative
   if (/^(sudo )?(reboot|systemctl reboot|shutdown -r( now)?|init 6)$/.test(low) && (head !== 'sudo' || installed.has('sudo'))) {   // BIOS compris (DEL : le setup)
-    if (head === 'sudo') shellPrint(H([`[sudo] mot de passe pour ${USER} : ********`, 'dim'], ['   (deviné par un agent : « vendredi »)', 'dim']));
+    if (head === 'sudo') void 0;
     return pcReboot();
   }
 
@@ -7219,7 +7234,7 @@ async function runCommand(raw, inner = false) {   // inner : une étape de tube 
   if (KILL_CMDS.includes(progCmd)) return killCmd(progCmd, head === 'sudo' ? rest.slice(1) : rest);   // tskill codex, tskill htop…
   if (cliWord === 'smartctl') {                  // la santé du disque : SMART (il faut smartmontools, et sudo)
     if (!installed.has('smartmontools')) return notInstalled('smartctl', 'smartmontools');
-    if (head === 'sudo') shellPrint(H([`[sudo] mot de passe pour ${USER} : ********`, 'dim'], ['   (deviné par un agent : « vendredi »)', 'dim']));
+    if (head === 'sudo') void 0;
     return smartCmd(cmd.trim().split(/\s+/).slice(head === 'sudo' ? 2 : 1), head === 'sudo');   // options sensibles à la casse : -H n'est pas -h
   }
   if (cliWord === 'freshclam') return freshclamCmd(head === 'sudo');                   // ClamAV : la base de signatures
@@ -7323,7 +7338,7 @@ async function runCommand(raw, inner = false) {   // inner : une étape de tube 
     return shellPrint('… sauf que pour l’installer, il faut sudo. Reste la sauvegarde de jeudi : au game over d’un kernel panic, J la restaure (sudo compris, vos fichiers non).', 'dim');
   }
   if (head === 'sudo' && sudoable((words[1] || '').toLowerCase())) {
-    shellPrint(H([`[sudo] mot de passe pour ${USER} : ********`, 'dim'], ['   (deviné par un agent : « vendredi »)', 'dim']));
+    void 0;
     sub = words[1].toLowerCase();
     words = words.slice(1);
     sudo = true;
@@ -7811,7 +7826,7 @@ const KILL_PROCPS_USAGE = [['', '', 0], ['Utilisation :', '', 0], [' kill [optio
   [' -L, --table            lister les noms de signaux en tableau', '', 0], ['', '', 0], ['Pour plus de détails, consultez kill(1).', '', 0]];
 async function killReal(a, o) {                    // kill : zsh (o.ext faux) ou /bin/kill de procps (o.ext) ; o.root : sudo
   const E = m => shellPrint(H(['kill: ', 'errc'], m));
-  if (o.root) shellPrint(H([`[sudo] mot de passe pour ${USER} : ********`, 'dim'], ['   (deviné par un agent : « vendredi »)', 'dim']));
+  if (o.root) void 0;
   a = a.map(x => x === '$$' ? String(termPid(ctxCur.n)) : x);
   if (!a.length) return o.ext ? printLines(KILL_PROCPS_USAGE) : E('not enough arguments');
   if (['-l', '--list', '-L', '--table'].includes(a[0])) {
@@ -7870,7 +7885,7 @@ async function killReal(a, o) {                    // kill : zsh (o.ext faux) ou
   return ok ? undefined : false;
 }
 async function pkillCmd(name, a, o) {              // pkill (procps : un motif, -f la ligne entière) · killall (psmisc : le nom exact)
-  if (o.root) shellPrint(H([`[sudo] mot de passe pour ${USER} : ********`, 'dim'], ['   (deviné par un agent : « vendredi »)', 'dim']));
+  if (o.root) void 0;
   let sig = 15, full = false, exact = name === 'killall', user = '', echo = false, quiet = false;
   const pats = [], E = m => shellPrint(H([`${name}: `, 'errc'], m));
   for (let i = 0; i < a.length; i++) {
@@ -8079,7 +8094,7 @@ function ssCmd(a, sudo, netstat) {                 // ss -tulpn (iproute2) · ne
   const svc = loc => { if (num) return loc; const p = sockPort(loc); return NET_PORTS[p] && NET_PORTS[p] !== 'unknown' ? loc.replace(/:\d+$/, ':' + NET_PORTS[p]) : loc; };
   let hidden = false;
   const who = x => { if (!proc || !x.p) return ''; if (!sudo && x.p.u !== USER) { hidden = true; return netstat ? '-' : ''; } return netstat ? `${x.p.pid}/${x.p.comm}` : `users:(("${x.p.comm}",pid=${x.p.pid},fd=${3 + x.p.pid % 20}))`; };
-  if (sudo) shellPrint(H([`[sudo] mot de passe pour ${USER} : ********`, 'dim']));
+  if (sudo) void 0;
   const out = [];
   if (netstat) {
     out.push(lis ? 'Connexions Internet actives (seulement serveurs)' : all ? 'Connexions Internet actives (serveurs et établies)' : 'Connexions Internet actives (sans serveurs)');
@@ -8133,7 +8148,7 @@ async function nmapCmd(a, sudo) {                  // nmap [-sV] [-sn] cible (un
   const tgt = a.filter(x => !x.startsWith('-')).pop() || '', ver = a.includes('-sV') || a.includes('-A'), ping = a.includes('-sn');
   const stamp = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())} CET`; };
   if (!tgt) return printLines([['Nmap 7.95 ( https://nmap.org )', '', 0], ['Usage: nmap [Scan Type(s)] [Options] {target specification}', '', 0], ['EXEMPLES : nmap localhost · nmap -sV 192.168.1.42 · nmap -sn 192.168.1.0/24', '', 0]]);
-  if (sudo) shellPrint(H([`[sudo] mot de passe pour ${USER} : ********`, 'dim']));
+  if (sudo) void 0;
   const J = startJob(), t0 = performance.now();
   shellPrint(`Starting Nmap 7.95 ( https://nmap.org ) at ${stamp()}`);
   const report = (name, ip, ports) => {
@@ -8186,7 +8201,7 @@ function ncCmd(w, a) {                             // nc -zv hôte port · nc h�
 function ufwCmd(a, sudo) {                         // ufw : status, enable, disable, allow, deny, reject, limit, delete, default, reset, app list (en français)
   const U = G.ufw, c = (a[0] || '').toLowerCase(), say = t => shellPrint(t);
   if (!sudo) return shellPrint(H(['ERREUR : ', 'errc'], 'vous devez être root pour exécuter ce script'));
-  shellPrint(H([`[sudo] mot de passe pour ${USER} : ********`, 'dim']));
+  void 0;
   const portsOf = x => { const k = String(x || '').toLowerCase().replace(/\/(tcp|udp)$/, ''); return UFW_SVC[k] || (/^\d+$/.test(k) ? [k] : null); };
   if (!c || c === 'help' || c === '--help') return printLines([['Utilisation : ufw COMMANDE', '', 0], ['  enable · disable · status [verbose|numbered] · allow|deny|reject|limit <port|service> · delete <règle|N> · default allow|deny incoming · reset · app list', '', 0]]);
   if (c === 'status') {
@@ -8307,6 +8322,122 @@ function lscpuCmd(a) {
   ]);
 }
 function nprocCmd(a) { shellPrint(String(part('cpu').thr)); }   // nproc, nproc --all : les threads
+
+/* ---------- le vrai sudo (P83) ----------
+   Le premier sudo fait choisir un mot de passe (passwd le change), avec l'avertissement : pas un vrai mot de passe, il reste dans ce
+   navigateur (haché, mais un jeu n'est pas un coffre-fort) et part avec un export de la partie. Ensuite, sudo le demande, sans écho, comme
+   un vrai terminal : « Désolé, essayez de nouveau. », trois essais au plus ; réussi, il vaut 15 minutes, dans ce terminal seulement (un
+   ticket par terminal, comme tty_tickets). sudo -k (ou -K) l'oublie, -v le renouvelle, -l liste les droits, -n ne demande rien ; le sermon
+   de la première fois. su : root est verrouillé, comme sur Ubuntu. Sous Playwright, sudo ne demande rien (comme NOPASSWD), sauf avec &sudo=1. */
+const SUDO_KEY = 'aidcs:sudo', SUDO_TTL = 15 * 60e3, SUDO_FREE = !!navigator.webdriver && Q.get('sudo') !== '1';
+function sudoConf() { try { return JSON.parse(localStorage.getItem(SUDO_KEY)) || {}; } catch { return {}; } }
+function sudoSave(o) { try { localStorage.setItem(SUDO_KEY, JSON.stringify({ ...sudoConf(), ...o })); } catch { /* navigation privée : tant pis */ } }
+function pwHash(pw, salt) {                        // un hachage (cyrb53, répété) : pas du bcrypt, d'où l'avertissement
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  const str = `${salt}:${pw}`;
+  for (let r = 0; r < 1500; r++) for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i) + r; h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0');
+}
+const pwOk = pw => { const c = sudoConf(); return !!c.h && pwHash(pw, c.salt) === c.h; };
+function pwMode() {                                // la ligne de saisie : l'invite du mot de passe, et rien de ce qu'on tape ne s'affiche
+  const T = TERMS[liveTerm], on = !!T?.pw;
+  shellForm.classList.toggle('pw', on);
+  $('#shell-pwl').textContent = on ? T.pw.label : '';
+  shellIn.type = on ? 'password' : 'text';         // au doigt : pas de suggestions du clavier, qui apprendraient le mot de passe
+}
+async function pwAsk(label) {                      // une saisie sans écho (sudo, passwd, su) : → le texte, ou null (Ctrl+C)
+  const T = ctxCur, c0 = capt;
+  const v = await new Promise(res => { T.pw = { label, res }; pwMode(); });
+  T.pw = null;
+  pwMode();
+  ctxLoad(T);
+  capt = null;                                     // l'invite reste à l'écran, même au milieu d'un tube ; ce qu'on a tapé, jamais
+  shellPrint(label.trimEnd() + (v === null ? ' ^C' : ''));
+  capt = c0;
+  return v;
+}
+function pwTake(v) {                               // Entrée pendant une saisie de mot de passe : pour elle, pas pour le shell (ni l'historique)
+  const T = TERMS[liveTerm];
+  if (!T?.pw?.res) return false;
+  T.pw.res(v);
+  return true;
+}
+const SUDO_LECTURE = [['', '', 0], ['Nous espérons que vous avez reçu les instructions habituelles de votre administrateur système local.', '', 0],
+  ['Cela se résume généralement à ces trois choses :', '', 0], ['', '', 0], ['    #1) Respectez la vie privée des autres.', '', 0], ['    #2) Réfléchissez avant de taper.', '', 0],
+  ['    #3) De grands pouvoirs confèrent de grandes responsabilités.', '', 0], ['', '', 0], ['(L’administrateur système local, c’est vous. Les agents ont lu « grands pouvoirs ».)', 'dim', 0], ['', '', 0]];
+async function passwdSet(first, root = false) {    // choisir le mot de passe (le premier sudo, ou passwd) : avec l'avertissement
+  shellPrint(H(['⚠ Ne mettez pas un vrai mot de passe. ', 'wrn'], ['Il reste dans ce navigateur (haché, mais un jeu n’est pas un coffre-fort) et part avec un export de la partie. « vendredi » fera très bien l’affaire.', 'dim']));
+  if (first) shellPrint(H(`Aucun mot de passe n’est défini pour ${USER} : choisissez-en un (au moins 6 caractères ; `, ['passwd', 'org'], ' le changera).'));
+  for (let i = 0; i < 3; i++) {
+    const a = await pwAsk('Nouveau mot de passe : ');
+    if (a === null) { shellPrint(H(['passwd : ', 'errc'], 'le mot de passe n’a pas été modifié')); return false; }
+    if (a.length < 6) { shellPrint('MOT DE PASSE INCORRECT : le mot de passe comporte moins de 6 caractères'); continue; }
+    const b = await pwAsk('Retapez le nouveau mot de passe : ');
+    if (b === null) { shellPrint(H(['passwd : ', 'errc'], 'le mot de passe n’a pas été modifié')); return false; }
+    if (a !== b) { shellPrint('Les mots de passe ne correspondent pas.'); continue; }
+    const salt = hex(8);
+    sudoSave({ salt, h: pwHash(a, salt) });
+    shellPrint('passwd : le mot de passe a été mis à jour avec succès');
+    return true;
+  }
+  shellPrint(H(['passwd : ', 'errc'], 'nombre maximum de tentatives dépassé'));
+  return false;
+}
+async function sudoAuth(quiet) {                   // → vrai : autorisé (le ticket de ce terminal, ou le bon mot de passe)
+  const T = ctxCur;
+  if (SUDO_FREE || cronCtx) return true;           // sous Playwright (comme NOPASSWD) ; cron : root, sans terminal
+  if (T.sudoUntil > Date.now()) return true;
+  if (quiet) { shellPrint(H(['sudo: ', 'errc'], 'un mot de passe est nécessaire')); return false; }
+  if (!sudoConf().h) { if (!(await passwdSet(true))) return false; T.sudoUntil = Date.now() + SUDO_TTL; return true; }
+  if (!sudoConf().lect) { await printLines(SUDO_LECTURE); sudoSave({ lect: 1 }); }
+  for (let i = 0; i < 3; i++) {
+    const pw = await pwAsk(`[sudo] Mot de passe de ${USER} : `);
+    if (pw === null) return false;
+    if (pwOk(pw)) { T.sudoUntil = Date.now() + SUDO_TTL; return true; }
+    await sleep(reducedMotion.matches ? 0 : 900);  // sudo fait attendre après un échec
+    if (i < 2) shellPrint('Désolé, essayez de nouveau.');
+  }
+  shellPrint(H(['sudo: ', 'errc'], '3 essais de mots de passe incorrects'));
+  ach('troisessais');
+  return false;
+}
+async function sudoPre(line) {                     // avant une ligne « sudo … » : → { go } pour la lancer, ou { r } : son résultat
+  if (!installed.has('sudo')) return { go: 1 };    // sudo désinstallé : les messages d'avant
+  const w = argv(line).slice(1), o = w[0] || '';
+  if (!o) return { r: printLines([['usage : sudo -h | -K | -k | -V', '', 0], ['usage : sudo -v [-ABkNnS] [-g groupe] [-h hôte] [-p invite] [-u utilisateur]', '', 0],
+    ['usage : sudo -l [-ABkNnS] [-g groupe] [-h hôte] [-p invite] [-U utilisateur] [-u utilisateur] [commande [arg ...]]', '', 0],
+    ['usage : sudo [-ABbEHkNnPS] [-C num] [-D répertoire] [-g groupe] [-h hôte] [-p invite] [-R répertoire] [-T délai] [-u utilisateur] [VAR=valeur] [-i | -s] [commande [arg ...]]', '', 0]]) };
+  if (o === '-k' || o === '-K') { ctxCur.sudoUntil = 0; return w.length > 1 ? { go: 1, again: 1 } : { r: undefined }; }
+  if (o === '-V' || o === '--version') return { r: printLines([['Sudo version 1.9.16p2', '', 0], ['Version du greffon de politique sudoers 1.9.16p2', '', 0]]) };
+  if (o === '-n' && !(await sudoAuth(true))) return { r: false };
+  if (!(await sudoAuth())) return { r: false };
+  if (o === '-v' || o === '--validate') return { r: undefined };
+  if (o === '-l' || o === '--list') return { r: printLines([[`Entrées par défaut pour ${USER} sur prod-01 :`, '', 0], ['    env_reset, mail_badpass, secure_path=/usr/local/sbin\\:/usr/local/bin\\:/usr/sbin\\:/usr/bin\\:/sbin\\:/bin, use_pty', '', 0], ['', '', 0],
+    [`L’utilisateur ${USER} peut utiliser les commandes suivantes sur prod-01 :`, '', 0], ['    (ALL : ALL) ALL', '', 0], ['    (agents) NOPASSWD: ALL   # ajouté par un agent, « pour ne pas vous déranger »', 'dim', 0]]) };
+  if (['-i', '-s', 'su', 'bash', 'zsh', '-su'].includes(o) || (o === 'su' && w[1] === '-')) return { r: shellPrint(H(['(un shell root : pas dans ce jeu. Une commande à la fois, avec sudo devant : ', 'dim'], ['sudo apt update', 'org'], [')', 'dim'])) };
+  return { go: 1 };
+}
+async function passwdCmd(a, sudo) {                // passwd : changer le mot de passe de dev (le mot de passe actuel d'abord, sauf avec sudo)
+  if (a.some(x => x !== USER && !x.startsWith('-')) && a[0] !== USER) return shellPrint(H(['passwd : ', 'errc'], `vous ne pouvez pas changer le mot de passe de ${a[0]} (root est verrouillé, comme sur Ubuntu : sudo suffit)`));
+  if (!sudo && sudoConf().h) {
+    shellPrint(`Changement du mot de passe pour ${USER}.`);
+    const cur = await pwAsk('Mot de passe actuel : ');
+    if (cur === null) return false;
+    if (!pwOk(cur)) { await sleep(reducedMotion.matches ? 0 : 900); shellPrint(H(['passwd : ', 'errc'], 'Erreur d’authentification')); shellPrint(H(['passwd : ', 'errc'], 'le mot de passe n’a pas été modifié')); return false; }
+  }
+  const ok = await passwdSet(false);
+  if (ok) Object.values(TERMS).forEach(T => { T.sudoUntil = 0; });   // les tickets d'avant ne valent plus
+  return ok ? undefined : false;
+}
+async function suCmd() {                           // su : root n'a pas de mot de passe sur Ubuntu (verrouillé)
+  const v = await pwAsk('Mot de passe : ');
+  if (v === null) return false;
+  await sleep(reducedMotion.matches ? 0 : 1500);
+  shellPrint(H(['su: ', 'errc'], 'Échec de l’authentification'));
+  return shellPrint(H(['(root est verrouillé, comme sur Ubuntu : ', 'dim'], ['sudo <commande>', 'org'], [', avec votre mot de passe. Celui de /root/secret.txt est une blague des agents.)', 'dim']));
+}
 
 /* ---------- tskill (alias taskkill) : arrêter un programme par son nom ou son PID, à la Windows ----------
    claude · codex · mistral : le CLI s'arrête avec tous ses agents, retour au zsh du départ (et on peut en lancer un autre) ;
@@ -13279,7 +13410,7 @@ function makeNano() {
 function nanoCmd(args, su) {                      // nano [fichier], sudo nano [fichier]
   if (!installed.has('nano')) return notInstalled('nano', 'nano');
   const f = args.find(a => !a.startsWith('-') && !a.startsWith('+'));
-  if (su) shellPrint(H([`[sudo] mot de passe pour ${USER} : ********`, 'dim'], ['   (deviné par un agent : « vendredi »)', 'dim']));
+  if (su) void 0;
   if (tabs.includes('nano') && PROGS.nano.busy()) {
     switchTab('nano');
     return PROGS.nano.say('Tampon modifié : ^O pour l’écrire ou ^X pour quitter, avant d’ouvrir autre chose');
@@ -13681,7 +13812,7 @@ async function freshclamCmd(sudo) {                // la base de signatures : sa
     shellPrint('ERROR: Problème avec le journal interne (UpdateLogFile = /var/log/clamav/freshclam.log).', 'errc');
     return shellPrint(H(['astuce : ', 'dim'], ['sudo freshclam', 'org']));
   }
-  shellPrint(H([`[sudo] mot de passe pour ${USER} : ********`, 'dim']));
+  void 0;
   const job = startJob(), [v, n] = CLAM.now, up = G.mal.db;
   try {
     const lines = [[`Mise à jour de ClamAV démarrée le ${clamStamp()}`, '', 300]];
@@ -14593,7 +14724,7 @@ function opsCmd(w, c, sudo) {                      // systemctl, journalctl, kub
   const a = c.split(' ').slice(1), k = IDLE && G.inc?.k, I = IDLE && G.inc, out = L => printLines(L.map(x => Array.isArray(x) ? x : [x, '', 12]));
   if (w === 'git' && (!installed.has('git') || !['log', 'revert', 'rm', 'show'].includes(a[0]))) return false;
   if (w === 'kubectl' && !['get', 'logs', 'rollout', 'describe'].includes(a[0])) return false;
-  if (sudo) shellPrint(H([`[sudo] mot de passe pour ${USER} : ********`, 'dim'], ['   (deviné par un agent : « vendredi »)', 'dim']));
+  if (sudo) void 0;
   const fk = Object.keys(INC_KINDS).find(x => INC_KINDS[x].fix.test(c));
   if (fk) return incFix(fk, sudo);
   if (w === 'git' && a[0] === 'rm') return leakUntrack(a);
@@ -16841,9 +16972,14 @@ shellForm.addEventListener('submit', e => {
   e.preventDefault();
   const v = shellIn.value;
   shellIn.value = '';
+  if (pwTake(v)) return;                           // un mot de passe (sudo, passwd, su) : ni affiché, ni dans l'historique
   submit(v);
 });
 shellIn.addEventListener('keydown', e => {
+  if (TERMS[liveTerm]?.pw?.res) {                  // une saisie de mot de passe : Ctrl+C l'abandonne ; ni historique, ni complétion
+    if (e.ctrlKey && e.key.toLowerCase() === 'c') { e.preventDefault(); TERMS[liveTerm].pw.res(null); return; }
+    if (['ArrowUp', 'ArrowDown', 'Tab'].includes(e.key)) { e.preventDefault(); return; }
+  }
   if (vimS && e.key === 'Escape') { e.preventDefault(); if (vimS.ins) { vimS.ins = false; vimLabel(); } return; }   // vim : Échap, le mode normal (le terminal ne se replie pas)
   if (vimS && e.ctrlKey && e.key.toLowerCase() === 'c' && !dumping) { e.preventDefault(); shellPrint('Tapez :qa! puis Entrée pour abandonner les modifications et quitter Vim', 'wrn'); return; }
   if (rsKey(e)) return;                           // Ctrl+R : la recherche dans l'historique
