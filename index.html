@@ -1676,7 +1676,7 @@ body:has(.wb[data-tone="clair"])::after { background: repeating-linear-gradient(
 .wp-card .tag.bad { background: var(--red); }
 /* une fenêtre Terminal inactive (Xfce) : l'image de son contenu, et son invite ; un clic la réveille */
 .xw-snap { display: flex; flex-direction: column; height: 100%; padding: .2em 1ch; overflow: hidden; cursor: text; }
-.xw-snap .out { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; }
+.xw-snap .out, .xw-snap .sh-out { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; }
 .xw-snap .ln { min-height: var(--lh); white-space: pre-wrap; overflow-wrap: anywhere; }
 .xw-snap .pr { color: var(--green); white-space: pre; }
 /* les versions terminal (façon mc, lynx, nvlc, steamcmd) : du texte, les couleurs du thème, la sélection en vidéo inverse */
@@ -2301,7 +2301,7 @@ button, a[href], label, summary, select, textarea, input:not([type="range"]), [r
   </div>
   <section id="shell" hidden aria-label="Terminal">
     <div class="ph"><span class="g">❯</span>zsh <span class="dim">&nbsp;<span id="shell-cwd"></span></span><span class="fill"></span><span class="dim kh">help · Tab complète · Échap masque</span><span class="dim th">help · ❯ Terminal le masque</span></div>
-    <div id="shell-out" role="log" aria-live="polite"></div>
+    <div id="shell-out" class="sh-out" role="log" aria-live="polite"></div>
     <div id="shell-sugg" role="toolbar" aria-label="Suggestions de commandes"></div>
     <form id="shell-form" autocomplete="off">
       <label class="prompt" for="shell-in"><span id="shell-user"></span><span id="shell-dir"></span><span id="shell-info" hidden></span><span id="shell-sym">❯</span><span id="shell-rs"></span></label>
@@ -2452,7 +2452,7 @@ const B = () => ri(2, 14);                       // delay between lines of a bur
 const H = (...parts) => ({ h: parts.map(p => Array.isArray(p) ? `<span class="${p[1]}">${esc(p[0])}</span>` : esc(p)).join('') });
 let capt = null, shIn = null, shErrs = 0;   // le shell : capt, la sortie d'une étape de tube (ou d'une redirection) gardée au lieu d'être affichée ; shIn, son entrée standard ; shErrs, les erreurs affichées (pour && et ||)
 
-const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.98', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
+const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.99', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
 /* réglages du joueur, gardés dans ce navigateur (la liste modulable SETTINGS est plus bas) */
 const PREFS_KEY = 'aidcs:prefs';
 const PREFS = (() => { try { const o = JSON.parse(localStorage.getItem(PREFS_KEY)); return o && typeof o === 'object' ? o : {}; } catch { return {}; } })();
@@ -2964,7 +2964,8 @@ function genEvent(p) {
    ====================================================================== */
 const num = n => Math.round(n).toLocaleString('en-US');
 const html = t => typeof t === 'object' ? t.h : esc(t);
-const sleep = ms => new Promise(r => setTimeout(r, ms));
+let ctxCur = null;                                 // plusieurs terminaux (P77) : le contexte de shell chargé dans les variables (voir ctxLoad)
+const sleep = ms => { const c = ctxCur && ctxYield(); return new Promise(r => setTimeout(() => { if (c) ctxWake(c); r(); }, ms)); };
 
 const ROLES = ['Backend API · TypeScript', 'Authentification · OAuth', 'Front React · Vite', 'Base de données · Postgres',
   'Files de jobs · Go', 'Infra · Kubernetes & Terraform', 'Moteur · Rust', 'Tests · E2E & charge'];
@@ -3324,6 +3325,7 @@ const ACH = [
   { id: 'reflexe', g: ':', n: 'Réflexe', d: 'Taper :q ailleurs que dans vim.', p: 27.5, h: 1 },
   { id: 'mur', g: '▦', n: 'Le mur', d: 'Laisser les bugs manger 90 % du travail. Le projet n’avance plus : il grossit.', p: 21.3, h: 1 },
   { id: 'hype', g: '↗', n: 'Hype', d: 'Pousser la campagne marketing au niveau 10. Valorisation ×3,5. Le produit n’a pas changé.', p: 1.4 },
+  { id: 'parallele', g: '⫴', n: 'Pendant ce temps-là', d: 'Qu’une commande finisse dans un terminal pendant que vous êtes dans un autre.', p: 6.8 },
   { id: 'all', g: '★', n: '100 %', d: 'Débloquer tous les autres succès.', p: .1 },
 ];
 const ACH_ON = IDLE && !SANDBOX, ACH_BY = Object.fromEntries(ACH.map(a => [a.id, a]));
@@ -3985,7 +3987,7 @@ function tick() {
   const c = $('#clock');
   if (c) c.textContent = new Date().toTimeString().slice(0, 5);
 }
-setInterval(tick, 200);
+setInterval(() => { ctxLive(); tick(); }, 200);
 
 /* ---------- notifications ---------- */
 const toastEl = $('#toast');
@@ -4007,81 +4009,134 @@ const HELP = '<kbd>A</kbd> agents · <kbd>L</kbd> disposition · <kbd>O</kbd> or
   + '<kbd>Espace</kbd> pause · <kbd>+</kbd> <kbd>−</kbd> vitesse · <kbd>U</kbd> mode boost · <kbd>F</kbd> plein écran · <kbd>H</kbd> aide';
 
 /* ---------- terminal interactif ---------- */
-const shell = $('#shell'), shellOut = $('#shell-out'), shellForm = $('#shell-form'), shellIn = $('#shell-in');
-const history_ = [];
+const shell = $('#shell'), shellForm = $('#shell-form'), shellIn = $('#shell-in');
+let shellOut = $('#shell-out'), history_ = [];   // la sortie et l'historique du contexte chargé (un par terminal, voir TERMS)
 let hi = 0;
-/* plusieurs terminaux (tmux : Ctrl+B puis c ; Xfce : des fenêtres Terminal) : un seul vrai terminal dans le DOM, et un contexte rangé
-   par terminal (son affichage, son dossier, son historique). Changer de terminal échange les contextes ; pendant qu'une commande tourne,
-   on reste où l'on est (Ctrl+C d'abord). Une seule session d'agents pour tous. */
-const TERM_MAX = 6, TERMS = { zsh: { k: 1 } };
-let liveTerm = 'zsh', cmdBusy = 0;
+/* plusieurs terminaux (tmux : Ctrl+B puis c ; Xfce : des fenêtres Terminal). Depuis P77, ils tournent en même temps : chacun a sa sortie
+   (son propre élément), son dossier, son historique et sa file de commandes. Une commande longue (sleep, apt, un script…) continue dans
+   son terminal pendant qu'on travaille dans un autre ; sous Xfce, toutes les fenêtres vivent ; un onglet qui écrit en arrière-plan porte
+   le drapeau d'activité de tmux (#). Le code du shell lit des variables (shellOut, cwd, oldpwd, history_, hi, capt, shIn, shErrs, dumping,
+   shDepth, cronCtx) : celles du contexte chargé (ctxCur). Une commande tourne dans le contexte de son terminal ; quand elle s'endort
+   (sleep), celui du terminal affiché revient, et elle retrouve le sien au réveil. Les tâches cron ont le leur. Avant P77 : une seule file
+   pour tous, une commande en cours gardait la main (« Ctrl+C d'abord »), et les fenêtres inactives n'étaient qu'une image. */
+const TERM_MAX = 6;
+let liveTerm = 'zsh';
 const isTerm = n => n === 'zsh' || !!PROGS[n]?.term;
 const termNum = n => n === 'zsh' ? 1 : PROGS[n]?.term || 0;
-
-function termSnap(n) {                             // l'image d'un terminal rangé (ou du terminal vivant, juste avant de le ranger)
-  const box = document.createElement('div'), out = document.createElement('div'), pr = document.createElement('div');
-  box.className = 'xw-snap';
-  out.className = 'out';
-  pr.className = 'pr';
-  const T = TERMS[n];
-  if (n === liveTerm) out.append(...[...shellOut.children].slice(-80).map(x => x.cloneNode(true)));
-  else if (T?.frag) out.append(...[...T.frag.children].slice(-80).map(x => x.cloneNode(true)));
-  pr.textContent = `${USER}@prod-01 ${tildePath(n === liveTerm ? cwd : T?.cwd || HOME)} ❯ ${n === liveTerm ? shellIn.value : T?.input || ''}`;
-  box.append(out, pr);
-  return box;
+function termCtx(n, k, out, cwd0) {                // un contexte de shell : sa sortie, son dossier, son historique, sa file de commandes
+  return { n, k, out, cwd: cwd0, oldpwd: null, hist: [], hi: 0, input: '', capt: null, shIn: null, shErrs: 0, dumping: null, shDepth: 0, cronCtx: false,
+    chain: Promise.resolve(), busy: 0, act: false, box: null, dead: false };
 }
-function termUse(n, force = false) {               // ce terminal devient le vrai : → false si une commande tourne encore
+function termOut() {                               // la sortie d'un terminal de plus
+  const el = document.createElement('div');
+  el.className = 'sh-out';
+  el.setAttribute('role', 'log');
+  el.setAttribute('aria-live', 'off');
+  return el;
+}
+const TERMS = { zsh: termCtx('zsh', 1, shellOut, null) };   // le premier : ses valeurs sont dans les variables tant qu'il est chargé
+ctxCur = TERMS.zsh;
+TERMS.zsh.hist = history_;
+function ctxSave() {                               // les variables du shell retournent dans le contexte chargé
+  Object.assign(ctxCur, { out: shellOut, cwd, oldpwd, hist: history_, hi, capt, shIn, shErrs, dumping, shDepth, cronCtx });
+}
+function ctxLoad(c) {                              // ce contexte devient celui des variables du shell
+  if (!c || c === ctxCur) return;
+  ctxSave();
+  ({ out: shellOut, cwd, oldpwd, hist: history_, hi, capt, shIn, shErrs, dumping, shDepth, cronCtx } = c);
+  ctxCur = c;
+}
+const ctxLive = () => ctxLoad(TERMS[liveTerm]);    // le terminal affiché (là où l'on tape) reprend les variables
+function ctxYield() {                              // une commande s'endort : → son contexte, à recharger au réveil
+  const c = ctxCur;
+  if (c !== TERMS[liveTerm]) ctxLive();
+  return c;
+}
+function ctxWake(c) {                              // le réveil : son contexte, le temps de son tour ; puis, au plus tard à la tâche suivante, le terminal affiché
+  ctxLoad(c);
+  if (c !== TERMS[liveTerm]) setTimeout(ctxLive, 0);
+}
+addEventListener('keydown', () => ctxLive(), true);   // une touche, un clic : toujours pour le terminal affiché
+addEventListener('pointerdown', () => ctxLive(), true);
+const termCwd = n => (TERMS[n] === ctxCur ? cwd : TERMS[n]?.cwd) || HOME;
+function termPr(c) {                               // l'invite d'une fenêtre inactive : cachée pendant qu'une commande y tourne, comme un vrai terminal
+  const pr = c?.box?.querySelector('.pr');
+  if (!pr) return;
+  pr.hidden = c.busy > 0;
+  pr.textContent = `${USER}@prod-01 ${tildePath(termCwd(c.n))} ❯ ${c.input || ''}`;
+}
+function termBox(c) {                              // la fenêtre d'un terminal inactif (Xfce) : sa vraie sortie, qui continue de s'écrire, et son invite
+  if (!c.box) {
+    c.box = document.createElement('div');
+    c.box.className = 'xw-snap';
+    const pr = document.createElement('div');
+    pr.className = 'pr';
+    c.box.append(pr);
+  }
+  c.box.prepend(c.out);
+  termPr(c);
+  return c.box;
+}
+function termAct(c) {                              // un terminal en arrière-plan écrit : le drapeau d'activité de tmux (#) sur son onglet
+  if (c.act || c.dead || !TERMS[c.n]) return;
+  c.act = true;
+  renderTabs();
+}
+function termUse(n) {                              // ce terminal devient celui qu'on voit et où l'on tape ; une commande en cours continue où elle est
   if (n === liveTerm) return true;
-  if (!TERMS[n]) return false;
-  if (cmdBusy && !force) { toast('Une commande tourne encore dans ce terminal : attendez-la, ou <kbd>Ctrl+C</kbd>.', 2600); return false; }
-  const from = liveTerm, snap = xfOn && xw[from] ? termSnap(from) : null;
-  const T = TERMS[from], U = TERMS[n];
-  T.frag = document.createDocumentFragment();
-  T.frag.append(...shellOut.childNodes);
-  Object.assign(T, { cwd: [...cwd], oldpwd: oldpwd ? [...oldpwd] : null, hist: [...history_], hi, input: shellIn.value });
-  shellOut.replaceChildren(...(U.frag ? U.frag.childNodes : []));
-  U.frag = null;
-  cwd = U.cwd ? [...U.cwd] : [...HOME];
-  oldpwd = U.oldpwd ? [...U.oldpwd] : null;
-  history_.length = 0;
-  history_.push(...(U.hist || []));
-  hi = U.hi ?? history_.length;
-  shellIn.value = U.input || '';
+  const U = TERMS[n];
+  if (!U) return false;
+  ctxLive();
+  const from = liveTerm, T = TERMS[from];
+  T.input = shellIn.value;
+  T.out.removeAttribute('id');
+  T.out.setAttribute('aria-live', 'off');
+  U.out.id = 'shell-out';
+  U.out.setAttribute('aria-live', 'polite');
+  if (T.out.parentNode === shell) shell.replaceChild(U.out, T.out);
+  else shell.insertBefore(U.out, $('#shell-sugg'));
   liveTerm = n;
+  ctxLoad(U);
+  U.act = false;
+  shellIn.value = U.input || '';
   updateCwd();
-  if (xfOn) {                                      // le vrai terminal passe dans la fenêtre choisie ; la fenêtre quittée garde son image
+  if (xfOn) {                                      // le vrai terminal passe dans la fenêtre choisie ; la fenêtre quittée garde sa sortie, vivante
     if (xw[n]) xw[n].body.replaceChildren(shell);
-    if (snap && xw[from]) xw[from].body.replaceChildren(snap);
+    if (xw[from]) xw[from].body.replaceChildren(termBox(T));
     [from, n].forEach(k => { if (xw[k]) xfLabel(k); });
   }
+  U.out.scrollTop = U.out.scrollHeight;
   return true;
 }
 function termNew() {                               // Ctrl+B puis c, tmux new-window, xfce4-terminal : un terminal de plus, dans ~
   const used = new Set(tabs.filter(isTerm).map(termNum));
   if (used.size >= TERM_MAX) { toast(`${TERM_MAX} terminaux, c’est assez : tmux aussi a ses limites.`); return false; }
-  if (cmdBusy) { toast('Une commande tourne encore dans ce terminal : attendez-la, ou <kbd>Ctrl+C</kbd>.', 2600); return false; }
   let k = 2;
   while (used.has(k)) k++;
   const n = `zsh${k}`;
   PROGS[n] = { label: 'zsh', term: k };
-  TERMS[n] = { k, cwd: [...HOME], hist: [], frag: null };
+  TERMS[n] = termCtx(n, k, termOut(), [...HOME]);
   tabs.push(n);
   if (xfOn) xfEnsure(n);
   switchTab(n);
-  shellPrint(H(['zsh ', 'dim'], `· terminal ${k} · son dossier, son historique · `, ['exit', 'org'], ' le ferme · ', ['Ctrl+B puis 0-9', 'org'], ' change de fenêtre.'));
+  shellPrint(H(['zsh ', 'dim'], `· terminal ${k} · son dossier, son historique, ses commandes (elles continuent quand vous regardez ailleurs) · `, ['exit', 'org'], ' le ferme · ', ['Ctrl+B puis 0-9', 'org'], ' change de fenêtre.'));
   if (tabs.filter(isTerm).length >= 3) ach('multi');
   renderTabs();
   return true;
 }
 function termClose(n, force = false) {             // exit, Ctrl+B puis &, la croix de la fenêtre : le terminal s'en va (le premier reste)
   if (!PROGS[n]?.term) return false;
-  if (cmdBusy && n === liveTerm && !force) { toast('Une commande tourne encore dans ce terminal : attendez-la, ou <kbd>Ctrl+C</kbd>.', 2600); return false; }
+  ctxLive();
+  const T = TERMS[n];
+  if (T.busy && !force) { toast('Une commande tourne encore dans ce terminal : attendez-la, ou <kbd>Ctrl+C</kbd>.', 2600); return false; }
   if (n === liveTerm || view === n) {              // on passe d'abord au terminal voisin
     const ts = tabs.filter(isTerm), i = ts.indexOf(n), to = ts[i - 1] || ts[i + 1] || 'zsh';
-    termUse(to, force);
+    termUse(to);
     if (view === n) { lastView = ''; view = ''; switchTab(to); }
     if (liveTerm === n) return false;
   }
+  if (T.dumping) T.dumping.abort = true;           // la fermeture tue ce qui y tournait encore
+  T.dead = true;
   tabs.splice(tabs.indexOf(n), 1);
   if (xw[n]) xfRemove(n);
   if (lastView === n) lastView = '';
@@ -4094,9 +4149,9 @@ function tmuxCmd(a) {                              // tmux, depuis l'intérieur 
   if (!installed.has('tmux')) return notInstalled('tmux', 'tmux');
   const c = a[0] || '';
   if (['new-window', 'neww'].includes(c)) return void setTimeout(termNew, 0);   // après la commande : elle tient encore ce terminal
-  if (['kill-window', 'killw'].includes(c)) return liveTerm === 'zsh' ? shellPrint('tmux : le premier terminal porte la session, il reste.', 'wrn') : void setTimeout(() => termClose(liveTerm), 0);
+  if (['kill-window', 'killw'].includes(c)) { const n = ctxCur.n; return n === 'zsh' ? shellPrint('tmux : le premier terminal porte la session, il reste.', 'wrn') : void setTimeout(() => termClose(n, true), 0); }
   if (['ls', 'list-sessions'].includes(c)) return shellPrint(`${PROJ}: ${tabs.length} windows (created ${new Date(bootT).toDateString()}) (attached)`);
-  if (['list-windows', 'lsw'].includes(c)) return printLines(tabs.map((t, i) => [`${i}: ${PROGS[t].label}${t === view ? '*' : t === lastView ? '-' : ''} (1 panes)${isTerm(t) ? ` ${tildePath(t === liveTerm ? cwd : TERMS[t]?.cwd || HOME)}` : ''}`, '', 15]));
+  if (['list-windows', 'lsw'].includes(c)) return printLines(tabs.map((t, i) => [`${i}: ${PROGS[t].label}${t === view ? '*' : t === lastView ? '-' : ''} (1 panes)${isTerm(t) ? ` ${tildePath(termCwd(t))}` : ''}`, '', 15]));
   if (['next-window', 'next', 'previous-window', 'prev'].includes(c)) { const i = tabs.indexOf(view), d = c.startsWith('n') ? 1 : -1; return void switchTab(tabs[(i + d + tabs.length) % tabs.length]); }
   if (!c || ['new', 'new-session', 'attach', 'a'].includes(c)) return shellPrint('sessions should be nested with care, unset $TMUX to force', 'wrn');
   return printLines([[H('Usage : ', ['tmux new-window', 'org'], ' · ', ['kill-window', 'org'], ' · ', ['list-windows', 'org'], ' · ', ['next-window', 'org'], ' · ', ['ls', 'org']), '', 20],
@@ -4113,6 +4168,7 @@ function shellPut(el) {
     else if (capt.keep) { capt.keep.push(el); return el; }   // la sortie part dans le tube (ou le fichier)
   }
   shellOut.appendChild(el);
+  if (ctxCur !== TERMS[liveTerm]) termAct(ctxCur);   // un terminal en arrière-plan : son onglet le signale
   trim(shellOut, 500);
   shellOut.scrollTop = shellOut.scrollHeight;
   return el;
@@ -4853,13 +4909,15 @@ function cronMatch(j, d) {                          // jour du mois ET jour de l
   return m.has(d.getMinutes()) && h.has(d.getHours()) && mon.has(d.getMonth() + 1) && (j.star[0] || j.star[1] ? D && W : D || W);
 }
 let cronEdit = null, cronMin = 0, cronBoot = false, cronCtx = false;
-function cronFire(d = new Date(), reboot = false) {  // les tâches dues à cette minute (ou celles de @reboot), à la suite des commandes en cours
+let cronTerm = null;                                // le contexte de cron (P77) : sa file, son dossier, ses variables, à part des terminaux
+function cronFire(d = new Date(), reboot = false) {  // les tâches dues à cette minute (ou celles de @reboot), l'une après l'autre
+  const C = cronTerm ||= termCtx('cron', 0, termOut(), [...HOME]);
   for (const [key, who] of [['root', 'root'], ['u', USER]]) {
     const P = cronParse(G.cron[key]);
     if (P.err) continue;
-    for (const j of P.jobs) if (reboot ? j.reboot : !j.reboot && cronMatch(j, d)) chain = chain.then(() => cronExec(j, who, P.vars)).catch(() => {});
+    for (const j of P.jobs) if (reboot ? j.reboot : !j.reboot && cronMatch(j, d)) C.chain = C.chain.then(() => { ctxLoad(C); return cronExec(j, who, P.vars); }).catch(() => {}).finally(ctxLive);
   }
-  return chain;
+  return C.chain;
 }
 async function cronExec(j, who, vars) {
   if (mode !== 'idle' || !IDLE) return;             // un ship, un crash : la tâche saute son tour
@@ -5720,6 +5778,7 @@ const promptLine = (sym, cls, cmd) => H([`${USER}@prod-01`, 'okc'], ' ', [tildeP
   [sym === '❯ ' && document.documentElement.dataset.theme === 'abri' ? '> ' : sym, cls], cmd);   // le bunker a une invite à l'ancienne
 
 function updateCwd() {
+  if (ctxCur && ctxCur !== TERMS[liveTerm]) { termPr(ctxCur); if (xfOn && xw[ctxCur.n]) xfLabel(ctxCur.n); return; }   // un terminal en arrière-plan : sa fenêtre suit, pas l'invite
   const t = tildePath(cwd);
   $('#shell-cwd').textContent = t;
   $('#shell-dir').textContent = t === '~' || !cwd.length ? t : cwd.at(-1);
@@ -6339,7 +6398,7 @@ function dpkgInterrupted(job) {
   shellPrint('dpkg a été interrompu. Lancez « sudo dpkg --configure -a »… ou laissez un agent s’en occuper.', 'dim');
 }
 function aptBar() {                              // la barre « Progression » d'apt, collée en bas pendant l'installation
-  const el = shellPrint(''), tn = liveTerm;          // tn : le terminal d'apt ; sa progression s'affiche aussi dans son bouton du tableau de bord
+  const el = shellPrint(''), tn = ctxCur.n;          // tn : le terminal d'apt ; sa progression s'affiche aussi dans son bouton du tableau de bord
   return {
     set(p) { XF_PROG[tn] = p; const w = 30, n = Math.round(p * w); el.innerHTML = html(H([`Progression : [${String(Math.round(p * 100)).padStart(3)}%]`, 'apt-pp'], ` [${'#'.repeat(n)}${'.'.repeat(w - n)}]`)); },
     line(t, cls = '') {
@@ -6988,7 +7047,7 @@ async function runCommand(raw, inner = false) {   // inner : une étape de tube 
   if (['store', 'shop', 'boutique', 'magasin'].includes(head)) { openStore(); return; }
   if (head === 'fallout' || head === 'bunker') return ['off', 'exit', 'quit'].includes(rest[0]) ? (prefs.theme === 'abri' ? bunkerExit() : shellPrint('> VOUS N’ÊTES PAS DANS LE BUNKER.')) : bunkerEnter();
   if (['exit', 'logout', 'quit'].includes(head) && prefs.theme === 'abri') return bunkerExit();   // dans le bunker, exit remonte à la surface
-  if (['exit', 'logout'].includes(head) && liveTerm !== 'zsh') { const n = liveTerm; setTimeout(() => termClose(n), 0); return shellPrint('logout', 'dim'); }
+  if (['exit', 'logout'].includes(head) && ctxCur.n !== 'zsh') { const n = ctxCur.n; setTimeout(() => termClose(n, true), 0); return shellPrint('logout', 'dim'); }   // le terminal de la commande (pas forcément celui qu'on regarde)
   if (head === 'tmux') return tmuxCmd(rest);
   if (head === 'ipo') return ipoCmd(rest);
   if (['incident', 'incidents', 'pager', 'pagerdoudou', 'astreinte'].includes(head)) return incCmd(rest);
@@ -7540,7 +7599,7 @@ const PROGS = {
 };
 function renderTabs() {
   tabsEl.innerHTML = tabs.map((t, i) => {
-    const on = t === view, mark = on ? '*' : t === lastView ? '-' : ' ';   // comme tmux : * l'onglet actif, - le précédent
+    const on = t === view, mark = on ? '*' : TERMS[t]?.act ? '#' : t === lastView ? '-' : ' ';   // comme tmux : * l'onglet actif, # de l'activité en arrière-plan, - le précédent
     return `<button type="button" class="tab${on ? ' on' : ''}" data-tab="${t}" title="Ctrl+B puis ${i}"${on ? ' aria-current="true"' : ''}>${i}:${PROGS[t].label}${mark}</button>`;
   }).join('');
   if (xfOn) xfSync();                            // bureau Xfce : fenêtres et barre des tâches suivent les onglets
@@ -8420,7 +8479,7 @@ const xfIconsEl = $('#xfce .xf-icons'), xfWlEl = $('#xf-wl');
 const XF_PLACE = { claude: [.02, .03, .7, .8], zsh: [.36, .36, .6, .6], htop: [.08, .07, .62, .68], atop: [.14, .12, .62, .68], thunar: [.2, .06, .62, .72], mousepad: [.26, .1, .56, .72], atril: [.3, .03, .46, .9], firefaux: [.12, .04, .72, .86], steam: [.16, .05, .66, .86], vlc: [.24, .12, .52, .66], blunderbird: [.16, .07, .66, .8],
   nano: [.14, .08, .62, .74], 'settings-ui': [.28, .06, .44, .86], 'agents-ui': [.26, .04, .48, .9], 'xfce4-about': [.25, .07, .5, .82], 'xfce4-settings': [.22, .06, .56, .82], logitheque: [.16, .05, .66, .84] };
 const xfName = n => n === 'zsh' ? 'Terminal' : PROGS[n]?.term ? `Terminal ${PROGS[n].term}` : n === 'claude' ? cli().label : PROGS[n].tname?.() || PROGS[n].label;
-const xfTitle = n => isTerm(n) ? `${xfName(n)} · ${USER}@prod-01: ${tildePath(n === liveTerm ? cwd : TERMS[n]?.cwd || HOME)}` : n === 'claude' ? `${cli().label} · ~/code/${PROJ}` : PROGS[n].title?.() || PROGS[n].menu || PROGS[n].label;
+const xfTitle = n => isTerm(n) ? `${xfName(n)} · ${USER}@prod-01: ${tildePath(termCwd(n))}` : n === 'claude' ? `${cli().label} · ~/code/${PROJ}` : PROGS[n].title?.() || PROGS[n].menu || PROGS[n].label;
 const xfIcon = n => isTerm(n) ? '❯' : n === 'claude' ? cli().glyph : PROGS[n].icon || '▤';
 function xfShown(n) { return !!xw[n] && !xw[n].min && !xw[n].closed && (xw[n].ws ?? 0) === xfWs; }   // visible : ni réduite, ni fermée, ni sur un autre espace de travail
 
@@ -8498,7 +8557,7 @@ function xfExit(quiet) {
 
 /* fenêtres */
 function xfMount(n, body) {
-  if (isTerm(n)) body.appendChild(n === liveTerm ? shell : termSnap(n));
+  if (isTerm(n)) body.appendChild(n === liveTerm ? shell : termBox(TERMS[n]));
   else if (n === 'claude') {
     const box = document.createElement('div');
     box.className = 'xw-app';
@@ -8740,7 +8799,7 @@ function xfGroup(n, nt) {                          // regrouper les terminaux ? 
 function xfGrpMenu(b) {                            // le groupe des terminaux : un menu, une ligne par terminal
   const T = xfOrd(tabs.filter(t => isTerm(t) && xw[t] && !xw[t].closed && xfWsOf(t) === xfWs)), r = b.getBoundingClientRect();
   xfCtxOpen(r.left, r.bottom, [
-    ...T.map(k => ({ ic: '❯', t: `${xfName(k)} · ${tildePath(k === liveTerm ? cwd : TERMS[k]?.cwd || HOME)}`, k: xw[k].min ? 'réduite' : k === view ? 'devant' : '', run: () => xfFocus(k) })),
+    ...T.map(k => ({ ic: '❯', t: `${xfName(k)} · ${tildePath(termCwd(k))}`, k: xw[k].min ? 'réduite' : k === view ? 'devant' : '', run: () => xfFocus(k) })),
     '-',
     { ic: '❯', t: 'Nouveau terminal', run: () => termNew() },
     { ic: '✕', t: `Fermer les ${T.length} terminaux`, danger: true, run: () => [...T].reverse().forEach(k => xfClose(k)) },
@@ -15691,8 +15750,8 @@ function hackLose() {
     [`> ${claudeOn ? panes.length : 8} tickets ouverts pour « intrusion ». Tapez hack pour réessayer.`, 'dim', 20],
   ]);
 }
-shellOut.addEventListener('click', e => {        // cliquer sur un mot candidat le propose
-  const w = e.target.closest('[data-hack]');
+shell.addEventListener('click', e => {           // cliquer sur un mot candidat le propose
+  const w = e.target.closest('#shell-out [data-hack]');
   if (w && hackGame && !String(getSelection())) { lineFocus(); submit(w.dataset.hack); }
 });
 
@@ -15811,14 +15870,25 @@ async function launchAgents() {                  // claude ou codex : même équ
   if (Q.get('help') !== '0') setTimeout(() => toast(helpMsg(), 5000), 600);
 }
 
-let chain = Promise.resolve();
-function submit(v) {
-  cmdBusy++;                                     // une commande en cours : le terminal ne change pas sous ses pieds
-  const done = () => { cmdBusy = Math.max(0, cmdBusy - 1); };
-  if (mode === 'shipping' || mode === 'rebooting') return Promise.resolve(runCommand(v)).finally(done);
-  chain = chain.then(() => runCommand(v)).catch(() => {}).finally(done);
-  return chain;
+let chain = Promise.resolve();                   // les actions du bureau (Thunar, la fenêtre des agents) qui doivent se suivre
+function submit(v) {                             // la commande part dans la file de son terminal ; les autres terminaux ne l'attendent pas
+  ctxLive();
+  const T = TERMS[liveTerm];
+  let t0 = 0;
+  T.busy++;
+  termPr(T);
+  const run = () => { ctxLoad(T); t0 = performance.now(); return runCommand(v); };
+  const done = () => {
+    T.busy = Math.max(0, T.busy - 1);
+    if (!T.busy && !T.dead && T !== TERMS[liveTerm] && performance.now() - t0 > 1000) ach('parallele');   // finie pendant qu'on était ailleurs
+    ctxLive();
+    termPr(T);
+  };
+  if (mode === 'shipping' || mode === 'rebooting') return Promise.resolve(run()).finally(done);
+  T.chain = T.chain.then(run).catch(() => {}).finally(done);
+  return T.chain;
 }
+const cmdIdle = () => Object.values(TERMS).every(T => !T.busy);   // plus rien ne tourne, dans aucun terminal
 shellForm.addEventListener('submit', e => {
   e.preventDefault();
   const v = shellIn.value;
@@ -15895,9 +15965,9 @@ $('#tkeys').addEventListener('click', e => {
   }
   if (k !== 'Escape') shellIn.focus({ preventScroll: true });
 });
-shellOut.addEventListener('click', e => {        // au doigt : une commande en orange se touche
+shell.addEventListener('click', e => {           // au doigt : une commande en orange se touche
   if (!COARSE.matches || String(getSelection())) return;
-  const sp = e.target.closest('.org');
+  const sp = e.target.closest('#shell-out .org');
   if (!sp) return;
   const r = document.caretRangeFromPoint?.(e.clientX, e.clientY);
   const c = shPick(sp.textContent, r && sp.contains(r.startContainer) ? r.startOffset : 0);
@@ -17058,7 +17128,7 @@ function ecoTick() {
   if (storeDlg.open) refreshStore();
   if (now - ecoSaved > 5000) { ecoSaved = now; saveGame(); }
 }
-setInterval(ecoTick, 250);
+setInterval(() => { ctxLive(); ecoTick(); }, 250);
 addEventListener('pagehide', saveGame);
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
 const INSTALLED = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone === true;   // lancé depuis l'écran d'accueil
