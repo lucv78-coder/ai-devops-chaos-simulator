@@ -1894,6 +1894,21 @@ body:has(.wb[data-tone="clair"])::after { background: repeating-linear-gradient(
 .bi-box { padding: .3em 1ch; border: 1px solid var(--fg); overflow: hidden; }
 .bi-box .on { background: var(--fg); color: #000; }
 .bi-ge { display: block; width: 100%; min-height: 1.35em; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; white-space: pre; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+/* GRUB, « e » : l'éditeur ; le shell de secours ; le menu de récupération, gris sur bleu, façon whiptail (P86) */
+.bi-ged { display: block; box-sizing: border-box; width: 100%; min-height: 18.5em; margin: 0; padding: .3em 1ch; border: 1px solid var(--fg); border-radius: 0; background: #000; color: var(--fg); font: inherit; line-height: 1.35; white-space: pre-wrap; overflow-wrap: anywhere; overflow: auto; resize: none; tab-size: 8; outline: none; caret-color: var(--fg); }
+.bi-gh { height: auto; white-space: normal; overflow: visible; padding-top: .5em; }
+.bi-gks { display: flex; flex-wrap: wrap; gap: 1ch; height: auto; overflow: visible; padding-top: .5em; }
+.bi-gk { padding: .1em 1ch; border: 1px solid var(--dim); background: none; color: inherit; font: inherit; cursor: pointer; }
+.bi-rs .ln { height: auto; white-space: pre-wrap; overflow: visible; overflow-wrap: anywhere; }
+.bi-rs .bi-rsi { display: flex; }
+.bi-rsi input { flex: 1; min-width: 4ch; margin: 0; padding: 0; border: 0; border-radius: 0; outline: 0; background: none; color: inherit; font: inherit; caret-color: var(--fg); }
+.bi-rsi input.hide { color: transparent; }
+#bios.rec:not([hidden]) { display: grid; place-items: center; background: #0000a8; }
+.bi-rec { width: min(64ch, 100%); padding: .6em 2ch .8em; background: #c0c0c0; color: #000; box-shadow: 1ch .7em 0 #000; }
+.bi-rt { text-align: center; padding-bottom: .6em; }
+.bi-ri { display: block; width: 100%; min-height: 1.35em; padding: 0 1ch; border: 0; background: none; color: inherit; font: inherit; text-align: left; white-space: pre; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.bi-ri.on { background: #a80000; color: #fff; }
+.bi-rok { display: block; margin: .6em auto 0; padding: 0 1ch; border: 0; background: #a80000; color: #fff; font: inherit; cursor: pointer; }
 /* memtest86+ : bleu, gris clair, une barre par passage et par test, les erreurs en rouge */
 #bios.mt:not([hidden]) { display: grid; place-items: center; padding: .6em 1ch; background: #000; font-size: clamp(8px, min(1.65vw, 2.75vh), 24px); }
 .mt86 {
@@ -2462,7 +2477,7 @@ const B = () => ri(2, 14);                       // delay between lines of a bur
 const H = (...parts) => ({ h: parts.map(p => Array.isArray(p) ? `<span class="${p[1]}">${esc(p[0])}</span>` : esc(p)).join('') });
 let capt = null, shIn = null, shErrs = 0;   // le shell : capt, la sortie d'une étape de tube (ou d'une redirection) gardée au lieu d'être affichée ; shIn, son entrée standard ; shErrs, les erreurs affichées (pour && et ||)
 
-const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.107', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
+const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.108', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
 /* réglages du joueur, gardés dans ce navigateur (la liste modulable SETTINGS est plus bas) */
 const PREFS_KEY = 'aidcs:prefs';
 const PREFS = (() => { try { const o = JSON.parse(localStorage.getItem(PREFS_KEY)); return o && typeof o === 'object' ? o : {}; } catch { return {}; } })();
@@ -3347,6 +3362,7 @@ const ACH = [
   { id: 'mitm', g: '@', n: 'Quelqu’un fait peut-être quelque chose de méchant', d: 'Voir ssh hurler REMOTE HOST IDENTIFICATION HAS CHANGED.', p: 6.1, h: 1 },
   { id: 'signale', g: '!', n: 'Cet incident sera signalé', d: 'Tenter sudo sur le serveur d’un client.', p: 4.4, h: 1 },
   { id: 'zipbombe', g: '42', n: '42 Ko', d: 'Ouvrir une bombe de décompression : 42 Ko, 4,5 Po.', p: 3.7, h: 1 },
+  { id: 'grubroot', g: 'e', n: 'Accès physique', d: 'Changer son mot de passe depuis GRUB : qui touche la machine est root.', p: 5.1 },
   { id: 'all', g: '★', n: '100 %', d: 'Débloquer tous les autres succès.', p: .1 },
 ];
 const ACH_ON = IDLE && !SANDBOX, ACH_BY = Object.fromEntries(ACH.map(a => [a.id, a]));
@@ -8422,6 +8438,7 @@ async function sudoAuth(quiet) {                   // → vrai : autorisé (le t
     if (i < 2) shellPrint('Désolé, essayez de nouveau.');
   }
   shellPrint(H(['sudo: ', 'errc'], '3 essais de mots de passe incorrects'));
+  shellPrint(H(['(Oublié ? Redémarrez : dans GRUB, ', 'dim'], ['e', 'org'], [' sur l’entrée, ', 'dim'], ['init=/bin/bash', 'org'], [' au bout de la ligne linux, Ctrl-x ; ou Options avancées › mode de dépannage › root. Le wiki détaille.)', 'dim']));
   ach('troisessais');
   return false;
 }
@@ -19107,9 +19124,14 @@ async function biosBoot(o = {}) {
     : new Promise(res => { const t = setTimeout(() => { wake = null; res(); }, ms * k); wake = () => { clearTimeout(t); wake = null; res(); }; });
   const add = (h, cls = '', box = el) => { const d = document.createElement('div'); d.className = 'ln' + (cls ? ' ' + cls : ''); d.innerHTML = h; box.appendChild(d); return d; };
   const hint = () => add('Une touche ou un clic : passer le démarrage', 'bi-skip');
-  // GRUB. ↑↓ (ou un clic) : choisir, le compte à rebours s'arrête ; Entrée (ou un second clic) : démarrer ; « e », « c » : refusés.
+  // GRUB. ↑↓ (ou un clic) : choisir, le compte à rebours s'arrête ; Entrée (ou un second clic) : démarrer ; « e » : modifier l'entrée (P86) ;
+  // « c » : refusé.
   // Une autre touche, ou un clic à côté, tant qu'on n'a rien choisi : passer le démarrage, comme avant.
+  let kEdit = null;                                // « e » : le noyau et la ligne de commande modifiés (P86), jusqu'au prochain démarrage
+  const K_UUID = '4242c0de-f41d-4a1e-b00b-5eed1e5f41d0', K_LIN = ['boot', 'noagents', 'recovery', 'thursday'];
+  const kArgs = go => `root=UUID=${K_UUID} ro ${go === 'recovery' ? 'recovery nomodeset dis_ucode_ldr' : 'quiet splash'} agents=${go === 'noagents' ? 'off' : 'yolo'} tests=off`;
   const grubMenu = () => skip ? Promise.resolve('boot') : new Promise(done => {
+    kEdit = null;
     const st = ocSt(), nMt = st.mt || 0;
     const MAIN = [
       { t: 'Vibian GNU/Linux 13 « friday »', go: 'boot' },
@@ -19150,14 +19172,68 @@ async function biosBoot(o = {}) {
       if (k === 'ArrowUp' || k === 'ArrowDown') sel = (sel + (k === 'ArrowDown' ? 1 : -1) + menu.length) % menu.length;
       else if (k === 'Home' || k === 'End') sel = k === 'Home' ? 0 : menu.length - 1;
       else if (k === 'Enter') { touched = true; return choose(); }
-      else if (k === 'e' || k === 'c') note = k === 'e' ? 'Modification refusée : un agent a déjà « optimisé » la ligne de commande (agents=yolo tests=off).'
-        : 'grub> ls (hd0,msdos2)/backup : aucun fichier. La ligne de commande est retournée se coucher.';
+      else if (k === 'e') {                       // modifier l'entrée : seulement celles qui démarrent Linux
+        const en = menu[sel];
+        if (K_LIN.includes(en.go)) { touched = true; return editEntry(en); }
+        note = en.sub ? 'Options avancées est un sous-menu : Entrée pour y entrer, puis « e » sur une entrée.' : 'Rien à modifier d’utile ici : cette entrée ne démarre pas Linux.';
+      }
+      else if (k === 'c') note = 'grub> ls (hd0,msdos2)/backup : aucun fichier. La ligne de commande est retournée se coucher.';
       else if (k === 'Escape' && menu !== MAIN) { menu = MAIN; sel = 1; note = ''; }
       else if (!touched) return passe();         // une touche avant de choisir : on passe le démarrage
       else return;
       touched = true;
       draw();
     };
+    function editEntry(en) {                       // « e » : le script de l'entrée ; Ctrl-x ou F10 : démarrer avec ; Échap : revenir au menu, sans rien garder
+      const back = modalKey, kv0 = en.go === 'thursday' ? '6.10.0-thursday' : '6.11.0-friday';
+      let txt = [`setparams '${en.t}'`, '', '\tload_video', '\tinsmod gzio', '\tif [ x$grub_platform = xxen ]; then insmod xzio; insmod lzopio; fi', '\tinsmod part_gpt', '\tinsmod ext2',
+        `\tsearch --no-floppy --fs-uuid --set=root ${K_UUID}`, `\techo\t'Loading Linux ${kv0} ...'`, `\tlinux\t/boot/vmlinuz-${kv0} ${kArgs(en.go)}`,
+        "\techo\t'Loading initial ramdisk ...'", `\tinitrd\t/boot/initrd.img-${kv0}`].join('\n');
+      let ta = null, err = false;
+      const ed = () => {
+        box.onclick = null;
+        el.querySelector('.bi-skip')?.remove();   // les touches vont à l'éditeur : plus rien ne passe le démarrage
+        box.innerHTML = '<div class="ln" style="text-align:center">GNU GRUB  version 2.12-vibe</div><div class="ln"></div>';
+        ta = document.createElement('textarea');
+        ta.className = 'bi-ged'; ta.value = txt; ta.spellcheck = false; ta.rows = 13;
+        ta.setAttribute('autocapitalize', 'off'); ta.setAttribute('autocorrect', 'off'); ta.setAttribute('aria-label', `Modifier l’entrée : ${en.t}`);
+        box.appendChild(ta);
+        add('      Minimum Emacs-like screen editing is supported. TAB lists completions. Press Ctrl-x or F10 to boot, Ctrl-c or F2 for a command-line or ESC to discard edits and return to the GRUB menu.', 'dim bi-gh', box);
+        const k = add('<button type="button" class="bi-gk" data-k="boot">Ctrl-x : démarrer</button><button type="button" class="bi-gk" data-k="esc">Échap : annuler</button>', 'bi-gks', box);
+        k.onclick = e => { const b = e.target.closest('.bi-gk'); if (b) act(b.dataset.k); };
+        const i = txt.indexOf('\n', txt.indexOf('\tlinux\t'));
+        ta.focus();
+        if (i > 0) ta.setSelectionRange(i, i);      // le curseur au bout de la ligne linux
+      };
+      const act = k => {
+        if (k === 'esc') { box.onclick = null; modalKey = back; note = ''; draw(); return; }
+        txt = ta.value;
+        const L = txt.split('\n').map(l => l.trim()).find(l => /^linux\s/.test(l)), m = L && /^linux\s+(\S+)\s*(.*)$/.exec(L);
+        const v = /^\/boot\/vmlinuz-(6\.11\.0-friday|6\.10\.0-thursday)$/.exec(m?.[1] || '')?.[1];
+        if (!v) {                                    // GRUB refuse, puis une touche : retour à l'éditeur
+          err = true;
+          box.innerHTML = '';
+          add(esc(!m ? 'error: you need to load the kernel first.' : `error: file '${m[1]}' not found.`), '', box);
+          add('', '', box);
+          add('Press any key to continue...', '', box);
+          box.onclick = e => { if (err && !e.target.closest('.bi-gk')) { err = false; ed(); } };
+          return;
+        }
+        kEdit = { kv: v, args: m[2].trim() };
+        finish(en.go);
+      };
+      modalKey = e => {
+        e.stopPropagation();
+        if (['Shift', 'Control', 'Alt', 'Meta', 'AltGraph'].includes(e.key)) return;
+        if (err) { e.preventDefault(); err = false; ed(); return; }
+        const ctl = e.ctrlKey && !e.altKey;
+        if ((ctl && /^[xX]$/.test(e.key)) || e.key === 'F10') { e.preventDefault(); act('boot'); }
+        else if (e.key === 'Escape') { e.preventDefault(); act('esc'); }
+        else if ((ctl && /^[cC]$/.test(e.key)) || e.key === 'F2' || e.key === 'Tab') e.preventDefault();
+        else if (document.activeElement !== ta) ta.focus();
+      };
+      ed();
+    }
     function onClick(e) {
       const b = e.target.closest('.bi-ge');
       if (!b) { if (!touched) passe(); return; }
@@ -19168,6 +19244,262 @@ async function biosBoot(o = {}) {
     el.addEventListener('click', onClick);
     draw();
   });
+  /* ---------- le mot de passe oublié (P86) ----------
+     GRUB, « e » : init=/bin/bash au bout de la ligne linux donne un shell root, sans systemd, sans mot de passe, sans agents (le disque en
+     lecture seule si la ligne dit ro : mount -o remount,rw /, puis passwd). Ensuite exec /sbin/init reprend le démarrage, reboot -f
+     redémarre, exit tue init : kernel panic. Le mode de dépannage : le menu de récupération ; root y donne un shell (exit : le menu).
+     single, rescue : root est verrouillé, sulogin refuse. Qui touche la machine est root (sauf un GRUB à mot de passe, ou un disque chiffré). */
+  const RS_SH = { '/bin/bash': 'bash', '/usr/bin/bash': 'bash', '/bin/sh': 'sh', '/usr/bin/sh': 'sh', '/bin/dash': 'sh', '/usr/bin/dash': 'sh', '/bin/zsh': 'zsh', '/usr/bin/zsh': 'zsh' };
+  const RS_INIT = /^\/(usr\/)?(s?bin\/init|lib\/systemd\/systemd)$/;
+  const RS_REAL = new Set(['su', 'login', 'nano', 'vi', 'vim', 'apt', 'apt-get', 'dpkg', 'ping', 'ip', 'ps', 'top', 'htop', 'kill', 'rm', 'cp', 'mv', 'touch', 'mkdir', 'grep',
+    'chmod', 'chown', 'df', 'free', 'git', 'npm', 'node', 'claude', 'mistral', 'journalctl', 'fsck', 'useradd', 'usermod', 'chpasswd', 'visudo', 'ssh', 'curl']);
+  const rsKind = kl => {                           // ce que demande la ligne du noyau : un shell pour init, le menu de récupération, le mode rescue, ou rien
+    const t = kl.split(/\s+/), ini = t.filter(x => x.startsWith('init=')).pop()?.slice(5);
+    if (ini && !RS_INIT.test(ini)) return RS_SH[ini] ? `sh:${ini}` : `bad:${ini}`;
+    if (t.includes('recovery')) return 'recovery';
+    return t.some(x => ['single', 'S', 's', '1', '-s', 'rescue', 'emergency', '-b', 'systemd.unit=rescue.target', 'systemd.unit=emergency.target'].includes(x)) ? 'rescue' : '';
+  };
+  function rsTerm(keep) {                          // l'écran du shell : des lignes, puis l'invite ; un clic ramène le curseur
+    if (!keep) el.innerHTML = '';
+    const box = document.createElement('div');
+    box.className = 'bi-rs';
+    el.appendChild(box);
+    el.onclick = () => box.querySelector('input')?.focus();
+    const out = (t, cls = '') => { const d = document.createElement('div'); d.className = 'ln' + (cls ? ` ${cls}` : ''); d.textContent = t; box.appendChild(d); el.scrollTop = el.scrollHeight; return d; };
+    const ask = (p, hide = false) => new Promise(res => {   // → la ligne ; null : Ctrl+C ; undefined : Ctrl+D sur une ligne vide
+      const row = document.createElement('label'), sp = document.createElement('span'), inp = document.createElement('input');
+      row.className = 'ln bi-rsi'; sp.textContent = p;
+      inp.type = hide ? 'password' : 'text';
+      if (hide) inp.className = 'hide';
+      inp.autocomplete = 'off'; inp.spellcheck = false;
+      inp.setAttribute('autocapitalize', 'off'); inp.setAttribute('autocorrect', 'off'); inp.setAttribute('aria-label', p.trim() || 'commande');
+      row.append(sp, inp);
+      box.appendChild(row);
+      el.scrollTop = el.scrollHeight;
+      inp.focus();
+      const end = (v, tail = '') => { modalKey = null; row.remove(); out(p + (hide ? '' : v ?? '') + tail); res(v); };
+      modalKey = e => {
+        e.stopPropagation();                       // les touches vont à la saisie, pas au jeu
+        if (e.key === 'Enter') { e.preventDefault(); end(inp.value); }
+        else if (e.ctrlKey && /^[cC]$/.test(e.key)) { e.preventDefault(); end(null, `${hide ? '' : inp.value}^C`); }
+        else if (e.ctrlKey && /^[dD]$/.test(e.key)) { e.preventDefault(); if (!inp.value) end(undefined); }
+        else if (document.activeElement !== inp) inp.focus();
+      };
+    });
+    return { box, out, ask };
+  }
+  const rsShadow = () => { const c = sudoConf(), d = Math.floor(Date.now() / 864e5);
+    return [`root:*:${d}:0:99999:7:::`, `daemon:*:${d}:0:99999:7:::`, `www-data:*:${d}:0:99999:7:::`, `postgres:!:${d}::::::`,
+      `${USER}:${c.h ? `$y$j9T$${c.salt}$${c.h}` : '!'}:${d}:0:99999:7:::`, `agents:!:${d}:0:99999:7:::`]; };
+  async function rsPasswd(T, st, a) {              // passwd, en root : sans l'ancien mot de passe ; le disque doit être inscriptible
+    const who = a.find(x => !x.startsWith('-')) || 'root', o = a.filter(x => x.startsWith('-'));
+    if (![USER, 'root', 'agents'].includes(who)) return void T.out(`passwd: user '${who}' does not exist`);
+    const roHint = () => { if (st.rwHint) return; st.rwHint = 1; T.out('(le disque est monté en lecture seule : /etc/shadow ne peut pas changer. mount -o remount,rw / d’abord.)', 'dim'); };
+    if (o.includes('-S')) return void T.out(`${who} ${who === USER && sudoConf().h ? 'P' : 'L'} ${new Date().toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' })} 0 99999 7 -1`);
+    const set = pw => { if (who !== USER) return; const salt = hex(8); sudoSave({ salt, h: pwHash(pw, salt) }); Object.values(TERMS).forEach(t => { t.sudoUntil = 0; }); ach('grubroot'); };
+    if (o.includes('-d')) {
+      if (!st.rw) { T.out('passwd: cannot lock /etc/passwd; try again later.'); return void roHint(); }
+      set('');
+      T.out('passwd: password expiry information changed.');
+      if (who === USER) T.out('(plus de mot de passe : sudo acceptera Entrée. Pratique, et tout à fait déconseillé.)', 'dim');
+      return;
+    }
+    T.out('⚠ Ne mettez pas un vrai mot de passe : il reste dans ce navigateur (haché, mais un jeu n’est pas un coffre-fort).', 'bi-warn');
+    const fail = () => { T.out('passwd: Authentication token manipulation error'); T.out('passwd: password unchanged'); };
+    const p1 = await T.ask('New password: ', true);
+    if (p1 === null) return;
+    if (!p1) { T.out('No password has been supplied.'); return void fail(); }
+    const p2 = await T.ask('Retype new password: ', true);
+    if (p2 === null) return;
+    if (p1 !== p2) { T.out('Sorry, passwords do not match.'); return void fail(); }
+    if (!st.rw) { fail(); return void roHint(); }
+    set(p1);
+    T.out('passwd: password updated successfully');
+    if (who === 'root') T.out(`(celui de root. sudo, lui, demande celui de ${USER} : passwd ${USER})`, 'dim');
+    else if (who === 'agents') T.out('(les agents ne s’en serviront pas : ils sont en NOPASSWD)', 'dim');
+  }
+  async function rsRun(T, st, line) {              // une ligne du shell de secours → 'exit', 'init' (le démarrage reprend), 'reboot', ou rien
+    if (!line || line.startsWith('#')) return;
+    if (/^echo\s+b\s*>\s*\/proc\/sysrq-trigger$/.test(line)) return 'reboot';
+    let w = line.split(/\s+/);
+    if (w[0] === 'sudo' && w.length > 1) w = w.slice(1);   // déjà root
+    const [c, ...a] = w, arg = a.filter(x => !x.startsWith('-'));
+    const ap = p => { const o = [];
+      for (const x of (p.startsWith('/') ? p : p === '~' || p.startsWith('~/') ? `/root${p.slice(1)}` : `${st.cwd}/${p}`).split('/')) { if (x === '..') o.pop(); else if (x && x !== '.') o.push(x); }
+      return o; };
+    const noSd = talk => {
+      T.out("System has not been booted with systemd as init system (PID 1). Can't operate.");
+      T.out('Failed to connect to bus: Host is down');
+      if (talk) T.out('Failed to talk to init daemon: Host is down');
+      if (!st.sdHint) { st.sdHint = 1; T.out('(pas de systemd : init=… l’a remplacé par ce shell. exec /sbin/init reprend le démarrage ; sync puis reboot -f redémarre.)', 'dim'); }
+    };
+    const pre = st.k === 'bash' ? 'bash: ' : st.k === 'zsh' ? 'zsh: ' : 'sh: 1: ';
+    switch (c) {
+      case 'exit': case 'logout': return 'exit';
+      case 'clear': T.box.replaceChildren(); return;
+      case 'whoami': T.out('root'); return;
+      case 'id': T.out('uid=0(root) gid=0(root) groups=0(root)'); return;
+      case 'hostname': T.out(st.host); return;
+      case 'pwd': T.out(st.cwd); return;
+      case 'uname': T.out(a.includes('-a') ? `Linux ${st.host} ${st.kv} #1 SMP PREEMPT_DYNAMIC x86_64 GNU/Linux` : 'Linux'); return;
+      case 'sync': case 'true': case ':': return;
+      case 'echo': T.out(a.join(' ').replace(/^(["'])(.*)\1$/, '$2')); return;
+      case 'cd': { const sg = ap(arg[0] || '/root'), n = nodeAt(sg);
+        if (n?.d) st.cwd = `/${sg.join('/')}`; else T.out(`${pre}cd: ${arg[0]}: No such file or directory`);
+        return; }
+      case 'ls': for (const p of arg.length ? arg : ['.']) {
+        const n = nodeAt(ap(p));
+        T.out(!n ? `ls: cannot access '${p}': No such file or directory` : n.d ? Object.keys(n.k).filter(k => a.includes('-a') || !k.startsWith('.')).sort().join('  ') : p);
+      } return;
+      case 'cat': for (const p of arg) {
+        const sg = ap(p), n = nodeAt(sg);
+        if (sg.join('/') === 'etc/shadow') rsShadow().forEach(l => T.out(l));
+        else if (!n) T.out(`cat: ${p}: No such file or directory`);
+        else if (n.d) T.out(`cat: ${p}: Is a directory`);
+        else String(n.t ?? '').split('\n').forEach(l => T.out(l));
+      } return;
+      case 'mount': {
+        if (!a.length) { [`/dev/sda1 on / type ext4 (${st.rw ? 'rw' : 'ro'},relatime)`, 'proc on /proc type proc (rw,nosuid,nodev,noexec,relatime)',
+          'sysfs on /sys type sysfs (rw,nosuid,nodev,noexec,relatime)', 'devtmpfs on /dev type devtmpfs (rw,nosuid,relatime,mode=755)'].forEach(l => T.out(l)); return; }
+        const o = a.join(' ');
+        if (/remount/.test(o)) { if (/(^|[\s,])-?rw([\s,]|$)|(^|\s)-w(\s|$)/.test(o)) st.rw = true; else if (/(^|[\s,])-?ro([\s,]|$)|(^|\s)-r(\s|$)/.test(o)) st.rw = false; return; }
+        T.out(`mount: ${arg.at(-1) || o}: can't find in /etc/fstab.`); return; }
+      case 'passwd': return rsPasswd(T, st, a);
+      case 'exec':
+        if (RS_INIT.test(a[0] || '')) return 'init';
+        if (RS_SH[a[0]] || /^(ba|da|z)?sh$/.test(a[0] || '')) return;
+        T.out(`${pre}exec: ${a[0] || ''}: not found`); return;
+      case 'reboot': case 'poweroff': case 'halt': case 'shutdown':
+        if (st.root || a.includes('-f') || a.includes('--force')) return 'reboot';
+        noSd(true); return;
+      case 'systemctl':
+        if (!st.root) { noSd(false); return; }
+        if (a[0] === 'default') return 'init';
+        if (['reboot', 'poweroff', 'halt'].includes(a[0])) return 'reboot';
+        T.out(`(systemctl ${a.join(' ')} : pas dans ce shell de secours. systemctl default reprend le démarrage, systemctl reboot redémarre.)`, 'dim'); return;
+      case 'help':
+        ['GNU bash, version 5.2.37(1)-release (x86_64-pc-linux-gnu)', "These shell commands are defined internally.  Type `help' to see this list.", ''].forEach(l => T.out(l));
+        T.out(`(le mot de passe oublié : mount -o remount,rw / si le disque est en lecture seule, puis passwd ${USER}. Ensuite : ${st.root ? 'exit (le menu), ou reboot' : 'exec /sbin/init (le démarrage reprend), ou sync puis reboot -f'}. Ici aussi : ls, cat, cd, whoami, mount.)`, 'dim');
+        return;
+    }
+    if (RS_REAL.has(c)) { T.out(`(${c} : pas dans ce shell de secours. Ici : mount, passwd, ls, cat, cd, sync, ${st.root ? 'exit, reboot' : 'exec /sbin/init, reboot -f'}. help les rappelle.)`, 'dim'); return; }
+    T.out(st.k === 'sh' ? `sh: 1: ${c}: not found` : st.k === 'zsh' ? `zsh: command not found: ${c}` : `bash: ${c}: command not found`);
+  }
+  async function rsShell(T, st) {                  // l'invite, jusqu'à exit (ou Ctrl+D), exec /sbin/init ou reboot
+    for (;;) {
+      const p = st.k === 'sh' ? '# ' : st.k === 'zsh' ? `${st.host}# ` : `root@${st.host}:${st.cwd === '/root' ? '~' : st.cwd.replace(/^\/root\//, '~/')}# `;
+      const line = await T.ask(p);
+      if (line === null) continue;
+      if (line === undefined) { T.out('exit'); return 'exit'; }
+      const r = await rsRun(T, st, line.trim());
+      if (r) return r;
+    }
+  }
+  const REC = [['resume', 'Resume normal boot'], ['clean', 'Try to make free space'], ['dpkg', 'Repair broken packages'], ['fsck', 'Check all file systems'],
+    ['grub', 'Update grub bootloader'], ['network', 'Enable networking'], ['root', 'Drop to root shell prompt'], ['system-summary', 'System summary']];
+  const recPick = (rw, sel) => new Promise(done => {   // le menu de récupération : ↑↓, Entrée ; Échap : reprendre le démarrage ; au doigt : deux touchers
+    el.innerHTML = '';
+    el.classList.add('rec');
+    const box = document.createElement('div');
+    box.className = 'bi-rec';
+    el.appendChild(box);
+    const draw = () => { box.innerHTML = `<div class="bi-rt">Recovery Menu (filesystem state: ${rw ? 'read/write' : 'read-only'})</div><div role="listbox" aria-label="Recovery Menu">`
+      + REC.map(([k, t], i) => `<button type="button" tabindex="-1" role="option" aria-selected="${i === sel}" class="bi-ri${i === sel ? ' on' : ''}" data-r="${i}">${k.padEnd(16)}${t}</button>`).join('')
+      + '</div><button type="button" tabindex="-1" class="bi-rok">&lt;Ok&gt;</button>'; };
+    const go = i => { modalKey = null; el.onclick = null; el.classList.remove('rec'); done(REC[i][0]); };
+    modalKey = e => {
+      if (['Shift', 'Control', 'Alt', 'Meta', 'AltGraph'].includes(e.key)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + REC.length) % REC.length; draw(); }
+      else if (e.key === 'Home' || e.key === 'End') { sel = e.key === 'Home' ? 0 : REC.length - 1; draw(); }
+      else if (e.key === 'Enter') go(sel);
+      else if (e.key === 'Escape') go(0);
+    };
+    el.onclick = e => {
+      if (e.target.closest('.bi-rok')) return go(sel);
+      const b = e.target.closest('.bi-ri');
+      if (!b) return;
+      const i = +b.dataset.r;
+      if (i === sel) go(i); else { sel = i; draw(); }
+    };
+    draw();
+  });
+  async function recovery(st) {                    // le mode de dépannage : le menu, ses outils, et root
+    let sel = 0;
+    for (;;) {
+      const k = await recPick(st.rw, sel);
+      sel = REC.findIndex(r => r[0] === k);
+      if (k === 'resume') return 'init';
+      const T = rsTerm();
+      if (k === 'root') {
+        T.out('Press Enter for maintenance');
+        const v = await T.ask('(or press Control-D to continue): ');
+        if (v === undefined) return 'init';
+        if (v === null) continue;
+        const r = await rsShell(T, st);
+        if (r !== 'exit') return r;
+        continue;
+      }
+      if (k !== 'system-summary' && !st.rw) { T.out('Continuing will remount your / filesystem in read/write mode and mount any other filesystem defined in /etc/fstab.'); st.rw = true; }
+      const L = {
+        clean: ['Reading package lists... Done', 'Building dependency tree... Done', 'apt-get clean: 412 MB freed.', ['(les agents les auront repris d’ici ce soir)', 'dim']],
+        dpkg: ['dpkg --configure -a: nothing to configure.', '0 upgraded, 0 newly installed, 0 to remove and 42 not upgraded.'],
+        fsck: ['fsck from util-linux 2.40.2', '/dev/sda1: clean, 412042/6553600 files, 9421337/26214144 blocks'],
+        grub: ["Sourcing file `/etc/default/grub'", 'Generating grub configuration file ...', 'Found linux image: /boot/vmlinuz-6.11.0-friday', 'Found initrd image: /boot/initrd.img-6.11.0-friday',
+          'Found linux image: /boot/vmlinuz-6.10.0-thursday', 'Found initrd image: /boot/initrd.img-6.10.0-thursday', 'Found memtest86+x64 image: /boot/memtest86+x64.bin',
+          'Found Windows Boot Manager on /dev/sdb1@/efi/Microsoft/Boot/bootmgfw.efi', 'done'],
+        network: ['Networking enabled.', ['(l’API répond ; les agents aussi, hélas)', 'dim']],
+        'system-summary': ['Disk usage:', '  /dev/sda1 (/): 87% used', 'Package state:', '  0 broken packages', 'Network connectivity:', '  IP 192.168.1.42, gateway 192.168.1.1',
+          'Accounts:', '  root: locked', `  ${USER}: ${sudoConf().h ? 'password set' : 'no password set'}`],
+      }[k];
+      for (const l of L) { if (Array.isArray(l)) T.out(...l); else T.out(l); await wait(60, 1); }
+      T.out('');
+      await T.ask('Finished, please press ENTER ');
+    }
+  }
+  async function rescueLocked() {                  // single, rescue : root est verrouillé, sulogin ne laisse pas entrer ; Entrée : le démarrage normal
+    const T = rsTerm();
+    ['You are in rescue mode. After logging in, type "journalctl -xb" to view', 'system logs, "systemctl reboot" to reboot, "systemctl default" or "exit"',
+      'to boot into default mode.', 'Cannot open access to console, the root account is locked.', 'See sulogin(8) man page for more details.', ''].forEach(l => T.out(l));
+    T.out('(root est verrouillé : sulogin ne vous laisse pas entrer. Le mode de dépannage du menu, ou init=/bin/bash, si.)', 'dim');
+    await T.ask('Press Enter to continue.');
+    return 'init';
+  }
+  async function initShell(path, st) {             // init=/bin/bash : le shell est init ; en sortir, c'est le kernel panic
+    const T = rsTerm(true);
+    if (st.k === 'bash') { T.out('bash: cannot set terminal process group (-1): Inappropriate ioctl for device'); T.out('bash: no job control in this shell'); }
+    T.out(`(${path} à la place d’init : root, sans mot de passe, sans systemd, sans agents. Le disque est ${st.rw ? 'inscriptible (rw sur la ligne)' : 'en lecture seule (ro sur la ligne)'}. help rappelle la marche à suivre.)`, 'dim');
+    const r = await rsShell(T, st);
+    if (r !== 'exit') return r;
+    T.out('Kernel panic - not syncing: Attempted to kill init! exitcode=0x00000000', 'bi-fail');
+    T.out('---[ end Kernel panic - not syncing: Attempted to kill init! exitcode=0x00000000 ]---', 'bi-fail');
+    await wait(1400, 1);
+    T.out('(init, c’était ce shell : en sortir arrête tout. Un agent appuie sur Reset.)', 'dim');
+    await wait(1100, 1);
+    return 'reboot';
+  }
+  async function rescueStage(rk, kl, kv) {         // → 'init' : le démarrage continue ; 'reboot' : tout recommence (GRUB oublie les modifications)
+    const rw = kl.split(/\s+/).filter(x => x === 'ro' || x === 'rw').pop() === 'rw';
+    let r;
+    if (rk.startsWith('bad:')) {
+      const p = rk.slice(4);
+      add(esc(`Kernel panic - not syncing: Requested init ${p} failed (error -2).`), 'bi-fail');
+      add(esc(`---[ end Kernel panic - not syncing: Requested init ${p} failed (error -2). ]---`), 'bi-fail');
+      await wait(1400, 1);
+      add('(un init qui n’existe pas : rien ne démarre. Un agent appuie sur Reset.)', 'dim');
+      await wait(1100, 1);
+      r = 'reboot';
+    } else if (rk.startsWith('sh:')) r = await initShell(rk.slice(3), { k: RS_SH[rk.slice(3)], root: false, rw, cwd: '/', host: '(none)', kv });
+    else if (rk === 'recovery') r = await recovery({ k: 'bash', root: true, rw, cwd: '/root', host: 'prod-01', kv });
+    else r = await rescueLocked();
+    modalKey = null;
+    el.onclick = null;
+    el.classList.remove('rec');
+    if (r === 'reboot') { add('reboot: Restarting system', 'dim'); await wait(700, 1); }
+    el.innerHTML = '';
+    return r;
+  }
   // memtest86+ : un passage de 11 tests sur la RAM, à la fréquence réglée dans le BIOS. Au-delà de la marge des barrettes : des erreurs,
   // en rouge, et FAIL (l'ECC corrige les petites). Processeur bien trop overclocké : memtest86+ se fige. Échap (ou un clic) : redémarrer.
   const MT_TESTS = ['Address test, walking ones, no cache', 'Address test, own address in window', 'Address test, own address + window',
@@ -19440,7 +19772,8 @@ async function biosBoot(o = {}) {
   await sleep(reducedMotion.matches ? 100 : 700);   // et le PC redémarre
   }
   // 3. le noyau (celui de jeudi, si on l'a choisi dans les options avancées)
-  const kv = choice === 'thursday' ? '6.10.0-thursday' : '6.11.0-friday';
+  const kv = kEdit?.kv || (choice === 'thursday' ? '6.10.0-thursday' : '6.11.0-friday');
+  const kl = kEdit?.args ?? kArgs(choice), rk = rsKind(kl), na = /(^|\s)agents=off(\s|$)/.test(kl);   // P86 : ce que dit la ligne linux
   el.innerHTML = '';
   add(`Loading Linux ${kv} ...`);
   add('Loading initial ramdisk ...');
@@ -19448,8 +19781,7 @@ async function biosBoot(o = {}) {
   let t = 0;
   for (const k of [
     `Linux version ${kv} (agents@prod-01) (gcc 14.2.0, vibes 3.0) #1 SMP PREEMPT_DYNAMIC`,
-    `Command line: BOOT_IMAGE=/vmlinuz-${kv} root=/dev/sda1 ro ${choice === 'recovery' ? 'single' : 'quiet splash'} agents=${choice === 'noagents' ? 'off' : 'yolo'} tests=off`,
-    ...(choice === 'recovery' ? ['recovery: shell root demandé · mot de passe root changé par un agent · on continue en mode normal'] : []),
+    `Command line: BOOT_IMAGE=/boot/vmlinuz-${kv} ${kl}`,
     `DMI: Vibe Coding Inc. prod-01/agents, BIOS AMIVIBES ${biosV().n} ${biosV().date}`,
     `Memory: ${frx((r.go * .94).toFixed(1))}G/${r.go}G available (0K tests, 412K vibes)`,
     `smpboot: CPU0: ${c.n}`,
@@ -19461,12 +19793,17 @@ async function biosBoot(o = {}) {
     'r8169 0000:03:00.0 enp3s0: Link is Up - 1Gbps/Full (l’API répond, pour l’instant)',
     ...(pc.cool === 0 ? ['thermal: CPU0 déjà à 58 °C au démarrage (poussière détectée)'] : []),
     ...(ps.noname ? ['power_supply psu0: sifflement à 15 kHz (normal, d’après le vendeur)'] : []),
-    'systemd[1]: systemd 256 running in system mode (+PAM +VIBES -TESTS)',
-    'systemd[1]: Hostname set to <prod-01>.',
+    ...(/^(sh|bad):/.test(rk) ? [`Run ${rk.slice(rk.indexOf(':') + 1)} as init process`]
+      : ['systemd[1]: systemd 256 running in system mode (+PAM +VIBES -TESTS)', 'systemd[1]: Hostname set to <prod-01>.']),
   ]) {
     t += .02 + R() * .3;
     add(esc(`[${t.toFixed(6).padStart(12)}] ${k}`), 'dim');
     await wait(34 * slow);
+  }
+  if (rk && (await rescueStage(rk, kl, kv)) === 'reboot') {   // P86 : redémarrer depuis le shell de secours : tout recommence, POST et GRUB
+    removeEventListener('keydown', skipper, true);
+    el.removeEventListener('pointerdown', skipper);
+    return biosBoot({ ...o, crash: undefined });
   }
   // 4. le logo de la distribution
   el.innerHTML = '';
@@ -19500,7 +19837,7 @@ async function biosBoot(o = {}) {
     ...(pc.cool === 0 ? [['WARN', 'fan0 : 900 tr/min, poussière détectée.']] : []),
     ...(ps.noname ? [['WARN', 'psu0 : sifflement à 15 kHz.']] : []),
     ...(g.llm ? [['OK', `Started ollama.service - Relecteur local (${g.llm}).`]] : []),
-    choice === 'noagents' ? ['OK', 'Stopped agents.socket - Prise des agents (mode sans agents : le calme).'] : ['OK', 'Started agents.socket - Prise des agents (ils attendent).'],
+    na ? ['OK', 'Stopped agents.socket - Prise des agents (mode sans agents : le calme).'] : ['OK', 'Started agents.socket - Prise des agents (ils attendent).'],
     ['OK', 'Reached target Prod (vendredi).'],
   ]) { S(st, txt); await wait(65 * slow); }
   add('');
@@ -19513,7 +19850,7 @@ async function biosBoot(o = {}) {
   el.removeEventListener('pointerdown', skipper);
   bootT = Date.now() - ri(4000, 9000);
   MON.dead.clear(); MON.sigPause = false;   // un démarrage : les programmes tués reviennent
-  noAgents = choice === 'noagents';
+  noAgents = na;
   o.then?.();
   el.classList.add('out');
   await sleep(reducedMotion.matches ? 0 : 360);
