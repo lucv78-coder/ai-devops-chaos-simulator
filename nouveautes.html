@@ -137,9 +137,9 @@ footer p + p { margin-top: .5em; }
   </nav>
 
   <div class="stats" role="list" aria-label="En chiffres">
-    <div role="listitem"><b>104</b><span>mises à jour</span></div>
-    <div role="listitem"><b>-475 h 14</b><span>du premier au dernier commit</span></div>
-    <div role="listitem"><b>6 492 → 19 818</b><span>lignes dans index.html</span></div>
+    <div role="listitem"><b>105</b><span>mises à jour</span></div>
+    <div role="listitem"><b>-474 h 57</b><span>du premier au dernier commit</span></div>
+    <div role="listitem"><b>6 492 → 19 954</b><span>lignes dans index.html</span></div>
     <div role="listitem"><b>0</b><span>ligne relue (stable)</span></div>
   </div>
   <p class="legend"><b class="p">+</b> ajouté · <b class="t">~</b> modifié · <b class="m">−</b> retiré</p>
@@ -147,6 +147,7 @@ footer p + p { margin-top: .5em; }
   <nav class="toc" aria-labelledby="toc-t">
     <h2 id="toc-t">Sommaire</h2>
     <ol>
+      <li><span class="n">#105</span><time datetime="2026-11-02T18:24">18 h 24</time><a href="#sudo-vrai">sudo, le vrai : votre mot de passe</a></li>
       <li><span class="n">#104</span><time datetime="2026-11-02T16:41">16 h 41</time><a href="#lscpu">lscpu : le processeur, vu du terminal</a></li>
       <li><span class="n">#103</span><time datetime="2026-11-02T16:21">16 h 21</time><a href="#rm-realiste">rm, pour de vrai : ce qui reste en mémoire</a></li>
       <li><span class="n">#102</span><time datetime="2026-11-02T15:36">15 h 36</time><a href="#fuites-six-facons">Les fuites de clé : deux par jour, six façons</a></li>
@@ -254,8 +255,22 @@ footer p + p { margin-top: .5em; }
     </ol>
   </nav>
 
-  <article class="maj latest" id="lscpu" aria-labelledby="t104">
-    <p class="meta"><span class="n">#104</span><span class="new">dernière</span><span class="v">alpha 0.104</span><time datetime="2026-11-02T16:41">02 nov. 2026 · 16 h 41</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/63fdff8">63fdff8</a><span>19 765 → 19 818 lignes</span></p>
+  <article class="maj latest" id="sudo-vrai" aria-labelledby="t105">
+    <p class="meta"><span class="n">#105</span><span class="new">dernière</span><span class="v">alpha 0.105</span><time datetime="2026-11-02T18:24">02 nov. 2026 · 18 h 24</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/cfbf822">cfbf822</a><span>19 818 → 19 954 lignes</span></p>
+    <h2 id="t105"><a href="#sudo-vrai">sudo, le vrai : votre mot de passe</a></h2>
+    <ul>
+      <li>Le premier sudo fait choisir un mot de passe (6 caractères au moins, à retaper), avec un avertissement : n’y mettez pas un vrai mot de passe. Il reste dans ce navigateur (haché, mais un jeu n’est pas un coffre-fort) et part avec un export de la partie. « vendredi » fera très bien l’affaire. passwd le change.</li>
+      <li>Ensuite, sudo le demande comme un vrai terminal : rien de ce que vous tapez ne s’affiche, ni ne va dans l’historique (au doigt, le clavier ne le retient pas). « Désolé, essayez de nouveau. », trois essais, Ctrl+C pour abandonner ; la première fois, le sermon de l’administrateur système (c’est vous).</li>
+      <li>Réussi, il vaut quinze minutes, dans ce terminal seulement : un autre terminal redemande. sudo -k l’oublie, sudo -l liste vos droits (et la règle qu’un agent s’est ajoutée), sudo -n ne demande rien. su : root est verrouillé, comme sur Ubuntu. Les faux « mot de passe deviné par un agent » disparaissent. Un succès caché.</li>
+    </ul>
+    <blockquote>« Les agents ont trouvé le mot de passe sudo en quatre secondes : il était dans l’historique de Firefaux, recherche « mot de passe vendredi est-ce une bonne idée ». »<cite>l’agent, 18 h 24</cite></blockquote>
+    <div class="shots">
+      <figure><a href="assets/screen-sudo.png" title="Voir en grand"><img src="assets/screen-sudo.png" width="900" height="540" loading="lazy" alt="Le terminal : sudo ls /root, l’avertissement (ne mettez pas un vrai mot de passe, il reste dans ce navigateur), « Nouveau mot de passe », « Retapez le nouveau mot de passe », « passwd : le mot de passe a été mis à jour avec succès », secret.txt ; puis sudo -k, sudo cat /root/secret.txt, le sermon (#1 Respectez la vie privée des autres, #2 Réfléchissez avant de taper, #3 De grands pouvoirs confèrent de grandes responsabilités), « Désolé, essayez de nouveau. », et la ligne de saisie « [sudo] Mot de passe de dev : », où rien de ce qu’on tape ne s’affiche."></a><figcaption>Le vrai sudo : votre mot de passe (pas un vrai), et rien ne s’affiche.</figcaption></figure>
+    </div>
+  </article>
+
+  <article class="maj" id="lscpu" aria-labelledby="t104">
+    <p class="meta"><span class="n">#104</span><span class="v">alpha 0.104</span><time datetime="2026-11-02T16:41">02 nov. 2026 · 16 h 41</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/63fdff8">63fdff8</a><span>19 765 → 19 818 lignes</span></p>
     <h2 id="t104"><a href="#lscpu">lscpu : le processeur, vu du terminal</a></h2>
     <ul>
       <li>lscpu décrit le processeur installé dans la partie, comme util-linux en français : le Céléri de départ (2 cœurs, ni AVX ni AES-NI : il date de 2011), puis le Raisin, le Corps Ultra ou le ThreadFlipper que vous achetez ; le constructeur, les cœurs et les threads, les caches, les drapeaux, la virtualisation, les vulnérabilités (dont « Vibe coding : Vulnerable »).</li>
