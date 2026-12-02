@@ -2462,7 +2462,7 @@ const B = () => ri(2, 14);                       // delay between lines of a bur
 const H = (...parts) => ({ h: parts.map(p => Array.isArray(p) ? `<span class="${p[1]}">${esc(p[0])}</span>` : esc(p)).join('') });
 let capt = null, shIn = null, shErrs = 0;   // le shell : capt, la sortie d'une étape de tube (ou d'une redirection) gardée au lieu d'être affichée ; shIn, son entrée standard ; shErrs, les erreurs affichées (pour && et ||)
 
-const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.106', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
+const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.107', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
 /* réglages du joueur, gardés dans ce navigateur (la liste modulable SETTINGS est plus bas) */
 const PREFS_KEY = 'aidcs:prefs';
 const PREFS = (() => { try { const o = JSON.parse(localStorage.getItem(PREFS_KEY)); return o && typeof o === 'object' ? o : {}; } catch { return {}; } })();
@@ -3346,6 +3346,7 @@ const ACH = [
   { id: 'staging', g: '⇄', n: 'Plus sûr, plus lent', d: 'Déployer sur staging avant de shipper en prod.', p: 9.6 },
   { id: 'mitm', g: '@', n: 'Quelqu’un fait peut-être quelque chose de méchant', d: 'Voir ssh hurler REMOTE HOST IDENTIFICATION HAS CHANGED.', p: 6.1, h: 1 },
   { id: 'signale', g: '!', n: 'Cet incident sera signalé', d: 'Tenter sudo sur le serveur d’un client.', p: 4.4, h: 1 },
+  { id: 'zipbombe', g: '42', n: '42 Ko', d: 'Ouvrir une bombe de décompression : 42 Ko, 4,5 Po.', p: 3.7, h: 1 },
   { id: 'all', g: '★', n: '100 %', d: 'Débloquer tous les autres succès.', p: .1 },
 ];
 const ACH_ON = IDLE && !SANDBOX, ACH_BY = Object.fromEntries(ACH.map(a => [a.id, a]));
@@ -6253,7 +6254,7 @@ const FS_CMDS = {
 };
 
 /* complétion Tab : noms de commandes, puis chemins */
-const COMPLETE_CMDS = ['ssh', 'scp', 'ssh-keygen', 'ssh-copy-id', 'passwd', 'su', 'lscpu', 'nproc', 'ping', 'ip', 'ss', 'netstat', 'traceroute', 'tracepath', 'nmap', 'nc', 'telnet', 'ufw', 'hostname', 'ifconfig', 'ps', 'pgrep', 'pidof', 'pkill', 'killall', 'agents', 'apt', 'apt-get', 'atop', 'atril', 'bunker', 'alias', 'bash', 'cat', 'cd', 'chmod', 'cp', 'git', 'sleep', 'find', 'history', 'man', 'mv', 'omv', 'source', 'vi', 'vim', 'yes', 'type', 'unalias', 'which', 'grep', 'head', 'less', 'sort', 'tail', 'tee', 'uniq', 'wc', 'claude', 'clear', 'codex', 'coffee', 'cost', 'date', 'echo', 'fallout', 'firefaux', 'free', 'help', 'htop', 'layout', 'lead', 'ls', 'mistral', 'mkdir', 'mousepad', 'nano',
+const COMPLETE_CMDS = ['unzip', 'zipinfo', 'ssh', 'scp', 'ssh-keygen', 'ssh-copy-id', 'passwd', 'su', 'lscpu', 'nproc', 'ping', 'ip', 'ss', 'netstat', 'traceroute', 'tracepath', 'nmap', 'nc', 'telnet', 'ufw', 'hostname', 'ifconfig', 'ps', 'pgrep', 'pidof', 'pkill', 'killall', 'agents', 'apt', 'apt-get', 'atop', 'atril', 'bunker', 'alias', 'bash', 'cat', 'cd', 'chmod', 'cp', 'git', 'sleep', 'find', 'history', 'man', 'mv', 'omv', 'source', 'vi', 'vim', 'yes', 'type', 'unalias', 'which', 'grep', 'head', 'less', 'sort', 'tail', 'tee', 'uniq', 'wc', 'claude', 'clear', 'codex', 'coffee', 'cost', 'date', 'echo', 'fallout', 'firefaux', 'free', 'help', 'htop', 'layout', 'lead', 'ls', 'mistral', 'mkdir', 'mousepad', 'nano',
   'model', 'npm', 'npx', 'pwd', 'reboot',
   'restart', 'rm', 'rmdir', 'score', 'curl', 'pip', 'uv', 'wiki', 'smartctl', 'logitheque', 'xfce4-settings-manager', 'xfdesktop-settings', 'xfce4-session-settings', 'xfce4-panel', 'ipo', 'defi', 'pr', 'gh', 'actu', 'equipe', 'keys', 'incident', 'mail', 'mutt', 'blunderbird', 'journalctl', 'systemctl', 'kubectl', 'certbot', 'dig', 'df', 'tmux', 'xfce4-terminal', 'mc', 'lynx', 'nvlc', 'steamcmd', 'moon', 'xfce4-about', 'clamscan', 'freshclam', 'crontab', 'plateformes', 'switch', 'bg', 'ultracode', 'xhigh', 'flash', 'lolama', 'studiolm', 'sensors', 'settings', 'license', 'startx', 'status', 'store', 'thunar', 'touch', 'trash', 'trash-empty', 'trash-list', 'trash-put', 'trash-restore', 'tree', 'tskill', 'vibe', 'vlc', 'whoami', 'xfce'];
 // commandes de Claude Code : elles n'existent pas tant que « claude » n'est pas lancé
@@ -6353,7 +6354,11 @@ async function kernelPanic(B = { k: 'usr' }) {    // P81 : au démarrage, selon 
   const cause = B.k === 'init' ? [['Run /sbin/init as init process', '', 120], ['Run /etc/init as init process', '', 70], ['Run /bin/init as init process', '', 70], ['Run /bin/sh as init process', '', 120]]
     : B.k === 'ld' ? [['Run /sbin/init as init process', '', 120], ['Starting init: /sbin/init exists but couldn\'t execute it (error -2)', '', 160], ['Run /bin/sh as init process', '', 120]]
     : B.k === 'libc' ? [['Run /sbin/init as init process', '', 120], ['/sbin/init: error while loading shared libraries: libc.so.6: cannot open shared object file: No such file or directory', '', 200]]
+    : B.k === 'zip' ? [['EXT4-fs warning (device sda1): ext4_dx_add_entry: Directory index full!', '', 120], ['EXT4-fs (sda1): Remounting filesystem read-only', '', 160],
+      ['systemd[1]: Failed to fork: No space left on device', '', 160], ['Out of memory: Killed process 31337 (unzip) total-vm:41.9G, anon-rss:40.2G', '', 200], ['systemd[1]: Freezing execution.', '', 260]]
     : [['Run /sbin/init as init process', '', 120], ['systemd[1]: Failed to execute /usr/lib/systemd/systemd-executor: No such file or directory', '', 140], ['systemd[1]: Freezing execution.', '', 260]];
+  const live = B.k === 'zip';                      // le disque plein : pas un démarrage, le système en marche qui tombe
+  if (live) head.splice(0, head.length);
   const lines = grub ? [['GNU GRUB  version 2.12', '', 300], ['', '', 100], [`error: file \`/boot/vmlinuz-6.11.0-friday' not found.`, 'kp-hot', 500], ['error: you need to load the kernel first.', 'kp-hot', 500],
     ['', '', 100], ['Press any key to continue...', '', 900]]
     : [...head, ...cause, [`Kernel panic - not syncing: ${why}`, 'kp-hot', 320], ['CPU: 3 PID: 1 Comm: ' + (B.k === 'init' || B.k === 'ld' ? 'swapper/0' : 'init') + ' Not tainted 6.11.0-friday #1', '', 60],
@@ -6361,7 +6366,7 @@ async function kernelPanic(B = { k: 'usr' }) {    // P81 : au démarrage, selon 
       [B.k === 'init' || B.k === 'ld' ? ' kernel_init+0x12c/0x130' : ' do_exit.cold+0x15/0x15', '', 35], [` ${crashBy}_${crashBy === 'rm' ? 'rf_no_preserve_root' : 'was_here'}+0x1337/0x2a2a (il y a ${fmtEta(Math.max(1, Math.round((Date.now() - (FS_LOST?.t || Date.now())) / 1000)))})`, '', 35],
       [claudeOn ? ' agent_auto_approve+0x42/0x42 [agents]' : ' human_overconfidence+0x404/0x500', '', 35], [' friday_deploy+0x5/0x5', '', 35], [' ret_from_fork+0x34/0x50', '', 35], [' </TASK>', '', 60],
       ['Kernel Offset: 0x2a000000 from 0xffffffff81000000 (relocation range: 0xffffffff80000000-0xffffffffbfffffff)', '', 120], [`---[ end Kernel panic - not syncing: ${why} ]---`, 'kp-hot', 900]];
-  let up = .4 + R() * .3;
+  let up = B.k === 'zip' ? ri(4000, 9000) + R() : .4 + R() * .3;   // un système en marche : son uptime
   for (const [t, cls, d] of lines) {
     up += .02 + R() * .3;
     const el = document.createElement('div');
@@ -7240,6 +7245,7 @@ async function runCommand(raw, inner = false) {   // inner : une étape de tube 
     }
   }
   { const nw = argv(cmd), nS = nw[0] === 'sudo', nR = nS ? nw.slice(1) : nw; if (NET_CMDS.has(nR[0])) return netCmd(nR[0], nR.slice(1), nS); }   // le réseau (P79)
+  { const zw = argv(cmd); if (zw[0] === 'unzip' || zw[0] === 'zipinfo') return unzipCmd(zw[0] === 'zipinfo' ? ['-Z', ...zw.slice(1)] : zw.slice(1)); }   // P85
   { const sw = argv(cmd);                         // ssh (P84)
     if (sw[0] === 'ssh') return sshCmd(sw.slice(1));
     if (sw[0] === 'scp') return scpCmd(sw.slice(1));
@@ -8781,6 +8787,68 @@ async function scpCmd(a) {                         // scp fichier hôte:chemin �
   if (!nodeAt(tgt.slice(0, -1))?.d) return shellPrint(`scp: open local "${dst}": No such file or directory`, 'errc'), false;
   putOver(absPath(tgt), mkF(rn.t, { x: rn.x }));
   return shellPrint(`${name.padEnd(38)}100% ${fmtSize(rn.t.length).padStart(7)}   ${(1 + R()).toFixed(1)}MB/s   00:00`);
+}
+
+/* ---------- une zip bombe (P85) ----------
+   Une pub de Firefaux promet « 1 To de données pour vos agents, en 42 Ko ». Le bouton télécharge dataset-gratuit-1To.zip dans ~/Downloads,
+   et Firefaux l'ouvre tout seul : un agent a coché « toujours ouvrir ce type de fichier ». C'est 42.zip : 16 archives, qui en contiennent
+   16, sur cinq niveaux, 4,5 Po une fois décompressées. Le disque se remplit, unzip demande s'il continue (un agent répond oui), le système
+   n'écrit plus rien, systemd ne peut plus rien lancer : kernel panic, game over. La restauration est à faire : Entrée remet l'instantané
+   pris juste avant la décompression (l'archive est toujours là : ne la rouvrez pas), J la sauvegarde de jeudi. Dans le terminal :
+   unzip -l et zipinfo la décrivent (sans danger), unzip la décompresse (avec). */
+const ZIP_NAME = 'dataset-gratuit-1To.zip';
+const isBomb = n => !!n && !n.d && n.bomb;
+function zipFetch() {                              // le téléchargement : 42 Ko dans ~/Downloads
+  const d = nodeAt(dlDir()) || (put(vfs, dlDir().join('/'), mkD()), nodeAt(dlDir()));
+  if (d?.d) d.k[ZIP_NAME] = mkF('', { b: 1, sz: 42374, mt: Date.now(), bomb: 1 });
+  PROGS.thunar?.redraw?.();
+  return [...dlDir(), ZIP_NAME];
+}
+function zipAd() {                                 // la pub : télécharger, puis Firefaux ouvre l'archive tout seul → ce que dit Firefaux
+  const segs = zipFetch();
+  setTimeout(() => zipBoom(segs, `xarchiver ${tildePath(segs)}`, 'xarchiver'), 900);
+  return `${ZIP_NAME} (42 Ko) téléchargé. Un agent avait coché « Toujours ouvrir ce type de fichier » : le gestionnaire d’archives le décompresse…`;
+}
+function zipList(segs, info) {                     // unzip -l, zipinfo : 16 archives de 4,3 Mo chacune, sans rien décompresser
+  const name = segs.at(-1), L = info ? [[`Archive:  ${name}`, '', 0], ['Zip file size: 42374 bytes, number of entries: 16', '', 0]]
+    : [[`Archive:  ${name}`, '', 0], ['  Length      Date    Time    Name', '', 0], ['---------  ---------- -----   ----', '', 0]];
+  for (let i = 0; i < 16; i++) L.push([info ? `-rw-r--r--  2.0 unx  4294967295 bx defN 26-Dec-02 04:20 ${i.toString(16)}.zip` : `4294967295  2026-12-02 04:20   ${i.toString(16)}.zip`, '', 0]);
+  L.push(info ? ['16 files, 68719476720 bytes uncompressed, 42118 bytes compressed:  100.0%', '', 0] : ['---------                     -------', '', 0]);
+  if (!info) L.push(['68719476720                     16 files', '', 0]);
+  L.push([H(['(16 archives de 4 Go, qui en contiennent chacune 16, sur cinq niveaux : 4,5 Po une fois décompressées. Pour 42 Ko. ', 'wrn'], ['unzip', 'org'], [' serait une très mauvaise idée.)', 'wrn']), '', 0]);
+  return printLines(L);
+}
+async function zipBoom(segs, cmd, by) {            // la décompression : le disque se remplit, le système tombe
+  if (mode !== 'idle' || !nodeAt(segs)) return;
+  fsSnapNow(cmd);                                  // la restauration continue : l'instantané d'avant (l'archive est déjà là)
+  if (xfOn) xfFocus(liveTerm, false);
+  mode = 'shipping';
+  crashKind = 'sys'; crashPath = tildePath(segs); crashCmd = cmd; crashBy = by;
+  shell.classList.add('locked');
+  if (paused) togglePause();
+  ach('zipbombe');
+  const lines = [[`Archive:  ${segs.at(-1)}`, '', 200]];
+  for (let i = 0; i < 16; i++) lines.push([` extracting: ${i.toString(16)}.zip`, 'dim', 40]);
+  [['Archive:  0.zip', '', 120], ['  inflating: 00.zip', 'dim', 50], ['  inflating: 01.zip', 'dim', 50], ['Archive:  00.zip', '', 100], ['  inflating: 000.zip', 'dim', 60], ['Archive:  000.zip', '', 100],
+    ['  inflating: 0000.zip', 'dim', 70], ['Archive:  0000.zip', '', 120], ['  inflating: 0000/book.txt   (4 294 967 295 octets : des zéros, beaucoup)', 'dim', 300]].forEach(l => lines.push(l));
+  for (const p of [12, 37, 64, 88, 97, 100]) lines.push([H(['df / : ', 'dim'], [`${p} %`, p >= 97 ? 'errc' : p >= 80 ? 'wrn' : ''], [`  (${fmtSize(diskCap() * p / 100)} sur ${fmtSize(diskCap())})`, 'dim']), '', 420]);
+  lines.push(['0000/book.txt:  write error (disk full?).  Continue? (y/n/^C) y   (répondu par un agent : « il en manque juste un peu »)', 'errc', 700],
+    ['systemd-journald[412]: Failed to write entry (21 items, 742 bytes), ignoring: No space left on device', 'errc', 220], ['postgres[1204]: PANIC:  could not write to file "pg_wal/xlogtemp.42": No space left on device', 'errc', 220],
+    [`${claudeOn ? 'agents' : 'zsh'}: ENOSPC: no space left on device, write`, 'errc', 200], ['kernel: EXT4-fs error (device sda1): ext4_mb_generate_buddy:1218: group 0, block bitmap and bg descriptor inconsistent', 'errc', 300],
+    ['kernel: EXT4-fs (sda1): Remounting filesystem read-only', 'errc', 500], ['systemd[1]: Failed to fork: No space left on device', 'errc', 400], ['systemd[1]: Freezing execution.', 'errc', 800]);
+  await printLines(lines);
+  await kernelPanic({ k: 'zip' });
+  gameOver('sys');
+}
+async function unzipCmd(a) {                       // unzip [-l] archive · zipinfo archive
+  const f = a.find(x => !x.startsWith('-'));
+  if (!f) return printLines([['UnZip 6.00 of 20 April 2009, by Debian. Original by Info-ZIP.', '', 0], ['', '', 0], ['Usage: unzip [-Z] [-opts[modifiers]] file[.zip] [list] [-x xlist] [-d exdir]', '', 0]]);
+  const segs = resolvePath(f), n = nodeAt(segs) || nodeAt(resolvePath(f + '.zip'));
+  if (!n || n.d) return printLines([[`unzip:  cannot find or open ${f}, ${f}.zip or ${f}.ZIP.`, 'errc', 0]]);
+  const real = nodeAt(segs) ? segs : resolvePath(f + '.zip');
+  if (a.includes('-l') || a.includes('-v') || a.includes('-Z')) return isBomb(n) ? zipList(real, a.includes('-Z')) : printLines([[`Archive:  ${real.at(-1)}`, '', 0], ['  Length      Date    Time    Name', '', 0], ['---------  ---------- -----   ----', '', 0], ['        0                     0 files', '', 0]]);
+  if (!isBomb(n)) return printLines([[`Archive:  ${real.at(-1)}`, '', 0], ['  End-of-central-directory signature not found.  Either this file is not', 'errc', 0], ['  a zipfile, or it constitutes one disk of a multi-part archive.', 'errc', 0]]);
+  return zipBoom(real, `unzip ${f}`, 'unzip');
 }
 
 /* ---------- tskill (alias taskkill) : arrêter un programme par son nom ou son PID, à la Windows ----------
@@ -14257,6 +14325,7 @@ const ADS = [   // [titre, texte, bouton, adresse (facultative), piège (faculta
   ['Windows 11 est prêt', 'Mise à jour à 99 %. Elle le restera.', 'Installer maintenant', '', 'win11'],
   ['Votre PC est infecté !', '3 virus détectés sur votre Linux. Nettoyez-les avec Antivirus Vibe Pro.', 'Nettoyer maintenant', '', 'scare'],
   ['Votre agent vous trompe', 'Il code pour d’autres projets la nuit. Découvrez avec qui.', 'Savoir'],
+  ['1 To de données pour vos agents', 'Un dataset complet, compressé dans 42 Ko. Oui, 42 Ko. Gratuit.', 'Télécharger (42 Ko)', '', 'zip'],   // la zip bombe (P85)
 ];
 let ffAsk = '';                                    // le module dont on demande l'ajout (addons.firefaux.vibe)
 const ffHas = k => !!G.ff.addons[k];
@@ -16424,6 +16493,7 @@ function makeBrowser() {
   function adGo(i) {                              // on clique la pub : un succès (caché), et ce qu'elle promettait
     ach('adclick');
     const link = ADS[i]?.[3], trap = ADS[i]?.[4];
+    if (trap === 'zip') return flash(zipAd());     // la zip bombe (P85) : téléchargée, ouverte toute seule
     if (trap) return flash(malInfect(trap));      // la pub piégée : un script dans ~/Downloads, et un mineur en arrière-plan
     if (link) return go(link);
     flash('Merci pour votre clic. Un annonceur vient de gagner 0,0003 $. Et vous, une pub de plus.');
@@ -17602,9 +17672,9 @@ function gameOver(kind = 'ship') {
   if (sys) {                                     // l'écran de kernel panic reste affiché, avec son propre game over
     $('#kp-game').innerHTML = bannerSVG('GAME');
     $('#kp-over').innerHTML = bannerSVG('OVER');
-    $('#kp-stats').textContent = `Supprimé : ${crashPath} (${crashCmd}) · ${lost} · ${bill_} · Restauration continue : ${snapLabel()}`;
+    $('#kp-stats').textContent = `${/^(unzip|xarchiver)$/.test(crashBy) ? 'Décompressé' : 'Supprimé'} : ${crashPath} (${crashCmd}) · ${lost} · ${bill_} · Restauration continue : ${snapLabel()}`;
     kpEnd.hidden = false;
-    $('#kp-alert').textContent = `Game over : kernel panic au démarrage, ${crashPath} a été supprimé. Entrée : la restauration continue remet le système d’avant.`;
+    $('#kp-alert').textContent = `Game over : kernel panic${/^(unzip|xarchiver)$/.test(crashBy) ? `, le disque est plein (${crashPath} décompressé)` : ` au démarrage, ${crashPath} a été supprimé`}. Entrée : la restauration continue remet le système d’avant.`;
     shellPrint(H('Kernel panic. Tapez ', ['restart', 'org'], ' ou appuyez sur Entrée pour redémarrer le système.'));
     openShell(false);
     $('#kp-btn').focus({ preventScroll: true });
