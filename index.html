@@ -2452,7 +2452,7 @@ const B = () => ri(2, 14);                       // delay between lines of a bur
 const H = (...parts) => ({ h: parts.map(p => Array.isArray(p) ? `<span class="${p[1]}">${esc(p[0])}</span>` : esc(p)).join('') });
 let capt = null, shIn = null, shErrs = 0;   // le shell : capt, la sortie d'une étape de tube (ou d'une redirection) gardée au lieu d'être affichée ; shIn, son entrée standard ; shErrs, les erreurs affichées (pour && et ||)
 
-const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.100', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
+const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.101', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
 /* réglages du joueur, gardés dans ce navigateur (la liste modulable SETTINGS est plus bas) */
 const PREFS_KEY = 'aidcs:prefs';
 const PREFS = (() => { try { const o = JSON.parse(localStorage.getItem(PREFS_KEY)); return o && typeof o === 'object' ? o : {}; } catch { return {}; } })();
@@ -3162,7 +3162,7 @@ function setupMig(o) {                            // sauvegarde d'avant la machi
 }
 const G_DEF = () => ({ v: 1, t0: Date.now(), money: 0, shipped: 0, ai: 'mistral', own: { mistral: 1 }, cli: {}, pk: [], agents: 1, term: 0, sk: {}, lead: 0, pc: { cpu: 0, mobo: 0, ram: 0, gpu: 0, disk: 0, psu: 0, cool: 0 },
   prog: 0, bill: 0, model: '', running: 0, earned: 0, spent: 0, elec: 0, elecT: 0, elecTot: 0, kwh: 0, t: Date.now(),
-  ff: { addons: {} }, mal: {}, tx: [], urssaf: { paid: 0, n: 0 }, ipo: { n: 0, so: 0, best: 0 }, vh: [],
+  ff: { addons: {} }, mal: {}, ufw: { on: 0, rules: [], def: 'deny' }, tx: [], urssaf: { paid: 0, n: 0 }, ipo: { n: 0, so: 0, best: 0 }, vh: [],
   inc: null, incS: { n: 0, fix: 0, best: 0, lost: 0, log: [], calm: 0, ok: 0 }, mail: { box: [], seq: 0, next: 0 }, rep: 70, dil: 1, debt: 0, chal: '',
   pr: { open: [], seq: 412, merged: 0, closed: 0, blind: 0, caught: 0, lines: 0, read: 0, next: 0 }, world: { ev: null, next: 0, n: 0, log: [] }, hum: {}, humS: { paid: 0, quit: 0 },
   key: { v: 1, tracked: 0, again: 0, next: 0 }, leak: null, leakS: { n: 0, best: 0, lost: 0 }, zrc: { next: 0, n: 0 }, cron: { u: '', root: '', ok: {}, saved: 0 }, git: { br: 'main', brs: [], st: 0, rv: -1 }, pt: { cur: 'classique', own: { classique: 1 } }, ep: {}, mkt: 0, xfw: {}, xfd: { wall: 'logo', ico: {}, boot: 0 }, xfp: {} });   // Firefaux, logiciels malveillants, Vibank, URSSAF : une partie neuve les a aussi
@@ -3328,12 +3328,15 @@ const ACH = [
   { id: 'parallele', g: '⫴', n: 'Pendant ce temps-là', d: 'Qu’une commande finisse dans un terminal pendant que vous êtes dans un autre.', p: 6.8 },
   { id: 'tiret', g: '--', n: 'Le double tiret', d: 'Tuer un groupe de processus avec /bin/kill sans tout casser : kill -- -PGID.', p: 4.3 },
   { id: 'dixans', g: '-1', n: 'Dix ans de bugs', d: 'Laisser /bin/kill lire un groupe de processus comme -1, et tout tuer.', p: 1.6, h: 1 },
+  { id: 'parefeu', g: '▥', n: 'Pare-feu', d: 'Activer ufw en laissant passer ssh, et pas Postgres.', p: 5.2 },
+  { id: 'enferme', g: '⊘', n: 'Enfermé dehors', d: 'Activer le pare-feu sans autoriser ssh, et le découvrir à la reconnexion.', p: 2.9, h: 1 },
   { id: 'all', g: '★', n: '100 %', d: 'Débloquer tous les autres succès.', p: .1 },
 ];
 const ACH_ON = IDLE && !SANDBOX, ACH_BY = Object.fromEntries(ACH.map(a => [a.id, a]));
 G.ach = G.ach || {};                              // { id: date du déblocage }
 G.play = G.play || 0;                             // temps de jeu, en secondes (Steam l'affiche)
 G.ff = { addons: {}, ...(G.ff || {}) };          // le profil de Firefaux : ses modules (uBlock Origin…)
+G.ufw = { on: 0, rules: [], def: 'deny', ...(G.ufw || {}) };   // ufw (P79) : actif, ses règles, la politique en entrée
 G.tx = Array.isArray(G.tx) ? G.tx : [];            // Vibank : les opérations, [date, catégorie, libellé, montant, solde après] (les 200 dernières)
 if (IDLE && !G.tx.length && G.money) G.tx.push([Date.now(), 'init', 'Solde reporté à l’ouverture du compte', +G.money.toFixed(2), +G.money.toFixed(2)]);
 function txAdd(cat, label, amt, bal = G.money) {  // une opération sur le compte Vibank (rien en mode libre)
@@ -5357,6 +5360,7 @@ const PRE_HELP_LINES = () => [
     [H(['  mail              ', 'org'], 'le courrier : clients, investisseurs, URSSAF, hameçonnage · mail <n> pour lire (mutt, Blunderbird : sudo apt install blunderbird)'), '', 20]] : []),
   [H(['  tskill <nom|PID>  ', 'org'], 'arrêter un programme (tskill htop) ou, une fois lancés, les agents (tskill codex)'), '', 20],
   [H(['  ps aux · kill PID ', 'org'], 'les vrais : ps, pgrep, kill -l, kill -- -PGID (un groupe), pkill, killall (et sudo kill, avec son bug)'), '', 20],
+  [H(['  ping · ip a · ss  ', 'org'], 'le réseau : ping, ip a, ip r, ss -tulpn, traceroute, nmap, nc -zv, sudo ufw status, curl ifconfig.me'), '', 20],
   [H(['  xfce · startx     ', 'org'], 'bureau Xfce : fenêtres, menu, fichiers (thunar), éditeur (mousepad), PDF (atril), navigateur (firefaux), succès (steam), musique (vlc)'), '', 20],
   [H(['  settings          ', 'org'], 'réglages : couleurs, taille, graphismes, nom d’utilisateur'), '', 20],
   [H(['  fallout · bunker  ', 'org'], 'terminal de bunker antiatomique (hack : forcer le coffre · exit : remonter)'), '', 20],
@@ -6130,7 +6134,7 @@ const FS_CMDS = {
 };
 
 /* complétion Tab : noms de commandes, puis chemins */
-const COMPLETE_CMDS = ['agents', 'apt', 'apt-get', 'atop', 'atril', 'bunker', 'alias', 'bash', 'cat', 'cd', 'chmod', 'cp', 'git', 'sleep', 'find', 'history', 'man', 'mv', 'omv', 'source', 'vi', 'vim', 'yes', 'type', 'unalias', 'which', 'grep', 'head', 'less', 'sort', 'tail', 'tee', 'uniq', 'wc', 'claude', 'clear', 'codex', 'coffee', 'cost', 'date', 'echo', 'fallout', 'firefaux', 'free', 'help', 'htop', 'layout', 'lead', 'ls', 'mistral', 'mkdir', 'mousepad', 'nano',
+const COMPLETE_CMDS = ['ping', 'ip', 'ss', 'netstat', 'traceroute', 'tracepath', 'nmap', 'nc', 'telnet', 'ufw', 'hostname', 'ifconfig', 'ps', 'pgrep', 'pidof', 'pkill', 'killall', 'agents', 'apt', 'apt-get', 'atop', 'atril', 'bunker', 'alias', 'bash', 'cat', 'cd', 'chmod', 'cp', 'git', 'sleep', 'find', 'history', 'man', 'mv', 'omv', 'source', 'vi', 'vim', 'yes', 'type', 'unalias', 'which', 'grep', 'head', 'less', 'sort', 'tail', 'tee', 'uniq', 'wc', 'claude', 'clear', 'codex', 'coffee', 'cost', 'date', 'echo', 'fallout', 'firefaux', 'free', 'help', 'htop', 'layout', 'lead', 'ls', 'mistral', 'mkdir', 'mousepad', 'nano',
   'model', 'npm', 'npx', 'pwd', 'reboot',
   'restart', 'rm', 'rmdir', 'score', 'curl', 'pip', 'uv', 'wiki', 'smartctl', 'logitheque', 'xfce4-settings-manager', 'xfdesktop-settings', 'xfce4-session-settings', 'xfce4-panel', 'ipo', 'defi', 'pr', 'gh', 'actu', 'equipe', 'keys', 'incident', 'mail', 'mutt', 'blunderbird', 'journalctl', 'systemctl', 'kubectl', 'certbot', 'dig', 'df', 'tmux', 'xfce4-terminal', 'mc', 'lynx', 'nvlc', 'steamcmd', 'moon', 'xfce4-about', 'clamscan', 'freshclam', 'crontab', 'plateformes', 'switch', 'bg', 'ultracode', 'xhigh', 'flash', 'lolama', 'studiolm', 'sensors', 'settings', 'license', 'startx', 'status', 'store', 'thunar', 'touch', 'trash', 'trash-empty', 'trash-list', 'trash-put', 'trash-restore', 'tree', 'tskill', 'vibe', 'vlc', 'whoami', 'xfce'];
 // commandes de Claude Code : elles n'existent pas tant que « claude » n'est pas lancé
@@ -6315,6 +6319,9 @@ const CATALOG = {
   git: ['1:2.45.2-1', 9870, 'git', 'gestion de versions (et de conflits)'],
   golang: ['2:1.23~1', 120, 'go', 'le langage Go'],
   htop: ['3.4.1-1', 389, 'htop', 'moniteur de processus interactif'],
+  'net-tools': ['2.10-1.1', 812, 'ifconfig netstat arp route', 'les vieux outils réseau (ifconfig, netstat) : ip et ss les remplacent'],
+  nmap: ['7.95+dfsg-2', 4830, 'nmap', 'le scanner de ports (sur vos machines seulement)'],
+  traceroute: ['1:2.1.6-1', 142, 'traceroute', 'le chemin des paquets, routeur par routeur'],
   jq: ['1.7.1-3', 160, 'jq', 'du JSON en ligne de commande'],
   'lm-sensors': ['1:3.6.0-10', 221, 'sensors', 'températures, ventilateurs et tensions du PC'],
   libc6: ['2.40-3', 13100, '', 'la bibliothèque C (essentielle, ne pas y toucher)'],
@@ -7120,6 +7127,7 @@ async function runCommand(raw, inner = false) {   // inner : une étape de tube 
       return pgrepCmd(kName, ka);
     }
   }
+  { const nw = argv(cmd), nS = nw[0] === 'sudo', nR = nS ? nw.slice(1) : nw; if (NET_CMDS.has(nR[0])) return netCmd(nR[0], nR.slice(1), nS); }   // le réseau (P79)
   if (KILL_CMDS.includes(progCmd)) return killCmd(progCmd, head === 'sudo' ? rest.slice(1) : rest);   // tskill codex, tskill htop…
   if (cliWord === 'smartctl') {                  // la santé du disque : SMART (il faut smartmontools, et sudo)
     if (!installed.has('smartmontools')) return notInstalled('smartctl', 'smartmontools');
@@ -7330,6 +7338,8 @@ function setupCmd(w, cmd, low, sudo) {            // curl, wget, pip, pipx, uv :
   if (w === 'curl' || w === 'wget') {
     const bank = /(?:^|\s)(?:https?:\/\/)?(?:www\.)?(?:facture|vibank)\.vibe(\/\S*)?/i.exec(cmd);   // Vibank : le relevé, ou le JSON
     if (bank) return bankCurl((bank[1] || '/').toLowerCase(), w);
+    const net = netCurl(cmd, w);                   // curl ifconfig.me, localhost:8080, le site du projet (P79)
+    if (net !== null) return net;
     const url = (/(https?:\/\/\S+|[\w.-]+\.(?:ai|com|vibe)\/\S*)/.exec(cmd) || [])[1] || '';
     if (!url) return shellPrint(H([`${w}: `, 'errc'], w === 'curl' ? 'try \'curl --help\' for more information' : 'URL manquante'));
     const hit = SETUP_URLS.find(x => x.re.test(url)), pipe = /\|\s*(sudo\s+)?(ba|z)?sh\b/.test(low);
@@ -7617,6 +7627,8 @@ function sigFreeze(n, on) {                        // SIGSTOP au zsh d'un termin
 }
 async function sessionDrop(why) {                  // la session ssh tombe : plus de shell, plus d'agents, plus de bureau ; on se reconnecte
   await printLines([['Connection to prod-01 closed by remote host.', '', 300], ['Connection to prod-01 closed.', '', 900]]);
+  const shut = G.ufw?.on && !ufwAllows(22);       // ufw bloque ssh : plus de connexion, sauf la console de l'hébergeur
+  if (shut) { await sleep(reducedMotion.matches ? 0 : 1200); ach('enferme'); }
   if (claudeOn) await stopAgents('kill', true);
   if (xfOn) xfExit(true);
   closeProgs();
@@ -7626,7 +7638,8 @@ async function sessionDrop(why) {                  // la session ssh tombe : plu
   shellOut.innerHTML = '';
   cwd = [...HOME]; oldpwd = null;
   updateCwd();
-  loginBanner(H('[  ', ['OK', 'okc'], `  ] Reconnecté : la session précédente a été tuée (${why}).`));
+  if (shut) shellPrint(H(['ssh: connect to host prod-01 port 22: Connection timed out', 'errc']));   // la reconnexion par ssh échoue : la console, alors
+  loginBanner(H('[  ', ['OK', 'okc'], `  ] Reconnecté : la session précédente a été tuée (${why}).`, shut ? [' Par la console de secours (KVM) de l’hébergeur : ufw bloque ssh. sudo ufw allow ssh.', 'wrn'] : ''));
 }
 async function sigFx(fx, sig, o) {                 // les conséquences, une fois tous les signaux envoyés
   const lead = psRows().find(p => p.k === 'lead');
@@ -7788,6 +7801,355 @@ async function pkillCmd(name, a, o) {              // pkill (procps : un motif, 
   if (deny.size === T.length && name === 'pkill' && T.some(p => p.u !== USER)) shellPrint(H(['(ces processus ne sont pas à vous : ', 'dim'], [`sudo ${name} ${a.join(' ')}`, 'org'], [', si vous êtes sûr de viser juste.)', 'dim']));
   await sigFx(fx, sig, o);
   return deny.size || none ? false : undefined;
+}
+
+/* ---------- le réseau (P79) : ping, ip, ss, netstat, traceroute, nmap, nc, telnet, ufw ----------
+   prod-01 : enp3s0 en 192.168.1.42/24, derrière la VibeBox (192.168.1.1 ; son IP publique, 203.0.113.42, est celle du site), lo,
+   docker0 (éteint). Les noms : /etc/hosts d'abord (ping, curl, nc, telnet ; pas dig ni host, qui interrogent le DNS), puis le DNS : les
+   sites du jeu, les API des agents, un nom inventé en .com, .org… (une adresse de documentation, 198.51.100.x). L'incident DNS efface le
+   domaine du projet ; la canicule ralentit et perd des paquets. Les ports : ss, netstat et nmap montrent ce qui écoute (Postgres sur
+   toutes les interfaces : un agent a mis listen_addresses = '*', et la box le redirige, par UPnP) ; ufw filtre ce qui entre (sauf la
+   boucle locale). Activé sans autoriser ssh, la session ouverte tient (les connexions établies passent), la suivante passe par la
+   console de secours de l'hébergeur. Les adresses des sites sont celles de la documentation (RFC 5737). */
+const NET = { ip: '192.168.1.42', gw: '192.168.1.1', pub: '203.0.113.42', mac: '2c:f0:5d:1a:42:42', gwmac: 'a4:3e:51:0f:1b:01', dock: '172.17.0.1', ssh: '10.0.0.42' };
+const NET_HOSTS = () => ({ localhost: '127.0.0.1', 'prod-01': '127.0.1.1', _gateway: NET.gw, 'vibebox.lan': NET.gw, [`${PROJ}.vibe`]: NET.pub, [`www.${PROJ}.vibe`]: NET.pub,
+  [`api.${PROJ}.vibe`]: NET.pub, 'api.anthropic.com': '192.0.2.10', 'api.openai.com': '192.0.2.20', 'api.mistral.ai': '192.0.2.30', 'api.realmoon.ai': '192.0.2.40',
+  'pool.vibecoin.vibe': '198.51.100.66', 'githype.vibe': '198.51.100.20', 'ifconfig.me': '198.51.100.7', 'one.one.one.one': '1.1.1.1', 'dns.google': '8.8.8.8',
+  'deb.vibian.local': '192.168.1.10', 'telephone.lan': '192.168.1.23', 'imprimante.lan': '192.168.1.66', 'frigo.lan': '192.168.1.77' });
+const NET_PORTS = { 22: 'ssh', 23: 'telnet', 53: 'domain', 80: 'http', 443: 'https', 631: 'ipp', 3000: 'ppp', 3333: 'dec-notes', 5432: 'postgresql', 6379: 'redis', 8080: 'http-proxy', 9100: 'jetdirect', 11434: 'unknown', 27036: 'unknown' };
+const NET_VER = { 22: 'OpenSSH 9.9p1 Vibian 1 (protocol 2.0)', 80: 'nginx 1.27.3', 443: 'nginx 1.27.3', 5432: 'PostgreSQL DB 17.0 - 17.2', 6379: 'Redis key-value store 7.4.1',
+  8080: 'Node.js Express framework', 3000: 'Node.js (Vite dev server)', 53: 'dnsmasq 2.90', 631: 'CUPS 2.4', 9100: 'HP LaserJet (mot de passe : admin)', 23: 'BusyBox telnetd (un frigo)' };
+const NET_LAN = [['192.168.1.1', 'vibebox.lan', 'la box', [53, 80, 443]], ['192.168.1.23', 'telephone.lan', 'un téléphone', []], ['192.168.1.42', 'prod-01', 'cette machine', null],
+  ['192.168.1.66', 'imprimante.lan', 'l’imprimante', [80, 631, 9100]], ['192.168.1.77', 'frigo.lan', 'le frigo connecté (personne ne sait pourquoi)', [23]]];
+const NET_NAT = [22, 80, 443, 5432];               // ce que la box redirige vers prod-01 (5432 : un agent, par UPnP, « pour travailler de partout »)
+const UFW_SVC = { ssh: ['22'], openssh: ['22'], http: ['80'], https: ['443'], 'nginx full': ['80', '443'], 'nginx http': ['80'], 'nginx https': ['443'], postgresql: ['5432'], redis: ['6379'] };
+function etcHosts(name) {                          // /etc/hosts : la première ligne qui cite ce nom (un agent y a mis stackoverflow.com en 0.0.0.0)
+  const f = nodeAt(['etc', 'hosts']);
+  if (!f || f.d) return '';
+  for (const l of f.t.split('\n')) { const w = l.replace(/#.*/, '').trim().split(/\s+/); if (w.length > 1 && w.slice(1).map(x => x.toLowerCase()).includes(name)) return w[0]; }
+  return '';
+}
+function dnsA(name) {                              // la réponse du DNS (sans /etc/hosts) ; '' : NXDOMAIN
+  name = String(name || '').toLowerCase().replace(/^https?:\/\//, '').replace(/[/:].*$/, '').replace(/\.$/, '');
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(name)) return name;
+  if (IDLE && G.inc?.k === 'dns' && name.includes(PROJ.toLowerCase())) return '';   // la zone « nettoyée » par un agent
+  const K = NET_HOSTS();
+  if (K[name]) return K[name];
+  if (/^[a-z0-9-]+(\.[a-z0-9-]+)*\.(vibe|com|org|net|fr|io|ai|dev|app|me|eu|info|tv|co)$/.test(name)) { let h = 7; for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0; return `198.51.100.${10 + h % 240}`; }
+  return '';
+}
+const netIp = name => { const n = String(name || '').toLowerCase().replace(/^https?:\/\//, '').replace(/[/:].*$/, ''); return etcHosts(n) || dnsA(n); };   // ping, curl, nc : /etc/hosts d'abord
+const netLocal = ip => /^(127\.|0\.0\.0\.0$)/.test(ip) || ip === NET.ip;
+const netHot = () => typeof worldOn === 'function' && worldOn('heat');
+function netRtt(ip) {                              // un aller-retour, en ms : la boucle locale, le réseau local, Internet (la canicule ralentit tout)
+  const k = netHot() ? 1.6 : 1;
+  return netLocal(ip) ? .02 + R() * .04 : ip.startsWith('192.168.') ? .3 + R() * .6 : (9 + R() * 14 + (ip.startsWith('192.0.2.') ? 6 : 0)) * k;
+}
+const netTtl = ip => netLocal(ip) || ip.startsWith('192.168.') ? 64 : 52 + (ip.split('.').reduce((a, x) => a + +x, 0) % 7);
+const ms3 = x => x < 1 ? x.toFixed(3) : x < 10 ? x.toFixed(2) : x.toFixed(1);
+function netSocks() {                              // les sockets : [proto, état, adresse locale, pair, processus]
+  const rows = psRows(), by = k => rows.find(p => p.k === k), L = [];
+  const add = (pr, st, loc, peer, p) => L.push({ pr, st, loc, peer, p });
+  if (by('sshd')) { add('tcp', 'LISTEN', '0.0.0.0:22', '0.0.0.0:*', by('sshd')); add('tcp6', 'LISTEN', '[::]:22', '[::]:*', by('sshd')); }
+  add('tcp', 'LISTEN', '127.0.0.53%lo:53', '0.0.0.0:*', null);
+  add('udp', 'UNCONN', '127.0.0.53%lo:53', '0.0.0.0:*', null);
+  if (by('nginx')) { add('tcp', 'LISTEN', '0.0.0.0:80', '0.0.0.0:*', by('nginx')); add('tcp', 'LISTEN', '0.0.0.0:443', '0.0.0.0:*', by('nginx')); }
+  if (by('api')) add('tcp', 'LISTEN', '127.0.0.1:8080', '0.0.0.0:*', by('api'));
+  if (by('pg')) add('tcp', 'LISTEN', '0.0.0.0:5432', '0.0.0.0:*', by('pg'));
+  if (by('redis')) add('tcp', 'LISTEN', '127.0.0.1:6379', '0.0.0.0:*', by('redis'));
+  if (by('ollama')) add('tcp', 'LISTEN', '127.0.0.1:11434', '0.0.0.0:*', by('ollama'));
+  const dev = rows.find(p => /node --watch api\/src\/server/.test(p.c));
+  if (dev) add('tcp', 'LISTEN', '0.0.0.0:3000', '0.0.0.0:*', dev);
+  if (by('steam')) add('tcp', 'LISTEN', '0.0.0.0:27036', '0.0.0.0:*', by('steam'));
+  if (by('sshd-dev')) add('tcp', 'ESTAB', `${NET.ip}:22`, `${NET.ssh}:51234`, by('sshd-dev'));
+  const api = { claude: 'api.anthropic.com', codex: 'api.openai.com', mistral: 'api.mistral.ai', moon: 'api.realmoon.ai' }[provider];
+  if (api) rows.filter(p => (p.k === 'lead' || /^ag\d/.test(p.k)) && p.s !== 'Z').forEach(p => add('tcp', 'ESTAB', `${NET.ip}:${40000 + p.pid % 20000}`, `${dnsA(api)}:443`, p));
+  if (by('firefaux')) add('tcp', 'ESTAB', `${NET.ip}:${52000 + by('firefaux').pid % 9000}`, '198.51.100.20:443', by('firefaux'));
+  if (by('miner')) add('tcp', 'ESTAB', `${NET.ip}:47813`, `${dnsA('pool.vibecoin.vibe')}:3333`, by('miner'));
+  return L;
+}
+const sockPort = a => +a.split(':').pop();
+function ufwAllows(port) {                         // ufw : la première règle qui correspond ; sinon la politique par défaut (deny en entrée)
+  const U = G.ufw || {};
+  if (!U.on) return true;
+  const r = (U.rules || []).find(x => x.ports.includes(String(port)));
+  return r ? r.act === 'allow' || r.act === 'limit' : U.def === 'allow';
+}
+function netOpen(ip) {                             // les ports ouverts, vus d'où l'on regarde : [port, état]
+  const lst = netSocks().filter(x => x.st === 'LISTEN' && /^tcp/.test(x.pr)), ports = [...new Set(lst.map(x => sockPort(x.loc)))];
+  if (netLocal(ip) && !ip.startsWith('192.')) return ports.sort((a, b) => a - b).map(p => [p, 'open']);   // la boucle locale : tout, ufw ne la filtre pas
+  const wide = [...new Set(lst.filter(x => /^(0\.0\.0\.0|\[::\])/.test(x.loc)).map(x => sockPort(x.loc)))];
+  const from = ip === NET.pub ? wide.filter(p => NET_NAT.includes(p)) : wide;   // depuis Internet : seulement ce que la box redirige
+  return from.sort((a, b) => a - b).map(p => [p, ufwAllows(p) ? 'open' : 'filtered']);
+}
+const netSvc = p => NET_PORTS[p] || 'unknown';
+function netCurl(cmd, w) {                         // curl ifconfig.me, ipinfo.io, localhost:8080, le site du projet, stackoverflow.com (/etc/hosts) ; null : pas pour nous
+  const m = /(?:^|\s)(?:https?:\/\/)?(ifconfig\.me|icanhazip\.com|api\.ipify\.org|ipinfo\.io|localhost|127\.0\.0\.1|(?:www\.)?[\w-]+\.vibe|stackoverflow\.com)(?::(\d+))?(\/\S*)?/i.exec(cmd);
+  if (!m || w !== 'curl') return null;
+  const host = m[1].toLowerCase(), port = +(m[2] || (/https:/.test(cmd) ? 443 : 80)), head = /\s-(I|-head)\b/.test(cmd);
+  if (/\.vibe$/.test(host) && host.replace(/^www\./, '') !== `${PROJ.toLowerCase()}.vibe`) return null;   // les autres sites du jeu : ailleurs (Vibank, scripts…)
+  const E = (n, t) => shellPrint(H([`curl: (${n}) `, 'errc'], t));
+  if (['ifconfig.me', 'icanhazip.com', 'api.ipify.org'].includes(host)) return shellPrint(NET.pub);
+  if (host === 'ipinfo.io') return printLines([['{', '', 0], [`  "ip": "${NET.pub}",`, '', 0], ['  "hostname": "box-42.vibe-telecom.net",', '', 0], ['  "city": "Vibeville",', '', 0],
+    ['  "org": "AS64500 Vibe Telecom",', '', 0], ['  "readme": "https://ipinfo.io/missingauth"', '', 0], ['}', '', 0]]);
+  const ip = netIp(host);
+  if (!ip) return E(6, `Could not resolve host: ${host}`);
+  if (host === 'stackoverflow.com' || ip === '0.0.0.0') return E(7, `Failed to connect to ${host} port ${port} after 0 ms: Connexion refusée`), shellPrint(H(['(/etc/hosts envoie stackoverflow.com sur 0.0.0.0, cette machine : un agent voulait vous obliger à réfléchir)', 'dim']));
+  if (netLocal(ip)) {
+    const L = netSocks().find(x => x.st === 'LISTEN' && sockPort(x.loc) === port);
+    if (!L) return E(7, `Failed to connect to ${host} port ${port} after 0 ms: Connexion refusée`);
+    if (port === 8080) return head ? printLines([['HTTP/1.1 200 OK', '', 0], ['X-Powered-By: Express', '', 0], ['Content-Type: application/json; charset=utf-8', '', 0]]) : shellPrint(`{"status":"ok","uptime":${Math.round(sysSample().up)},"version":"${verStr()}","tests":"skipped"}`);
+    if (port === 3000) return shellPrint('<!doctype html><html><head><title>atlas (dev)</title><script type="module" src="/@vite/client"><\/script></head><body><div id="app"></div></body></html>');
+    if (port === 80 || port === 443) return printLines([[head ? `HTTP/1.1 ${G.inc?.k === 'oom' && IDLE ? '502 Bad Gateway' : '200 OK'}` : '<!doctype html>…', '', 0], ['Server: nginx/1.27.3', '', 0]]);
+    if (port === 22) return E(1, 'Received HTTP/0.9 when not allowed'), shellPrint('SSH-2.0-OpenSSH_9.9p1 Vibian-1', 'dim');
+    return E(52, 'Empty reply from server');
+  }
+  if (IDLE && G.inc?.k === 'cert' && /https:/.test(cmd)) return E(60, 'SSL certificate problem: certificate has expired');
+  const bad = IDLE && G.inc?.k === 'oom';
+  return printLines(head ? [[`HTTP/2 ${bad ? 502 : 200}`, bad ? 'errc' : '', 0], ['server: nginx/1.27.3', '', 0], [`date: ${new Date().toUTCString()}`, '', 0], ['content-type: text/html', '', 0],
+    ...(bad ? [] : [['x-shipped-by: 8 agents, 0 humain', '', 0]])]
+    : bad ? [['<html><head><title>502 Bad Gateway</title></head><body><center><h1>502 Bad Gateway</h1></center><hr><center>nginx/1.27.3</center></body></html>', '', 0]]
+    : [[`<!doctype html><html lang="fr"><head><title>${PROJ}</title></head><body><h1>${PROJ}</h1><p>Shippé ${shipped} fois. Relu : jamais.</p></body></html>`, '', 0]]);
+}
+async function pingCmd(a) {                        // ping [-c N] [-i S] hôte : jusqu'à Ctrl+C (iputils, en français)
+  let n = Infinity, iv = 1, host = '';
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] === '-c') n = Math.max(1, +a[++i] || 1); else if (a[i] === '-i') iv = Math.max(.2, +a[++i] || 1);
+    else if (['-W', '-w', '-s', '-t'].includes(a[i])) i++; else if (!a[i].startsWith('-')) host = host || a[i];
+  }
+  if (!host) return shellPrint(H(['ping: ', 'errc'], 'usage error: adresse de destination requise'));
+  const ip = netIp(host);
+  if (!ip) return shellPrint(H(['ping: ', 'errc'], `${host} : Nom ou service inconnu`));
+  const named = !/^\d+(\.\d+){3}$/.test(host), who = ip === '0.0.0.0' ? '127.0.0.1' : ip, down = ip.startsWith('172.17.');
+  shellPrint(`PING ${host} (${ip}) 56(84) octets de données.`);
+  const J = startJob(), T = [], t0 = Date.now();
+  let sent = 0;
+  try {
+    while (sent < Math.min(n, 1000) && !J.abort) {
+      sent++;
+      if (down) shellPrint(`Depuis ${NET.dock} icmp_seq=${sent} Destination injoignable pour l’hôte`);
+      else if (!(netHot() && R() < .06)) { const t = netRtt(ip); T.push(t); shellPrint(`64 octets de ${named ? `${host === 'localhost' || ip === '0.0.0.0' ? 'localhost' : host} (${who})` : who} : icmp_seq=${sent} ttl=${netTtl(ip)} temps=${ms3(t)} ms`); }
+      if (sent >= n) break;
+      const end = Date.now() + iv * 1000;
+      while (Date.now() < end && !J.abort) await sleep(Math.min(100, end - Date.now()));
+    }
+  } finally { endJob(J, true); }
+  if (J.abort) shellPrint('^C');
+  const lost = Math.round((sent - T.length) / sent * 100), avg = T.reduce((x, y) => x + y, 0) / (T.length || 1);
+  shellPrint(`--- statistiques ping ${host} ---`);
+  shellPrint(`${sent} paquets transmis, ${T.length} reçus, ${down ? `+${sent} erreurs, ` : ''}${lost} % paquets perdus, temps ${Date.now() - t0} ms`, lost ? 'wrn' : '');
+  if (T.length) shellPrint(`rtt min/moy/max/mdev = ${ms3(Math.min(...T))}/${ms3(avg)}/${ms3(Math.max(...T))}/${ms3(Math.sqrt(T.reduce((x, y) => x + (y - avg) ** 2, 0) / T.length))} ms`);
+  if (netHot() && lost) shellPrint(H(['(la canicule : le réseau souffre aussi)', 'dim']));
+  return T.length ? undefined : false;
+}
+function ipCmd(a) {                                // ip a, ip -br a, ip link, ip r, ip neigh (iproute2)
+  const br = a.includes('-br') || a.includes('-brief'), w = a.filter(x => !x.startsWith('-')), o = w[0] || '';
+  const sub = /^a(d(d(r(e(ss?)?)?)?)?)?$/.test(o) ? 'a' : /^l(i(nk?)?)?$/.test(o) ? 'l' : /^r(o(u(te?)?)?)?$/.test(o) ? 'r' : /^n(e(i(gh?)?)?)?$/.test(o) ? 'n' : o ? '?' : '';
+  if (!sub || sub === '?') return printLines([['Usage: ip [ OPTIONS ] OBJECT { COMMAND | help }', '', 0], ['where  OBJECT := { address | link | route | neigh | … }', '', 0], ['       OPTIONS := { -br[ief] | -4 | -6 | -c[olor] | … }', '', 0]]);
+  if (sub === 'r') return printLines([[`default via ${NET.gw} dev enp3s0 proto dhcp src ${NET.ip} metric 100`, '', 0], ['172.17.0.0/16 dev docker0 proto kernel scope link src 172.17.0.1 linkdown', '', 0],
+    [`192.168.1.0/24 dev enp3s0 proto kernel scope link src ${NET.ip} metric 100`, '', 0]]);
+  if (sub === 'n') return printLines([[`${NET.gw} dev enp3s0 lladdr ${NET.gwmac} REACHABLE`, '', 0], ['192.168.1.23 dev enp3s0 lladdr 6e:21:8a:44:02:17 STALE', '', 0], ['192.168.1.66 dev enp3s0 lladdr 00:1b:a9:6c:13:37 STALE', '', 0],
+    ['fe80::a63e:51ff:fe0f:1b01 dev enp3s0 lladdr a4:3e:51:0f:1b:01 router STALE', '', 0]]);
+  if (br) return printLines(sub === 'l' ? [['lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP>', '', 0], [`enp3s0           UP             ${NET.mac} <BROADCAST,MULTICAST,UP,LOWER_UP>`, '', 0],
+    ['docker0          DOWN           02:42:8c:3f:19:aa <NO-CARRIER,BROADCAST,MULTICAST,UP>', '', 0]]
+    : [['lo               UNKNOWN        127.0.0.1/8 ::1/128', '', 0], [`enp3s0           UP             ${NET.ip}/24 fe80::2ef0:5dff:fe1a:4242/64`, '', 0], [`docker0          DOWN           ${NET.dock}/16`, '', 0]]);
+  const A = sub === 'a', L = [];
+  L.push('1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000', '    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00');
+  if (A) L.push('    inet 127.0.0.1/8 scope host lo', '       valid_lft forever preferred_lft forever', '    inet6 ::1/128 scope host noprefixroute', '       valid_lft forever preferred_lft forever');
+  L.push('2: enp3s0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel state UP mode DEFAULT group default qlen 1000', `    link/ether ${NET.mac} brd ff:ff:ff:ff:ff:ff`);
+  if (A) L.push(`    inet ${NET.ip}/24 brd 192.168.1.255 scope global dynamic noprefixroute enp3s0`, '       valid_lft 85832sec preferred_lft 85832sec', '    inet6 fe80::2ef0:5dff:fe1a:4242/64 scope link noprefixroute', '       valid_lft forever preferred_lft forever');
+  L.push('3: docker0: <NO-CARRIER,BROADCAST,MULTICAST,UP> mtu 1500 qdisc noqueue state DOWN mode DEFAULT group default', '    link/ether 02:42:8c:3f:19:aa brd ff:ff:ff:ff:ff:ff');
+  if (A) L.push(`    inet ${NET.dock}/16 brd 172.17.255.255 scope global docker0`, '       valid_lft forever preferred_lft forever');
+  return printLines(L.map(t => [A ? t.replace(' mode DEFAULT', '') : t, '', 0]));
+}
+const NET_PKG = { ifconfig: 'net-tools', netstat: 'net-tools', arp: 'net-tools', route: 'net-tools', traceroute: 'traceroute', nmap: 'nmap' };
+function ssCmd(a, sudo, netstat) {                 // ss -tulpn (iproute2) · netstat -tulpn (net-tools, en français)
+  const f = a.filter(x => x.startsWith('-')).join('').replace(/-/g, ''), num = f.includes('n'), proc = f.includes('p'), lis = f.includes('l'), all = f.includes('a');
+  if (netstat && f.includes('r')) return routeCmd();
+  if (netstat && f.includes('i')) return printLines([['Table d’interfaces noyau', '', 0], ['Iface      MTU    RX-OK RX-ERR RX-DRP RX-OVR    TX-OK TX-ERR TX-DRP TX-OVR Flg', '', 0],
+    ['docker0   1500        0      0      0 0             0      0      0      0 BMU', '', 0], [`enp3s0    1500  ${ri(4e6, 9e6)}      0     12 0       ${ri(2e6, 5e6)}      0      0      0 BMRU`, '', 0], ['lo       65536    48210      0      0 0         48210      0      0      0 LRU', '', 0]]);
+  if (!netstat && f.includes('s') && !f.includes('t')) return printLines([[`Total: ${180 + netSocks().length}`, '', 0], [`TCP:   ${netSocks().filter(x => /^tcp/.test(x.pr)).length + 9} (estab ${netSocks().filter(x => x.st === 'ESTAB').length}, closed 3, orphaned 0, timewait 6)`, '', 0]]);
+  const tcp = f.includes('t') || !f.includes('u'), udp = f.includes('u') || (!f.includes('t') && !netstat && !f.includes('x'));
+  let L = netSocks().filter(x => (/^tcp/.test(x.pr) ? tcp : udp) && (lis ? x.st !== 'ESTAB' : all || x.st === 'ESTAB'));
+  const svc = loc => { if (num) return loc; const p = sockPort(loc); return NET_PORTS[p] && NET_PORTS[p] !== 'unknown' ? loc.replace(/:\d+$/, ':' + NET_PORTS[p]) : loc; };
+  let hidden = false;
+  const who = x => { if (!proc || !x.p) return ''; if (!sudo && x.p.u !== USER) { hidden = true; return netstat ? '-' : ''; } return netstat ? `${x.p.pid}/${x.p.comm}` : `users:(("${x.p.comm}",pid=${x.p.pid},fd=${3 + x.p.pid % 20}))`; };
+  if (sudo) shellPrint(H([`[sudo] mot de passe pour ${USER} : ********`, 'dim']));
+  const out = [];
+  if (netstat) {
+    out.push(lis ? 'Connexions Internet actives (seulement serveurs)' : all ? 'Connexions Internet actives (serveurs et établies)' : 'Connexions Internet actives (sans serveurs)');
+    out.push(`Proto Recv-Q Send-Q Adresse locale          Adresse distante        Etat       ${proc ? ' PID/Program name' : ''}`);
+    L.forEach(x => out.push(`${x.pr.replace('tcp6', 'tcp6').padEnd(5)}      0      0 ${svc(x.loc).replace('%lo', '').padEnd(23)} ${svc(x.peer).padEnd(23)} ${(x.st === 'ESTAB' ? 'ESTABLISHED' : x.st === 'UNCONN' ? '' : x.st).padEnd(11)}${proc ? who(x) : ''}`.trimEnd()));
+  } else {
+    out.push(`Netid State  Recv-Q Send-Q ${'Local Address:Port'.padStart(26)} ${'Peer Address:Port'.padEnd(22)}${proc ? 'Process' : ''}`);
+    L.forEach(x => out.push(`${x.pr.replace('tcp6', 'tcp').padEnd(5)} ${x.st.padEnd(6)} 0      ${x.st === 'LISTEN' ? '4096  ' : '0     '} ${svc(x.loc).padStart(26)} ${svc(x.peer).padEnd(22)}${who(x)}`.trimEnd()));
+  }
+  out.forEach(t => shellPrint(t));
+  if (hidden && netstat) shellPrint('(Tous les processus ne peuvent être identifiés, les infos sur les processus non possédés ne seront pas affichées, vous devez être root pour les voir toutes.)', 'dim');
+  if (hidden && !netstat) shellPrint(H(['(sans sudo, ss ne nomme que vos processus : ', 'dim'], [`sudo ss -${f}`, 'org'], [')', 'dim']));
+}
+function routeCmd() {
+  return printLines([['Table de routage IP du noyau', '', 0], ['Destination     Passerelle      Genmask         Indic Metric Ref    Use Iface', '', 0],
+    [`0.0.0.0         ${NET.gw.padEnd(15)} 0.0.0.0         UG    100    0        0 enp3s0`, '', 0], ['172.17.0.0      0.0.0.0         255.255.0.0     U     0      0        0 docker0', '', 0],
+    ['192.168.1.0     0.0.0.0         255.255.255.0   U     100    0        0 enp3s0', '', 0]]);
+}
+function ifconfigCmd() {
+  return printLines([['docker0: flags=4099<UP,BROADCAST,MULTICAST>  mtu 1500', '', 0], [`        inet ${NET.dock}  netmask 255.255.0.0  broadcast 172.17.255.255`, '', 0], ['        ether 02:42:8c:3f:19:aa  txqueuelen 0  (Ethernet)', '', 0], ['', '', 0],
+    ['enp3s0: flags=4163<UP,BROADCAST,RUNNING,MULTICAST>  mtu 1500', '', 0], [`        inet ${NET.ip}  netmask 255.255.255.0  broadcast 192.168.1.255`, '', 0], ['        inet6 fe80::2ef0:5dff:fe1a:4242  prefixlen 64  scopeid 0x20<link>', '', 0],
+    [`        ether ${NET.mac}  txqueuelen 1000  (Ethernet)`, '', 0], [`        RX packets ${ri(4e6, 9e6)}  bytes ${ri(5e9, 9e9)} (des Go de node_modules)`, '', 0], ['', '', 0],
+    ['lo: flags=73<UP,LOOPBACK,RUNNING>  mtu 65536', '', 0], ['        inet 127.0.0.1  netmask 255.0.0.0', '', 0], ['        loop  txqueuelen 1000  (Boucle locale)', '', 0]]);
+}
+function netHops(host, ip) {                       // le chemin jusqu'à un hôte : la box, le fournisseur, un routeur muet, le cœur de réseau
+  if (netLocal(ip)) return [[host === 'localhost' ? 'localhost' : 'prod-01', ip === '0.0.0.0' ? '127.0.0.1' : ip, .05]];
+  if (ip.startsWith('192.168.')) return [[host, ip, .6]];
+  let h = 3; for (const c of ip) h = (h * 17 + c.charCodeAt(0)) % 997;
+  return [['_gateway', NET.gw, .5], ['10.112.0.1', '10.112.0.1', 6.2], [`be${12 + h % 30}.vibe-isp.net`, `198.51.100.${200 + h % 9}`, 8.8], ['*', '', 0],
+    ['friday-deploy.core.vibe-isp.net', '198.51.100.211', 10.4], ...(ip.startsWith('192.0.2.') ? [['edge.cloud-des-agents.net', '192.0.2.254', 14.1]] : []), [host, ip, 0]];
+}
+async function traceCmd(w, a) {                    // traceroute (paquet) · tracepath (iputils)
+  const host = a.filter(x => !x.startsWith('-')).pop() || '';
+  if (!host) return shellPrint(H([`${w}: `, 'errc'], w === 'traceroute' ? 'Usage : traceroute [ -46dFITnreAUDV ] host [ packetlen ]' : 'Usage : tracepath [-4|-6] [-n] [-b] [-l <len>] [-p port] <destination>'));
+  const ip = netIp(host);
+  if (!ip) return shellPrint(H([`${host} : `, 'errc'], 'Nom ou service inconnu'));
+  const J = startJob(), hot = netHot() ? 1.6 : 1;
+  shellPrint(w === 'traceroute' ? `traceroute to ${host} (${ip}), 30 hops max, 60 byte packets` : ` 1?: [LOCALHOST]                      pmtu 1500`);
+  try {
+    for (const [i, [n, hip, b]] of netHops(host, ip).entries()) {
+      if (J.abort) break;
+      await sleep(reducedMotion.matches ? 0 : n === '*' ? 900 : 260);
+      const t = () => ms3((b || netRtt(ip)) * hot * (.9 + R() * .25));
+      const k = String(i + 1).padStart(2);
+      shellPrint(n === '*' ? (w === 'traceroute' ? `${k}  * * *` : `${k}:  no reply`) : w === 'traceroute' ? `${k}  ${n} (${hip})  ${t()} ms  ${t()} ms  ${t()} ms` : `${k}:  ${n.padEnd(36)} ${t()}ms`);
+    }
+  } finally { endJob(J); }
+  if (w === 'tracepath' && !J.abort) shellPrint('     Résumé : pmtu 1500 hops ' + netHops(host, ip).length + ' back ' + netHops(host, ip).length);
+}
+async function nmapCmd(a, sudo) {                  // nmap [-sV] [-sn] cible (une adresse, un nom, 192.168.1.0/24)
+  const tgt = a.filter(x => !x.startsWith('-')).pop() || '', ver = a.includes('-sV') || a.includes('-A'), ping = a.includes('-sn');
+  const stamp = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())} CET`; };
+  if (!tgt) return printLines([['Nmap 7.95 ( https://nmap.org )', '', 0], ['Usage: nmap [Scan Type(s)] [Options] {target specification}', '', 0], ['EXEMPLES : nmap localhost · nmap -sV 192.168.1.42 · nmap -sn 192.168.1.0/24', '', 0]]);
+  if (sudo) shellPrint(H([`[sudo] mot de passe pour ${USER} : ********`, 'dim']));
+  const J = startJob(), t0 = performance.now();
+  shellPrint(`Starting Nmap 7.95 ( https://nmap.org ) at ${stamp()}`);
+  const report = (name, ip, ports) => {
+    shellPrint(`Nmap scan report for ${name && name !== ip ? `${name} (${ip})` : ip}`);
+    shellPrint(`Host is up (${(netRtt(ip) / 1000).toFixed(netLocal(ip) ? 6 : 4)}s latency).`);
+    if (ping) return;
+    const open = ports.filter(p => p[1] === 'open'), fil = ports.filter(p => p[1] === 'filtered');
+    shellPrint(`Not shown: ${1000 - ports.length + (fil.length && !ports.some(p => p[1] === 'open') ? 0 : 0)} ${fil.length || (G.ufw?.on && !netLocal(ip)) ? 'filtered tcp ports (no-response)' : 'closed tcp ports (conn-refused)'}`);
+    if (!ports.length) return;
+    shellPrint(`PORT      STATE    SERVICE${ver ? '         VERSION' : ''}`);
+    ports.forEach(([p, st]) => shellPrint(H(`${(p + '/tcp').padEnd(9)} `, [st.padEnd(8), st === 'open' && [5432, 6379, 23, 9100].includes(p) ? 'wrn' : st === 'open' ? 'okc' : 'dim'], ` ${(netSvc(p).padEnd(15) + (ver && st === 'open' ? ' ' + (NET_VER[p] || '') : '')).trimEnd()}`)));
+    if (open.some(([p]) => p === 5432) && ip === NET.pub) shellPrint(H(['(5432 ouvert sur Internet : Postgres, joignable par n’importe qui. ', 'wrn'], ['sudo ufw deny 5432', 'org'], [')', 'wrn']));
+  };
+  try {
+    await sleep(reducedMotion.matches ? 0 : 900 + R() * 900);
+    if (J.abort) return false;
+    if (/^192\.168\.1\.0\/24$/.test(tgt)) {
+      for (const [ip, name, , ports] of NET_LAN) report(name, ip, ports === null ? netOpen(NET.ip) : ports.map(p => [p, 'open']));
+      shellPrint(`Nmap done: 256 IP addresses (${NET_LAN.length} hosts up) scanned in ${((performance.now() - t0) / 1000 + 2).toFixed(2)} seconds`);
+      return;
+    }
+    const ip = netIp(tgt);
+    if (!ip) { shellPrint(`Failed to resolve "${tgt}".`, 'errc'); shellPrint('Nmap done: 0 IP addresses (0 hosts up) scanned in 0.04 seconds'); return false; }
+    const lan = NET_LAN.find(x => x[0] === ip && x[3]);
+    report(tgt, ip, netLocal(ip) || ip === NET.ip || ip === NET.pub ? netOpen(ip === '127.0.1.1' ? '127.0.0.1' : ip) : lan ? lan[3].map(p => [p, 'open']) : [[80, 'open'], [443, 'open']]);
+    shellPrint(`Nmap done: 1 IP address (1 host up) scanned in ${((performance.now() - t0) / 1000).toFixed(2)} seconds`);
+  } finally { endJob(J); }
+}
+function ncCmd(w, a) {                             // nc -zv hôte port · nc hôte port · telnet hôte port
+  const z = a.some(x => /^-\w*z/.test(x)), v = a.some(x => /^-\w*v/.test(x)) || w === 'telnet', pos = a.filter(x => !x.startsWith('-')), host = pos[0] || '', portS = pos[1] || (w === 'telnet' ? '23' : '');
+  if (!host || !portS) return shellPrint(H([`${w}: `, 'errc'], w === 'telnet' ? 'usage : telnet hôte [port]' : 'usage : nc [-zv] hôte port'));
+  const ip = netIp(host);
+  if (!ip) return shellPrint(H([w === 'telnet' ? 'telnet: ' : 'nc: ', 'errc'], `getaddrinfo for host "${host}" port ${portS}: Nom ou service inconnu`));
+  const [p1, p2] = portS.split('-').map(Number), ports = p2 ? Array.from({ length: Math.min(50, p2 - p1 + 1) }, (_, i) => p1 + i) : [p1];
+  const open = netLocal(ip) || ip === NET.ip || ip === NET.pub ? netOpen(ip === '127.0.1.1' ? '127.0.0.1' : ip) : (NET_LAN.find(x => x[0] === ip)?.[3] || [80, 443]).map(p => [p, 'open']);
+  const shown = ip === '0.0.0.0' ? '127.0.0.1' : ip;
+  let ok = false;
+  for (const p of ports) {
+    const st = open.find(x => x[0] === p)?.[1];
+    if (st === 'open') {
+      ok = true;
+      if (w === 'telnet') { shellPrint(`Trying ${shown}...`); shellPrint(`Connected to ${host}.`); shellPrint("Escape character is '^]'."); }
+      else if (v || z) shellPrint(`Connection to ${host} (${shown}) ${p} port [tcp/${netSvc(p) === 'unknown' ? '*' : netSvc(p)}] succeeded!`);
+      if (!z) { if (p === 22) shellPrint('SSH-2.0-OpenSSH_9.9p1 Vibian-1'); if (p === 6379) shellPrint(H(['(Redis répond, sans mot de passe : n’importe qui sur cette machine peut taper FLUSHALL.)', 'wrn'])); if (p === 23) shellPrint('frigo login: '); if (w === 'telnet') shellPrint('Connection closed by foreign host.'); }
+    } else if (st === 'filtered') { if (v || ports.length === 1) shellPrint(H([w === 'telnet' ? 'telnet: ' : 'nc: ', 'errc'], `connect to ${host} (${shown}) port ${p} (tcp) timed out: Operation now in progress`)); }
+    else if (v || ports.length === 1) shellPrint(H([w === 'telnet' ? 'telnet: ' : 'nc: ', 'errc'], w === 'telnet' ? 'Unable to connect to remote host: Connexion refusée' : `connect to ${host} (${shown}) port ${p} (tcp) failed: Connexion refusée`));
+  }
+  return ok ? undefined : false;
+}
+function ufwCmd(a, sudo) {                         // ufw : status, enable, disable, allow, deny, reject, limit, delete, default, reset, app list (en français)
+  const U = G.ufw, c = (a[0] || '').toLowerCase(), say = t => shellPrint(t);
+  if (!sudo) return shellPrint(H(['ERREUR : ', 'errc'], 'vous devez être root pour exécuter ce script'));
+  shellPrint(H([`[sudo] mot de passe pour ${USER} : ********`, 'dim']));
+  const portsOf = x => { const k = String(x || '').toLowerCase().replace(/\/(tcp|udp)$/, ''); return UFW_SVC[k] || (/^\d+$/.test(k) ? [k] : null); };
+  if (!c || c === 'help' || c === '--help') return printLines([['Utilisation : ufw COMMANDE', '', 0], ['  enable · disable · status [verbose|numbered] · allow|deny|reject|limit <port|service> · delete <règle|N> · default allow|deny incoming · reset · app list', '', 0]]);
+  if (c === 'status') {
+    if (!U.on) return say('État : inactif');
+    const L = [['État : actif', '', 0]];
+    if (a[1] === 'verbose') L.push(['Journalisation : on (low)', '', 0], [`Par défaut : ${U.def === 'allow' ? 'allow' : 'deny'} (incoming), allow (outgoing), disabled (routed)`, '', 0]);
+    L.push(['', '', 0], [`${a[1] === 'numbered' ? '     ' : ''}Vers                       Action      De`, '', 0], [`${a[1] === 'numbered' ? '     ' : ''}----                       ------      --`, '', 0]);
+    const R6 = [...U.rules.map(r => [r, '']), ...U.rules.map(r => [r, ' (v6)'])];
+    R6.forEach(([r, v6], i) => L.push([`${a[1] === 'numbered' ? `[${String(i + 1).padStart(2)}] ` : ''}${(r.label + v6).padEnd(26)} ${r.act.toUpperCase().padEnd(11)} Anywhere${v6}`, '', 0]));
+    return printLines(L);
+  }
+  if (c === 'enable') {
+    if (!ufwAllows(22) || !U.rules.some(r => r.ports.includes('22') && r.act !== 'deny' && r.act !== 'reject')) {
+      shellPrint(H('La commande peut perturber les connexions ssh existantes. Poursuivre l’opération (o|n) ? ', ['o', 'fgc'], ['   (répondu par un agent)', 'dim']));
+    }
+    U.on = 1; U.def = U.def || 'deny';
+    say('Le pare-feu est actif et lancé au démarrage du système');
+    if (!U.rules.some(r => r.ports.includes('22') && (r.act === 'allow' || r.act === 'limit'))) shellPrint(H(['(votre session ssh tient : les connexions établies passent. La prochaine, non : ', 'wrn'], ['sudo ufw allow ssh', 'org'], [', avant de vous déconnecter.)', 'wrn']));
+    if (!['80', '443'].every(p => ufwAllows(p))) shellPrint(H(['(tout ce qui entre est refusé, sauf ce que vous autorisez : le site aussi. ', 'dim'], ["sudo ufw allow 'Nginx Full'", 'org'], [')', 'dim']));
+    ufwAch();
+    return saveGame();
+  }
+  if (c === 'disable') { U.on = 0; saveGame(); return say('Le pare-feu est arrêté et désactivé au démarrage du système'); }
+  if (c === 'reset') { U.on = 0; U.rules = []; U.def = 'deny'; saveGame(); shellPrint('Réinitialisation de toutes les règles aux valeurs par défaut. Poursuivre l’opération (o|n) ? o   (répondu par un agent)'); return say('Sauvegarde de « user.rules » vers « /etc/ufw/user.rules.20261202_1442 »'); }
+  if (c === 'default') {
+    const pol = (a[1] || '').toLowerCase();
+    if (!['allow', 'deny', 'reject'].includes(pol)) return shellPrint(H(['ERREUR : ', 'errc'], 'Commande non valable'));
+    U.def = pol === 'allow' ? 'allow' : 'deny'; saveGame();
+    return say(`La politique par défaut pour le sens « ${a[2] || 'incoming'} » est maintenant « ${pol} »`);
+  }
+  if (c === 'app' && a[1] === 'list') return printLines([['Applications disponibles :', '', 0], ['  Nginx Full', '', 0], ['  Nginx HTTP', '', 0], ['  Nginx HTTPS', '', 0], ['  OpenSSH', '', 0]]);
+  if (c === 'delete') {
+    const rest = a.slice(1);
+    let i = -1;
+    if (/^\d+$/.test(rest[0] || '')) i = (+rest[0] - 1) % Math.max(1, U.rules.length);
+    else { const ps = portsOf(rest.slice(1).join(' ')); i = U.rules.findIndex(r => r.act === (rest[0] || '').toLowerCase() && ps && r.ports.join() === ps.join()); }
+    if (i < 0 || !U.rules[i]) return shellPrint(H(['ERREUR : ', 'errc'], 'Impossible de supprimer une règle qui n’existe pas'));
+    U.rules.splice(i, 1); saveGame(); ufwAch();
+    return printLines([['Règle supprimée', '', 0], ['Règle supprimée (v6)', '', 0]]);
+  }
+  if (['allow', 'deny', 'reject', 'limit'].includes(c)) {
+    const spec = a.slice(1).join(' ').replace(/^in\s+/, ''), ps = portsOf(spec.replace(/^['"]|['"]$/g, ''));
+    if (!ps) return shellPrint(H(['ERREUR : ', 'errc'], `Impossible de trouver un profil correspondant à « ${spec} »`));
+    const nm = spec.replace(/^['"]|['"]$/g, '').toLowerCase();   // comme ufw : allow ssh → 22/tcp ; allow 'Nginx Full' → Nginx Full
+    const label = /^\d/.test(spec) ? spec : { ssh: '22/tcp', http: '80/tcp', https: '443/tcp', postgresql: '5432/tcp', redis: '6379/tcp', openssh: 'OpenSSH', 'nginx full': 'Nginx Full', 'nginx http': 'Nginx HTTP', 'nginx https': 'Nginx HTTPS' }[nm] || nm;
+    if (U.rules.some(r => r.act === c && r.ports.join() === ps.join())) return printLines([['Règle ignorée (elle existe déjà)', '', 0], ['Règle ignorée (elle existe déjà) (v6)', '', 0]]);
+    U.rules.push({ act: c, ports: ps, label }); saveGame(); ufwAch();
+    return printLines([[U.on ? 'Règle ajoutée' : 'Règles mises à jour', '', 0], [U.on ? 'Règle ajoutée (v6)' : 'Règles mises à jour (v6)', '', 0]]);
+  }
+  return shellPrint(H(['ERREUR : ', 'errc'], `Commande non valable « ${a.join(' ')} »`));
+}
+function ufwAch() { if (G.ufw.on && ufwAllows(22) && !ufwAllows(5432)) ach('parefeu'); }   // le pare-feu juste : ssh passe, Postgres non
+const NET_CMDS = new Set(['ping', 'ip', 'hostname', 'ss', 'netstat', 'ifconfig', 'arp', 'route', 'traceroute', 'tracepath', 'nmap', 'nc', 'netcat', 'ncat', 'telnet', 'ufw']);
+async function netCmd(w, a, sudo) {                // le dispatcher du réseau
+  if (sudo && !installed.has('sudo')) return notInstalled('sudo', 'sudo');
+  if (NET_PKG[w] && !installed.has(NET_PKG[w])) return notInstalled(w, NET_PKG[w]);
+  if (w === 'ping') return pingCmd(a);
+  if (w === 'ip') return ipCmd(a);
+  if (w === 'hostname') return shellPrint(a.includes('-I') || a.includes('--all-ip-addresses') ? `${NET.ip} ${NET.dock}` : a.includes('-i') ? '127.0.1.1' : a.includes('-f') ? 'prod-01.lan' : 'prod-01');
+  if (w === 'ss' || w === 'netstat') return ssCmd(a, sudo, w === 'netstat');
+  if (w === 'ifconfig') return ifconfigCmd();
+  if (w === 'route') return routeCmd();
+  if (w === 'arp') return printLines([['Adresse                  TypeMap AdresseMat          Indicateurs           Iface', '', 0], [`_gateway                 ether   ${NET.gwmac}   C                     enp3s0`, '', 0],
+    ['telephone.lan            ether   6e:21:8a:44:02:17   C                     enp3s0', '', 0], ['imprimante.lan           ether   00:1b:a9:6c:13:37   C                     enp3s0', '', 0]]);
+  if (w === 'traceroute' || w === 'tracepath') return traceCmd(w, a);
+  if (w === 'nmap') return nmapCmd(a, sudo);
+  if (w === 'ufw') return ufwCmd(a, sudo);
+  return ncCmd(w === 'telnet' ? 'telnet' : 'nc', a);
 }
 
 /* ---------- tskill (alias taskkill) : arrêter un programme par son nom ou son PID, à la Windows ----------
@@ -14141,12 +14503,12 @@ function opsCmd(w, c, sudo) {                      // systemctl, journalctl, kub
       [H(`    Expiry Date: ${d.toISOString().slice(0, 19).replace('T', ' ')}+00:00 `, exp ? ['(INVALID: EXPIRED)', 'errc'] : ['(VALID: 63 days)', 'okc']), '', 12],
       [`    Certificate Path: /etc/letsencrypt/live/${PROJ}.vibe/fullchain.pem`, '', 12]]);
   }
-  const host = a.filter(x => !x.startsWith('-') && !x.startsWith('@')).pop() || `${PROJ}.vibe`, nx = k === 'dns' && host.includes(PROJ.toLowerCase());
-  if (w === 'nslookup' || w === 'host') return out(nx ? [[`** server can't find ${host}: NXDOMAIN`, 'errc', 12]] : [[`${host} has address 203.0.113.42`, '', 12]]);
+  const host = a.filter(x => !x.startsWith('-') && !x.startsWith('@')).pop() || `${PROJ}.vibe`, A4 = dnsA(host), nx = !A4;   // le DNS, pas /etc/hosts (P79)
+  if (w === 'nslookup' || w === 'host') return out(nx ? [[`** server can't find ${host}: NXDOMAIN`, 'errc', 12]] : [[`${host} has address ${A4}`, '', 12]]);
   return out([[`; <<>> DiG 9.20.4 <<>> ${host}`, 'dim', 12], [H(';; ->>HEADER<<- opcode: QUERY, status: ', nx ? ['NXDOMAIN', 'errc'] : ['NOERROR', 'okc'], `, id: ${ri(1000, 65000)}`), '', 12],
     [';; QUESTION SECTION:', '', 12], [`;${host}.\t\t\tIN\tA`, '', 12], ['', '', 12],
     ...(nx ? [[';; AUTHORITY SECTION:', '', 12], ['vibe.\t\t\t900\tIN\tSOA\tns1.vibe. hostmaster.vibe. 2026112401 7200 3600 1209600 300', '', 12]]
-      : [[';; ANSWER SECTION:', '', 12], [`${host}.\t\t300\tIN\tA\t203.0.113.42`, '', 12]]),
+      : [[';; ANSWER SECTION:', '', 12], [`${host}.\t\t300\tIN\tA\t${A4}`, '', 12]]),
     ['', '', 12], [`;; Query time: ${ri(8, 40)} msec`, 'dim', 12]]);
 }
 /* status.vibe : l'état des services, l'incident en cours, l'historique */
