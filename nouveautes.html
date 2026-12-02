@@ -137,9 +137,9 @@ footer p + p { margin-top: .5em; }
   </nav>
 
   <div class="stats" role="list" aria-label="En chiffres">
-    <div role="listitem"><b>99</b><span>mises à jour</span></div>
-    <div role="listitem"><b>-477 h 05</b><span>du premier au dernier commit</span></div>
-    <div role="listitem"><b>6 492 → 18 863</b><span>lignes dans index.html</span></div>
+    <div role="listitem"><b>100</b><span>mises à jour</span></div>
+    <div role="listitem"><b>-477 h 31</b><span>du premier au dernier commit</span></div>
+    <div role="listitem"><b>6 492 → 19 225</b><span>lignes dans index.html</span></div>
     <div role="listitem"><b>0</b><span>ligne relue (stable)</span></div>
   </div>
   <p class="legend"><b class="p">+</b> ajouté · <b class="t">~</b> modifié · <b class="m">−</b> retiré</p>
@@ -147,6 +147,7 @@ footer p + p { margin-top: .5em; }
   <nav class="toc" aria-labelledby="toc-t">
     <h2 id="toc-t">Sommaire</h2>
     <ol>
+      <li><span class="n">#100</span><time datetime="2026-11-02T14:58">14 h 58</time><a href="#kill-realiste">kill, pour de vrai (et son bug de dix ans)</a></li>
       <li><span class="n">#99</span><time datetime="2026-11-02T14:32">14 h 32</time><a href="#terminaux-simultanes">Plusieurs terminaux, en même temps</a></li>
       <li><span class="n">#98</span><time datetime="2026-11-30T16:59">16 h 59</time><a href="#equilibrage-evenements">Équilibrage : les fuites de clé et les pannes du monde</a></li>
       <li><span class="n">#97</span><time datetime="2026-11-30T16:56">16 h 56</time><a href="#equilibrage-incidents">Équilibrage : les incidents de prod, moins punitifs</a></li>
@@ -249,8 +250,23 @@ footer p + p { margin-top: .5em; }
     </ol>
   </nav>
 
-  <article class="maj latest" id="terminaux-simultanes" aria-labelledby="t99">
-    <p class="meta"><span class="n">#99</span><span class="new">dernière</span><span class="v">alpha 0.99</span><time datetime="2026-11-02T14:32">02 nov. 2026 · 14 h 32</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/21635b7">21635b7</a><span>18 793 → 18 863 lignes</span></p>
+  <article class="maj latest" id="kill-realiste" aria-labelledby="t100">
+    <p class="meta"><span class="n">#100</span><span class="new">dernière</span><span class="v">alpha 0.100</span><time datetime="2026-11-02T14:58">02 nov. 2026 · 14 h 58</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/16148b1">16148b1</a><span>18 863 → 19 225 lignes</span></p>
+    <h2 id="t100"><a href="#kill-realiste">kill, pour de vrai (et son bug de dix ans)</a></h2>
+    <ul>
+      <li>kill prend un PID et n’affiche rien quand ça marche, comme le vrai. Pour trouver le PID : ps (ps aux, ps -ef, ps -ej, ps -eo pid,ppid,pgid,stat,cmd), pgrep, pidof, echo $$. Par le nom : pkill (un motif, et il vise large : pkill node vise aussi l’API de prod) et killall (le nom exact). tskill garde ses manières de Windows.</li>
+      <li>Les signaux suivent les vrais. Les processus des autres répondent « operation not permitted », sauf avec sudo. Un zsh interactif ignore SIGTERM (kill -9 $$ ferme le terminal), init ignore SIGKILL (SIGINT le fait redémarrer), un zombie ne meurt pas (tuez son parent). STOP et CONT figent et réveillent : un terminal, un agent, ou tout le groupe (kill -STOP -PGID, la pause). kill -1 tue toute votre session : on se reconnecte.</li>
+      <li>Le bug de /bin/kill, d’après une histoire vraie (« A decade of kill bugs », reprise par GeekNews) : kill tout court est celui de zsh, qui lit bien les PID négatifs ; sudo kill lance celui de procps-ng 4.0.4. Il lit « -1204 » (le groupe de Postgres) comme l’option « -1 » : le PID -1, tous les processus sauf init. La session tombe, l’API de prod aussi (un agent avait retiré son Restart=), PagerDoudou sonne. « -4242 » devient le groupe 4 : rien, en silence. Le double tiret protège : sudo kill -TERM -- -1204.</li>
+      <li>ps montre enfin nginx et l’API de prod (node, PID 4242, celle des journaux d’incident), un zsh par terminal, et l’état T des processus figés. Deux succès : « Le double tiret », et un caché.</li>
+    </ul>
+    <blockquote>« Le mainteneur de procps a accepté le correctif. Un agent l’a aussitôt « simplifié » : il relit maintenant l’argument avec getopt. »<cite>l’agent, 14 h 58</cite></blockquote>
+    <div class="shots">
+      <figure><a href="assets/screen-kill-moins-un.png" title="Voir en grand"><img src="assets/screen-kill-moins-un.png" width="900" height="540" loading="lazy" alt="Le terminal après sudo kill -TERM -1204 : la reconnexion (« la session précédente a été tuée : sshd: dev@pts/0 a reçu SIGTERM »), systemd qui relance 10 services, l’explication (/bin/kill, procps-ng 4.0.4, a lu « -1204 » comme l’option « -1 » : le PID -1, tous les processus sauf init ; le double tiret l’aurait évité : sudo kill -TERM -- -1204), api.service tuée par un signal, PagerDoudou INC-4201 : l’API ne répond plus. Puis ps -eo pid,pgid,user,stat,comm filtré : nginx et Postgres sont revenus, plus de node."></a><figcaption>sudo kill -TERM -1204 : visé, le groupe de Postgres ; touché, tout le reste.</figcaption></figure>
+    </div>
+  </article>
+
+  <article class="maj" id="terminaux-simultanes" aria-labelledby="t99">
+    <p class="meta"><span class="n">#99</span><span class="v">alpha 0.99</span><time datetime="2026-11-02T14:32">02 nov. 2026 · 14 h 32</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/21635b7">21635b7</a><span>18 793 → 18 863 lignes</span></p>
     <h2 id="t99"><a href="#terminaux-simultanes">Plusieurs terminaux, en même temps</a></h2>
     <ul>
       <li>Une commande longue (sleep, apt, un script) continue dans son terminal pendant que vous travaillez dans un autre. Avant, elle gardait la main : « attendez-la, ou Ctrl+C ».</li>
