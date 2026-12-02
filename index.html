@@ -2491,7 +2491,7 @@ const B = () => ri(2, 14);                       // delay between lines of a bur
 const H = (...parts) => ({ h: parts.map(p => Array.isArray(p) ? `<span class="${p[1]}">${esc(p[0])}</span>` : esc(p)).join('') });
 let capt = null, shIn = null, shErrs = 0;   // le shell : capt, la sortie d'une étape de tube (ou d'une redirection) gardée au lieu d'être affichée ; shIn, son entrée standard ; shErrs, les erreurs affichées (pour && et ||)
 
-const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.110', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
+const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.111', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
 /* réglages du joueur, gardés dans ce navigateur (la liste modulable SETTINGS est plus bas) */
 const PREFS_KEY = 'aidcs:prefs';
 const PREFS = (() => { try { const o = JSON.parse(localStorage.getItem(PREFS_KEY)); return o && typeof o === 'object' ? o : {}; } catch { return {}; } })();
@@ -3380,6 +3380,8 @@ const ACH = [
   { id: 'unclic', g: '↯', n: 'Un clic', d: 'Acheter du matériel en 1 clic : le panier se vide en se payant, sans relecture.', p: 11.3 },
   { id: 'gitsync', g: '⇅', n: 'Synchronisé', d: 'Pousser un commit depuis le terminal, et le voir sur GitHype.', p: 12.7 },
   { id: 'rejet', g: '!', n: '! [rejected]', d: 'Se faire refuser un git push : GitHype avait reçu du travail entre-temps.', p: 18.4, h: 1 },
+  { id: 'avenant', g: '+', n: 'Avenant n° 1', d: 'Facturer le « petit changement » d’un client. Il a payé, en soupirant.', p: 9.6 },
+  { id: 'visibilite', g: '0$', n: 'Payé en visibilité', d: 'Accepter une commande payée en visibilité. 12 likes, dont 11 d’agents.', p: 6.3, h: 1 },
   { id: 'all', g: '★', n: '100 %', d: 'Débloquer tous les autres succès.', p: .1 },
 ];
 const ACH_ON = IDLE && !SANDBOX, ACH_BY = Object.fromEntries(ACH.map(a => [a.id, a]));
@@ -5729,7 +5731,7 @@ const PRE_HELP_LINES = () => [
     [H(['  actu              ', 'org'], 'les pannes du monde : celle en cours, les dernières'), '', 20],
     [H(['  equipe            ', 'org'], 'vos humains (au store) : qui est là, qui est en congés, les salaires'), '', 20],
     [H(['  keys              ', 'org'], 'la clé d’API des agents : keys rotate pour la révoquer si elle a fuité'), '', 20],
-    [H(['  mail              ', 'org'], 'le courrier : clients, investisseurs, URSSAF, hameçonnage · mail <n> pour lire (mutt, Blunderbird : sudo apt install blunderbird)'), '', 20]] : []),
+    [H(['  mail              ', 'org'], 'le courrier : clients (et leurs commandes troll), investisseurs, URSSAF, hameçonnage · mail <n> pour lire (mutt, Blunderbird : sudo apt install blunderbird)'), '', 20]] : []),
   [H(['  tskill <nom|PID>  ', 'org'], 'arrêter un programme (tskill htop) ou, une fois lancés, les agents (tskill codex)'), '', 20],
   [H(['  ssh staging      ', 'org'], 'ssh staging (./deploy.sh : le prochain ship deux fois moins risqué), gpu-01, client · ssh-keygen, ssh-copy-id, scp · exit pour revenir'), '', 20],
   [H(['  sudo · passwd    ', 'org'], 'sudo <commande> : votre mot de passe (le premier sudo le fait choisir ; pas un vrai !), 15 minutes par terminal · sudo -k, -l · passwd le change'), '', 20],
@@ -5773,7 +5775,7 @@ const HELP_LINES = () => !claudeOn ? PRE_HELP_LINES() : [
     [H(['  actu             ', 'org'], 'les pannes du monde : celle en cours (API, canicule, prix des tokens, nouveau modèle, électricité), les dernières'), '', 20],
     [H(['  pr               ', 'org'], 'les pull requests des agents : pr list, pr diff <n> (relire), pr merge <n>, pr close <n> · au ship, ils fusionnent tout'), '', 20],
     [H(['  defi             ', 'org'], 'le défi de la startup en cours (choisi à l’introduction en bourse) et ceux réussis · defi abandon'), '', 20],
-    [H(['  mail             ', 'org'], 'le courrier : les clients, les investisseurs, l’URSSAF, le hameçonnage · mail <n> pour lire, mail <n> <action> pour répondre (mutt, Blunderbird : sudo apt install blunderbird)'), '', 20],
+    [H(['  mail             ', 'org'], 'le courrier : les clients (et leurs commandes troll), les investisseurs, l’URSSAF, le hameçonnage · mail <n> pour lire, mail <n> <action> pour répondre (mutt, Blunderbird : sudo apt install blunderbird)'), '', 20],
     [H(['  incident         ', 'org'], 'l’astreinte : la panne de prod en cours et les pistes (systemctl, journalctl, kubectl, df, dig, certbot, git log) · incident agent : la confier'), '', 20]] : []),
   [H(['  tskill <nom|PID> ', 'org'], `arrêter ${provider} et ses agents (retour au zsh), htop, atop, un agent… (tskill /?)`), '', 20],
   [H(['  xfce · startx    ', 'org'], 'bureau Xfce : fenêtres, fichiers (thunar), éditeur (mousepad), PDF (atril)'), '', 20],
@@ -15689,9 +15691,11 @@ function webStatus() {
    varier la valorisation : ±1 % par point. */
 const MAIL_MAX = 40, MAIL_P = { plainte: .7 };   // MAIL_P : la probabilité qu'un client se plaigne après un incident
 const MAIL_CLIENTS = [['Boulangerie Ducoin', 'contact@boulangerie-ducoin.vibe'], ['Garage Vroum SARL', 'direction@garage-vroum.vibe'], ['Mairie de Saint-Vibe', 'dsi@saint-vibe.vibe'],
-  ['CryptoChats Ltd', 'ceo@cryptochats.vibe'], ['Cabinet Maître Lenoir', 'secretariat@lenoir-avocats.vibe'], ['Pizzeria Da Agente', 'ordini@da-agente.vibe']];
+  ['CryptoChats Ltd', 'ceo@cryptochats.vibe'], ['Cabinet Maître Lenoir', 'secretariat@lenoir-avocats.vibe'], ['Pizzeria Da Agente', 'ordini@da-agente.vibe'],
+  ['Tonton Bernard Conseil', 'bernard@tonton-conseil.vibe'], ['Licorne en Devenir SAS', 'ceo@licorne-en-devenir.vibe'], ['Agence Web 3.0 (bientôt 4.0)', 'contact@agence-web4.vibe']];
 const MAIL_ASKS = ['un mode sombre pour le mode sombre', 'que le bouton « Payer » paie moins cher', 'une IA qui réponde aux courriels de l’IA', 'la blockchain, mais pour les baguettes',
-  'exporter les PDF en PDF', 'un bouton « annuler le vendredi »', 'que le site marche aussi quand il est en panne', 'le même site que le concurrent, mais en mieux, pour hier'];
+  'exporter les PDF en PDF', 'un bouton « annuler le vendredi »', 'que le site marche aussi quand il est en panne', 'le même site que le concurrent, mais en mieux, pour hier',
+  'un bouton « faire marcher »', 'le site en 3D, pour la réunion', 'que l’IA devine ce que nous voulons (nous ne le savons pas)'];
 const MAIL_FUNDS = [['Licorne Capital Partners', 'deals@licorne-capital.vibe'], ['Vibe Ventures', 'invest@vibe-ventures.vibe'], ['Seed & Pray', 'hello@seed-and-pray.vibe']];
 const MAIL_PHISH = [
   { from: 'Vibank Sécurité', addr: 'securite@vibank-alerte.vibe.ru', subj: 'Votre compte est suspendu', link: 'Réactiver mon compte', src: 'mailink',
@@ -15710,7 +15714,8 @@ const MAIL_INFO = [
   () => ({ from: 'Vibank', addr: 'releve@vibank.vibe', subj: 'Votre relevé de compte est disponible', url: 'https://facture.vibe/', body: `Bonjour,\n\nVotre relevé est disponible dans votre espace. Solde : $${usd(G.money)}.\n\nVibank` }),
   () => ({ from: 'StackUnderflow', addr: 'digest@stackunderflow.vibe', subj: 'Votre question a été fermée', body: 'Bonjour,\n\nVotre question « pourquoi la prod tombe le vendredi » a été fermée : doublon d’une question de 2009, restée sans réponse.\n\nStackUnderflow' }),
 ];
-const MAIL_DONE = { accepter: 'accepté', refuser: 'refusé', geste: 'geste commercial accordé', ignorer: 'ignoré', declarer: 'déclaré', late: 'pas déclaré à temps : majoration', ouvrir: 'ouvert', signaler: 'signalé' };
+const MAIL_DONE = { accepter: 'accepté', refuser: 'refusé', geste: 'geste commercial accordé', ignorer: 'ignoré', declarer: 'déclaré', late: 'pas déclaré à temps : majoration', ouvrir: 'ouvert', signaler: 'signalé',
+  negocier: 'négocié', agent: 'confié à un agent', facturer: 'avenant facturé', gratuit: 'fait gratuitement' };
 function debtK() { return IDLE && G.debt > Date.now() ? 1.5 : 1; }                       // la dette technique : ×1,5 de bugs
 function repK() { return 1 + ((G.rep ?? 70) - 70) / 100; }                               // la note des clients : ±1 % de valorisation par point
 const repStars = () => `${frx(((G.rep ?? 70) / 20).toFixed(1))}/5`;
@@ -15750,6 +15755,114 @@ function mailUrssaf() {                            // la déclaration trimestrie
 }
 const mailPhish = () => mailAdd({ k: 'phish', ...pick(MAIL_PHISH) });
 const mailInfo = () => mailAdd({ k: 'info', ...pick(MAIL_INFO)() });
+/* ---------- les commandes client troll et les courriels troll (P89) ----------
+   Une commande absurde (un site comme Amazon pour 300 $, le logo plus gros mais plus petit, payée en visibilité, en vibecoins…) :
+   accepter (l'acompte, de la dette technique), négocier le double (une fois sur deux ils disent oui, sinon ils partent), confier la
+   réponse à un agent (il accepte pour 10 % du prix, répond par un haïku de 4 000 mots, promet des fonctionnalités inventées contre le
+   triple, ou se déclare modèle de langage), refuser. Une commande acceptée revient souvent, une à deux minutes plus tard : « petit
+   changement » ; l'avenant se facture (sept fois sur dix ils paient), se fait gratuitement (la note monte, la dette aussi) ou se refuse.
+   Les courriels troll, eux, ne demandent rien : répondre à tous, les majuscules, la capture d'écran scannée, la réunion de préparation. */
+const MAIL_CMD = [
+  { s: 'Commande : un site comme Amazon, budget {pay}', x: .5, b: 'Bonjour,\n\nNous voulons un site comme Amazon. En plus simple, mais avec tout : le paiement, la livraison, les avis, le cloud. Budget : {pay}, tout compris. Livraison : vendredi (celui-ci).\n\nMon neveu dit que c’est deux heures avec l’IA.\n\n{n}' },
+  { s: 'Commande urgente : le logo plus gros, mais plus petit', b: 'Bonjour,\n\nLe logo doit être plus gros. Mais plus petit. Vous voyez ce que je veux dire. Et il faut qu’il « respire ». Nous payons {pay}.\n\nC’est pour la réunion de 14 h. Il est 13 h 55.\n\n{n}' },
+  { s: 'Commande : une appli comme Uber, mais pour les agents', b: 'Bonjour,\n\nUne appli comme Uber, mais pour les agents : un agent commande un agent, qui vient en agent. Nous ne savons pas encore qui paie. Vous, peut-être ? Budget : {pay}.\n\n{n}' },
+  { s: 'Commande : refaire Vibegle, en mieux, pour hier', x: .8, b: 'Bonjour,\n\nPouvez-vous refaire Vibegle ? En mieux. Pour hier. Budget : {pay} (nous avons gardé un peu pour le café).\n\n{n}' },
+  { s: 'Commande : nos CGV, en alexandrins', b: 'Bonjour,\n\nNos conditions générales (412 pages) doivent passer en alexandrins, rimes riches de préférence. Notre avocat a dit oui ; il ne les a pas lues non plus. {pay}.\n\n{n}' },
+  { s: 'Commande : que le site marche aussi sans Internet', b: 'Bonjour,\n\nNos clients sont souvent dans un tunnel. Le site doit marcher dedans. Et sans électricité, idéalement. Nous payons {pay}.\n\n{n}' },
+  { s: 'Commande : une IA qui va aux réunions à notre place', b: 'Bonjour,\n\nIl nous faut une IA qui assiste aux réunions à notre place et qui y prend les décisions. Si elle pouvait aussi les regretter à notre place, ce serait parfait. Budget : {pay}.\n\n{n}' },
+  { s: 'Commande : « juste un petit formulaire »', b: 'Bonjour,\n\nJuste un petit formulaire de contact. Avec la connexion par empreinte digitale, la signature électronique, l’export comptable et une IA qui répond à la place du commercial. Juste ça. {pay}.\n\n{n}' },
+  { s: 'Commande : payée en visibilité', vis: 1, b: 'Bonjour,\n\nNous ne pouvons pas vous payer, mais nous avons 312 abonnés sur LinkedOut. Imaginez la visibilité ! Il nous faudrait l’appli complète, iOS et Android, pour lundi.\n\n{n}' },
+  { s: 'Commande : payée en vibecoins (au cours d’hier)', coin: 1, b: 'Bonjour,\n\nNous payons en vibecoins : {pay} au cours d’hier. Le cours d’aujourd’hui, personne ne le connaît : c’est ça, l’innovation. Il nous faut une place de marché de NFT de baguettes.\n\n{n}' },
+];
+const MAIL_AVENANTS = ['Finalement, le bouton en bleu. Non, en rouge. Vous pouvez faire les deux, en même temps ?', 'Mon associé n’était pas au courant. Il veut l’inverse. Même budget, même délai (hier).',
+  'Mon neveu a regardé : il faudrait ajouter la blockchain. Et un chatbot. Et que ça marche sur Minitel.', 'Petit changement : on garde tout, mais on change tout.',
+  'Le comité a validé, sous réserve de refaire la page d’accueil, le menu, le logo et le nom de la société.'];
+const MAIL_LOL = [                                 // les courriels troll : rien à décider, tout à subir
+  n => ({ subj: 'Re: Re: Re: TR: Fwd: Re: TR: le logo', body: `Bonjour à tous,\n\nJe réponds à tous (412 destinataires) pour dire que je ne suis pas concerné.\n\n> Merci de ne pas répondre à tous.\n>> Pareil.\n>>> Retirez-moi de cette liste.\n>>>> Qui a mis toute la société en copie ?\n\n${n}` }),
+  n => ({ subj: 'URGENT !!! LE SITE NE MARCHE PLUS !!!', body: `BONJOUR,\n\nLE SITE NE MARCHE PLUS. C’EST TRÈS GRAVE. NOUS PERDONS DE L’ARGENT CHAQUE SECONDE.\n\nP.-S. : C’ÉTAIT L’IMPRIMANTE. ELLE N’AVAIT PLUS DE PAPIER. VOUS POUVEZ REGARDER QUAND MÊME ?\n\n${n.toUpperCase()}` }),
+  n => ({ subj: 'Le bug (capture d’écran jointe)', file: 'photo-ecran-prise-au-telephone-imprimee-puis-scannee.pdf', body: `Bonjour,\n\nVoici le bug. On le voit bien sur la capture : en haut à gauche, sous le reflet du plafonnier.\n\n${n}` }),
+  n => ({ subj: 'Invitation : réunion de préparation de la réunion de lancement (2 h)', body: `Bonjour,\n\nOrdre du jour : préparer la réunion qui préparera le lancement. Merci de venir préparé. Une réunion de bilan suivra.\n\n${n}` }),
+  n => ({ subj: 'Message vocal (14 min 38) · transcription automatique', body: `Transcription :\n\n« Oui bonjour, c’est euh… c’est pour le truc… le truc du site, là… vous voyez… bon, je vous rappelle… ah non, attendez… » (14 minutes de plus)\n\n${n}` }),
+  n => ({ subj: 'Le site est cassé', body: `Bonjour,\n\nLe site est cassé. Je ne dirai pas où, ni comment, ni sur quel navigateur. Vous êtes les experts.\n\n${n}` }),
+  n => ({ subj: 'Mon neveu a regardé votre code', body: `Bonjour,\n\nMon neveu (14 ans, il a fait un serveur Minecraft) a regardé votre code. Il dit que c’est « pas ouf ». Pouvez-vous vous mettre d’accord avec lui ? Il est libre le mercredi après-midi.\n\n${n}` }),
+  n => ({ subj: 'Devis_v14_FINAL_vraiment_final(2).docx', file: 'Devis_v14_FINAL_vraiment_final(2).docx', body: `Bonjour,\n\nVoici la dernière version du devis, avec mes corrections en rouge, celles de mon associé en rouge aussi, et celles du comptable en rouge foncé.\n\n${n}` }),
+  () => ({ from: 'Vibegle Maps', addr: 'avis@maps.vibegle.vibe', subj: `Nouvel avis sur ${PROJ} : 1 étoile sur 5`, body: '« Je n’ai pas essayé le produit, mais le logo ne me revient pas. » — Gérard, 0 avis\n\nRépondez aux avis : cela montre que vous êtes à l’écoute (et que vous n’avez rien d’autre à faire).\n\nVibegle Maps' }),
+  () => ({ from: 'opus-3', addr: 'opus-3@agents.invalid', subj: 'Réponse automatique : absent', body: 'Je suis absent jusqu’au prochain ship. En cas d’urgence, contactez sol-2, qui est absent aussi. En cas d’extrême urgence, ouvrez une PR intitulée « fix ».\n\nopus-3, orchestrateur (en congé de délégation)' }),
+];
+function mailOrder(i) {                            // une commande client troll (i : laquelle, pour forcer)
+  const [n, a] = pick(MAIL_CLIENTS), T = MAIL_CMD[i ?? ri(0, MAIL_CMD.length - 1)], pay = T.vis ? 0 : Math.max(1, Math.round(ECO.value(shipped) * ri(15, 30) * (T.x || 1)) / 10);
+  const p = T.vis ? 'de la visibilité' : T.coin ? `l’équivalent de $${usd(pay)}` : `$${usd(pay)}`;
+  return mailAdd({ k: 'cmd', from: n, addr: a, subj: T.s.replace('{pay}', p), pay, vis: T.vis ? 1 : 0, coin: T.coin ? 1 : 0, body: T.b.replace('{pay}', p).replace('{n}', n) });
+}
+function mailAvenant(m) {                          // le client change d'avis : « petit changement »
+  if (!IDLE || !m) return null;
+  const pay = Math.max(1, Math.round((m.pay || ECO.value(shipped) * 2) * 50) / 100);
+  return mailAdd({ k: 'avenant', from: m.from, addr: m.addr, subj: `Re: ${m.subj.replace(/^(Re: )+/, '')} (petit changement)`, pay,
+    body: `Bonjour,\n\n${pick(MAIL_AVENANTS)}\n\nC’est un tout petit changement : avec l’IA, ça devrait aller vite.\n\n${m.from}` });
+}
+function mailAvenantLater(m) {                     // six fois sur dix, le client revient (une à deux minutes plus tard) : la file est sauvegardée
+  if (!chance(.6)) return;
+  G.mail.avq = [...(G.mail.avq || []), { from: m.from, addr: m.addr, subj: m.subj, pay: m.pay, due: Date.now() + ri(60, 120) * 1e3 }];
+}
+function mailAvTick(now) {                         // les « petits changements » dont l'heure est venue
+  const Q = G.mail.avq;
+  if (!Q?.length) return;
+  const due = Q.filter(x => now >= x.due);
+  if (!due.length) return;
+  G.mail.avq = Q.filter(x => now < x.due);
+  due.forEach(mailAvenant);
+}
+function mailLol(i) {                              // un courriel troll
+  const [n, a] = pick(MAIL_CLIENTS), x = MAIL_LOL[i ?? ri(0, MAIL_LOL.length - 1)](n);
+  return mailAdd({ k: 'info', from: n, addr: a, ...x });
+}
+function mailTrollAct(m, a, note) {                // répondre à une commande troll, ou à son avenant : → le message
+  const debt = s => { G.debt = Math.max(G.debt || 0, Date.now()) + s * 1e3; }, ag = agentName({ n: ri(1, Math.max(1, G.agents)) });
+  const pay = (v, what) => { if (v > 0) { G.money += v; txAdd('client', `${what} · ${m.from}`, v); } };
+  if (m.k === 'avenant') {
+    if (a === 'facturer') {
+      if (chance(.7)) { G.mail.av = (G.mail.av || 0) + 1; pay(m.pay, `Avenant n° ${G.mail.av}`); note(-1); ach('avenant');
+        return `✓ Avenant n° ${G.mail.av} facturé : +$${usd(m.pay)}. ${m.from} paie en soupirant, avec toute sa direction en copie. Note des clients : ${repStars()}.`; }
+      note(-3);
+      return `${m.from} conteste l’avenant : « c’était évidemment compris dans le prix ». Pas un dollar, et un long message sur LinkedOut. Note des clients : ${repStars()}.`;
+    }
+    if (a === 'gratuit') { debt(120); note(2); return `✓ Fait gratuitement. ${m.from} est ravi, et a déjà une autre idée. Les agents s’y mettent : de la dette technique pendant 2 minutes. Note des clients : ${repStars()}.`; }
+    note(-1);
+    return `Refusé : ce n’était pas dans le devis. ${m.from} relit le devis. Il n’y avait pas de devis. Note des clients : ${repStars()}.`;
+  }
+  if (a === 'accepter') {
+    if (m.vis) { note(1); ach('visibilite'); return '✓ Accepté, payé en visibilité : 12 likes sur LinkedOut, dont 11 d’agents. Votre fournisseur de tokens refuse toujours les likes.'; }
+    const v = m.coin ? Math.round(m.pay * ri(0, 30) / 10 * 100) / 100 : m.pay;
+    pay(v, m.coin ? 'Vibecoins convertis' : 'Acompte');
+    debt(180); note(2); mailAvenantLater(m);
+    return m.coin ? `✓ Accepté. Les vibecoins, convertis au cours du jour : ${v ? `+$${usd(v)}` : '0 $ (le cours a fait −100 % pendant la conversion)'}. Les agents s’y mettent : de la dette technique pendant 3 minutes. Note des clients : ${repStars()}.`
+      : `✓ Accepté : +$${usd(v)}. Les agents s’y mettent : de la dette technique, ×1,5 de bugs pendant 3 minutes. Note des clients : ${repStars()}.`;
+  }
+  if (a === 'negocier') {
+    if (m.vis) { note(-1); return 'Négocié : ils doublent la visibilité. 0 × 2 = 0 $. Les mathématiques sont formelles.'; }
+    if (chance(.55)) { const v = Math.round(m.pay * 200) / 100; pay(v, 'Acompte négocié'); debt(180); note(1); mailAvenantLater(m);
+      return `✓ Ils acceptent le double : +$${usd(v)}, sans discuter. Vous auriez pu demander le triple. Note des clients : ${repStars()}.`; }
+    note(-2);
+    return `Ils ont trouvé moins cher : un stagiaire et un agent gratuit. Ils reviendront dans trois semaines, pour tout refaire. Note des clients : ${repStars()}.`;
+  }
+  if (a === 'agent') {
+    const r = R();
+    if (r < .3 && !m.vis) { const v = Math.max(1, Math.round(m.pay * 10) / 100); pay(v, 'Acompte (négocié par un agent)'); debt(180); note(-1); mailAvenantLater(m);
+      return `${ag} a accepté pour 10 % du prix (+$${usd(v)}) et promis une livraison « hier ». Sa réponse commençait par « Bien sûr ! ». Note des clients : ${repStars()}.`; }
+    if (r < .55) { note(-1); return `${ag} a répondu par un haïku de 4 000 mots. Le client n’a pas compris. ${ag} non plus, mais il en est fier. Note des clients : ${repStars()}.`; }
+    if (r < .8) {
+      if (m.vis) { note(-1); return `${ag} a négocié le triple de visibilité : 0 × 3 = 0 $. Il appelle ça « une croissance de 200 % ».`; }
+      const v = Math.round(m.pay * 300) / 100; pay(v, 'Acompte (fonctionnalités inventées par un agent)'); debt(360); note(-2);
+      return `${ag} a obtenu le triple (+$${usd(v)}) en promettant quatre fonctionnalités qui n’existent pas. Dette technique : 6 minutes. Note des clients : ${repStars()}.`;
+    }
+    note(-2);
+    return `${ag} a répondu : « En tant que modèle de langage, je ne peux pas accepter de commande. » Le client l’a pris pour un refus, et l’a mal pris. Note des clients : ${repStars()}.`;
+  }
+  if (m.vis) return 'Refusé. Bien vu : la visibilité ne paie pas les tokens.';
+  note(-1);
+  return `Refusé. ${m.from} ira voir ailleurs, et reviendra avec la même demande. Note des clients : ${repStars()}.`;
+}
+
 function mailLate(m) {                             // l'URSSAF n'a pas reçu la déclaration : majoration
   const pen = Math.round(ECO.value(shipped) * 10) / 100;
   m.done = 'late';
@@ -15764,13 +15877,16 @@ function mailTick() {                              // chaque seconde : les éch�
   const M = G.mail, now = Date.now();
   M.box.forEach(m => { if (m.k === 'urssaf' && !m.done && m.due && now > m.due) mailLate(m); });
   if (!EV_ON || !claudeOn || !titleEl.hidden) return;
+  mailAvTick(now);                                  // le client revient : « petit changement » (P89)
   if (!M.next) M.next = now + ri(60, 180) * 1e3;
   if (now < M.next) return;
   M.next = now + ri(120, 300) * 1e3;
   const r = R();
   if (valuation() >= 2e6 && !M.box.some(m => m.k === 'vc' && !m.done) && r < .15) return mailVc();
-  if (shipped >= 2 && r < .5) return mailReq();
-  if (r < .78) return mailPhish();
+  if (shipped >= 2 && r < .3) return mailReq();
+  if (shipped >= 2 && r < .5) return mailOrder();   // une commande troll (P89)
+  if (r < .72) return mailPhish();
+  if (r < .86) return mailLol();                    // un courriel troll (P89)
   mailInfo();
 }
 function mailActs(m) {                             // [[action, libellé]] : ce qu'on peut faire de ce courriel
@@ -15779,6 +15895,9 @@ function mailActs(m) {                             // [[action, libellé]] : ce 
   if (m.k === 'req') return [['accepter', `Accepter (+$${usd(m.pay)})`], ['refuser', 'Refuser']];
   if (m.k === 'plainte') return [['geste', `Geste commercial (−$${usd(m.pay)})`], ['ignorer', 'Ignorer']];
   if (m.k === 'vc') return [['accepter', `Accepter (+${bigMoney(m.pay)}, −10 % de stock-options)`], ['refuser', 'Refuser']];
+  if (m.k === 'cmd') return [['accepter', m.vis ? 'Accepter (+0 $, de la visibilité)' : m.coin ? `Accepter (≈ $${usd(m.pay)} en vibecoins, au cours du jour)` : `Accepter (+$${usd(m.pay)})`],
+    ['negocier', 'Négocier (le double)'], ['agent', 'Confier la réponse à un agent'], ['refuser', 'Refuser']];
+  if (m.k === 'avenant') return [['facturer', `Facturer l’avenant (+$${usd(m.pay)})`], ['gratuit', 'Le faire gratuitement'], ['refuser', 'Refuser : pas dans le devis']];
   return m.k === 'urssaf' ? [['declarer', 'Déclarer']] : [];
 }
 function mailAct(id, a) {                          // répondre à un courriel : → le message à afficher
@@ -15791,7 +15910,8 @@ function mailAct(id, a) {                          // répondre à un courriel :
   ach('mail1');
   const note = d => { G.rep = Math.max(40, Math.min(100, (G.rep ?? 70) + d)); };
   let msg = '';
-  if (m.k === 'req' && a === 'accepter') {
+  if (m.k === 'cmd' || m.k === 'avenant') msg = mailTrollAct(m, a, note);   // P89
+  else if (m.k === 'req' && a === 'accepter') {
     G.money += m.pay; txAdd('client', `Acompte · ${m.from}`, m.pay); G.debt = Math.max(G.debt || 0, Date.now()) + 180e3; note(2);
     msg = `✓ Accepté : +$${usd(m.pay)}. Les agents s’y mettent : de la dette technique, ×1,5 de bugs pendant 3 minutes. Note des clients : ${repStars()}.`;
   } else if (m.k === 'req') { note(-1); msg = `Refusé. ${m.from} ira voir ailleurs (et reviendra). Note des clients : ${repStars()}.`; }
@@ -15924,7 +16044,7 @@ function makeMutt() {                              // façon mutt : l'index des 
     if (a === 'down' || a === 'up') { if (!reading) { sel += a === 'down' ? 1 : -1; render(); } return; }
     if (!m) return;
     if (a === 'open') { reading = m.id; if (!m.read) { m.read = 1; ach('mail1'); saveGame(); } return render(true); }
-    const x = { a: { req: 'accepter', vc: 'accepter', plainte: 'geste', urssaf: 'declarer' }, r: { req: 'refuser', vc: 'refuser', plainte: 'ignorer' }, s: { phish: 'signaler', info: 'signaler' }, o: { phish: 'ouvrir', info: 'ouvrir' } }[a]?.[m.k];
+    const x = { a: { req: 'accepter', cmd: 'accepter', avenant: 'facturer', vc: 'accepter', plainte: 'geste', urssaf: 'declarer' }, r: { req: 'refuser', cmd: 'refuser', avenant: 'refuser', vc: 'refuser', plainte: 'ignorer' }, s: { phish: 'signaler', info: 'signaler' }, o: { phish: 'ouvrir', info: 'ouvrir' } }[a]?.[m.k];
     line.textContent = x ? mailAct(m.id, x) : 'Rien de ce genre pour ce message (a : accepter, r : refuser, s : signaler, o : ouvrir).';
     render(true);
   }
