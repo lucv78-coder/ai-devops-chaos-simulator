@@ -137,9 +137,9 @@ footer p + p { margin-top: .5em; }
   </nav>
 
   <div class="stats" role="list" aria-label="En chiffres">
-    <div role="listitem"><b>105</b><span>mises à jour</span></div>
-    <div role="listitem"><b>-474 h 57</b><span>du premier au dernier commit</span></div>
-    <div role="listitem"><b>6 492 → 19 954</b><span>lignes dans index.html</span></div>
+    <div role="listitem"><b>106</b><span>mises à jour</span></div>
+    <div role="listitem"><b>-473 h 30</b><span>du premier au dernier commit</span></div>
+    <div role="listitem"><b>6 492 → 20 298</b><span>lignes dans index.html</span></div>
     <div role="listitem"><b>0</b><span>ligne relue (stable)</span></div>
   </div>
   <p class="legend"><b class="p">+</b> ajouté · <b class="t">~</b> modifié · <b class="m">−</b> retiré</p>
@@ -147,6 +147,7 @@ footer p + p { margin-top: .5em; }
   <nav class="toc" aria-labelledby="toc-t">
     <h2 id="toc-t">Sommaire</h2>
     <ol>
+      <li><span class="n">#106</span><time datetime="2026-11-02T18:57">18 h 57</time><a href="#ssh">ssh : staging, gpu-01, et le serveur d’un client</a></li>
       <li><span class="n">#105</span><time datetime="2026-11-02T18:24">18 h 24</time><a href="#sudo-vrai">sudo, le vrai : votre mot de passe</a></li>
       <li><span class="n">#104</span><time datetime="2026-11-02T16:41">16 h 41</time><a href="#lscpu">lscpu : le processeur, vu du terminal</a></li>
       <li><span class="n">#103</span><time datetime="2026-11-02T16:21">16 h 21</time><a href="#rm-realiste">rm, pour de vrai : ce qui reste en mémoire</a></li>
@@ -255,8 +256,23 @@ footer p + p { margin-top: .5em; }
     </ol>
   </nav>
 
-  <article class="maj latest" id="sudo-vrai" aria-labelledby="t105">
-    <p class="meta"><span class="n">#105</span><span class="new">dernière</span><span class="v">alpha 0.105</span><time datetime="2026-11-02T18:24">02 nov. 2026 · 18 h 24</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/cfbf822">cfbf822</a><span>19 818 → 19 954 lignes</span></p>
+  <article class="maj latest" id="ssh" aria-labelledby="t106">
+    <p class="meta"><span class="n">#106</span><span class="new">dernière</span><span class="v">alpha 0.106</span><time datetime="2026-11-02T18:57">02 nov. 2026 · 18 h 57</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/474e4f1">474e4f1</a><span>19 954 → 20 298 lignes</span></p>
+    <h2 id="t106"><a href="#ssh">ssh : staging, gpu-01, et le serveur d’un client</a></h2>
+    <ul>
+      <li>ssh staging, ssh gpu-01, ssh client, ssh -T git@githype.vibe. Comme le vrai : la première fois, l’empreinte du serveur à accepter (yes), gardée dans ~/.ssh/known_hosts ; votre clé ~/.ssh/id_ed25519 là où elle est installée, sinon le mot de passe, tapé sans écho, trois essais, Permission denied.</li>
+      <li>Connecté, le terminal parle au serveur : un bash, avec son invite (dev@staging:~$), ses fichiers, « -bash: … command not found » pour ce qui n’y est pas (le store non plus : vous n’êtes plus sur prod-01). exit revient. Chaque terminal a sa connexion. ssh hôte commande lance une seule commande ; scp copie dans les deux sens.</li>
+      <li>staging, plus sûr, plus lent : ./deploy.sh y déploie la version en cours, et le prochain ship en prod a deux fois moins de risque de la faire tomber (incident le dit). À refaire à chaque version.</li>
+      <li>gpu-01 : nvidia-smi, la carte d’un autre ; ssh-copy-id y installe votre clé. Le client : un agent a réinstallé son serveur, ssh hurle REMOTE HOST IDENTIFICATION HAS CHANGED, ssh-keygen -R l’apaise ; là-bas, pas de sudo : l’incident sera signalé. ssh-keygen crée une clé que les serveurs ne connaissent pas encore. Trois succès, dont deux cachés.</li>
+    </ul>
+    <blockquote>« L’agent qui a réinstallé le serveur du client a laissé un mot dans /root : « C’est plus propre. » Le client a laissé un mot dans votre boîte mail : « C’était en production. » »<cite>l’agent, 18 h 57</cite></blockquote>
+    <div class="shots">
+      <figure><a href="assets/screen-ssh-staging.png" title="Voir en grand"><img src="assets/screen-ssh-staging.png" width="900" height="540" loading="lazy" alt="Le terminal : ssh staging, l’empreinte à accepter (yes), « Permanently added 'staging' (ED25519) to the list of known hosts », le message du jour de staging ; dev@staging:~$ ls (LISEZMOI.txt, deploy.sh) ; ./deploy.sh : git pull, npm ci, migrations, tests de fumée, « Testé en staging : le prochain ship en prod a deux fois moins de risque » ; exit, « Connection to staging closed. » ; puis incident : risque au prochain ship, testé en staging : ×0,5."></a><figcaption>ssh staging, ./deploy.sh : le prochain ship deux fois moins risqué.</figcaption></figure>
+    </div>
+  </article>
+
+  <article class="maj" id="sudo-vrai" aria-labelledby="t105">
+    <p class="meta"><span class="n">#105</span><span class="v">alpha 0.105</span><time datetime="2026-11-02T18:24">02 nov. 2026 · 18 h 24</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/cfbf822">cfbf822</a><span>19 818 → 19 954 lignes</span></p>
     <h2 id="t105"><a href="#sudo-vrai">sudo, le vrai : votre mot de passe</a></h2>
     <ul>
       <li>Le premier sudo fait choisir un mot de passe (6 caractères au moins, à retaper), avec un avertissement : n’y mettez pas un vrai mot de passe. Il reste dans ce navigateur (haché, mais un jeu n’est pas un coffre-fort) et part avec un export de la partie. « vendredi » fera très bien l’affaire. passwd le change.</li>
