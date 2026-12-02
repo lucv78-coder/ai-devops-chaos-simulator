@@ -346,9 +346,10 @@ body[data-view="zsh"] #shell.out { opacity: 0; pointer-events: none; }
 .kp-end { display: grid; justify-items: center; gap: .9em; padding-bottom: .5em; text-align: center; color: var(--red); }
 .kp-end[hidden] { display: none; }
 #panic .go-word svg { width: min(30vw, 380px); }
-#kp-btn { padding: .25em 1.6ch; border: 1px solid var(--red); border-radius: 3px; color: var(--fg); }
-#kp-btn:hover, #kp-btn:focus-visible { background: var(--red); color: var(--ink); outline: none; }
-#kp-btn:hover .dim, #kp-btn:focus-visible .dim { color: var(--ink); }
+#kp-btn, #kp-jeudi { padding: .25em 1.6ch; border: 1px solid var(--red); border-radius: 3px; color: var(--fg); }
+#kp-btn:hover, #kp-btn:focus-visible, #kp-jeudi:hover, #kp-jeudi:focus-visible { background: var(--red); color: var(--ink); outline: none; }
+#kp-btn:hover .dim, #kp-btn:focus-visible .dim, #kp-jeudi:hover .dim, #kp-jeudi:focus-visible .dim { color: var(--ink); }
+#kp-jeudi { border-color: var(--rule); color: var(--dim); font-size: .9em; }
 #gameover .hint { color: var(--yellow); }
 #gameover .hint kbd { font: inherit; color: var(--orange); font-weight: 700; }
 /* ship réussi (Claude Code, Codex) : le pendant vert du game over */
@@ -2345,7 +2346,8 @@ button, a[href], label, summary, select, textarea, input:not([type="range"]), [r
   <div class="kp-end" hidden>
     <div class="art" aria-hidden="true"><div class="go-word" id="kp-game"></div><div class="go-word" id="kp-over"></div></div>
     <p class="stats" id="kp-stats"></p>
-    <button type="button" id="kp-btn">↻ Redémarrer le système <span class="dim">(Entrée)</span></button>
+    <button type="button" id="kp-btn">↻ Redémarrer : restauration continue <span class="dim">(Entrée)</span></button>
+    <button type="button" id="kp-jeudi">Sauvegarde de jeudi, tout d’origine <span class="dim">(J)</span></button>
   </div>
 </section>
 <dialog id="picker" aria-labelledby="pk-title">
@@ -2452,7 +2454,7 @@ const B = () => ri(2, 14);                       // delay between lines of a bur
 const H = (...parts) => ({ h: parts.map(p => Array.isArray(p) ? `<span class="${p[1]}">${esc(p[0])}</span>` : esc(p)).join('') });
 let capt = null, shIn = null, shErrs = 0;   // le shell : capt, la sortie d'une étape de tube (ou d'une redirection) gardée au lieu d'être affichée ; shIn, son entrée standard ; shErrs, les erreurs affichées (pour && et ||)
 
-const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.102', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
+const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.103', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
 /* réglages du joueur, gardés dans ce navigateur (la liste modulable SETTINGS est plus bas) */
 const PREFS_KEY = 'aidcs:prefs';
 const PREFS = (() => { try { const o = JSON.parse(localStorage.getItem(PREFS_KEY)); return o && typeof o === 'object' ? o : {}; } catch { return {}; } })();
@@ -3331,6 +3333,7 @@ const ACH = [
   { id: 'parefeu', g: '▥', n: 'Pare-feu', d: 'Activer ufw en laissant passer ssh, et pas Postgres.', p: 5.2 },
   { id: 'enferme', g: '⊘', n: 'Enfermé dehors', d: 'Activer le pare-feu sans autoriser ssh, et le découvrir à la reconnexion.', p: 2.9, h: 1 },
   { id: 'sixfacons', g: '⑥', n: 'Six façons de fuir', d: 'Voir votre clé d’API fuiter des six façons : un commit, la CI, le JavaScript du site, Docker, StackUnderflow, npm.', p: 1.1 },
+  { id: 'enmemoire', g: '*', n: 'Encore en mémoire', d: 'Lister un dossier avec echo *, faute de ls : il n’existe plus.', p: 3.4 },
   { id: 'all', g: '★', n: '100 %', d: 'Débloquer tous les autres succès.', p: .1 },
 ];
 const ACH_ON = IDLE && !SANDBOX, ACH_BY = Object.fromEntries(ACH.map(a => [a.id, a]));
@@ -5155,7 +5158,7 @@ function typeCmd(a, which) {
     const known = COMPLETE_CMDS.includes(k) || Object.hasOwn(FS_CMDS, k) || Object.hasOwn(TEXT_CMDS, k) || (Object.hasOwn(TOYS, k) && installed.has(TOYS[k].pkg)) || !!nodeAt(['usr', 'bin', k])?.x;
     if (ALIASES.has(k)) shellPrint(which ? `${k}: alias vers ${ALIASES.get(k)}` : `${k} est un alias vers ${ALIASES.get(k)}`);
     else if (SH_BUILTIN.has(k)) shellPrint(which ? `${k}: primitive du shell` : `${k} est une primitive du shell`);
-    else if (known) shellPrint(which ? `/usr/bin/${k}` : `${k} est /usr/bin/${k}`);
+    else if (known && !sysGate(k).includes('command not found')) shellPrint(which ? `/usr/bin/${k}` : `${k} est /usr/bin/${k}`);   // P81 : parti du disque, introuvable
     else { fsErr(which ? 'which' : 'type', `${k} introuvable`); ok = false; }
   }
   return ok ? undefined : false;
@@ -5204,10 +5207,7 @@ function cmdCpMv(args, sudo, move) {
     if (!sudo && (owner(tgt) === 'root' || (move && owner(src) === 'root'))) { fsErr(who, `impossible de ${move ? 'déplacer' : 'copier'} '${p}' vers '${tildePath(tgt)}': Permission non accordée`); continue; }
     const old = Object.hasOwn(T.k, tname) ? T.k[tname] : null;
     if (old?.d) { fsErr(who, `impossible d’écraser '${tildePath(tgt)}' : c’est un répertoire qui existe déjà`); continue; }
-    if (move && isFatal(src, n)) {                  // /bin, /boot… : le système le cherche à sa place
-      const p0 = absPath(src);
-      return systemCrash(p0, [src], { cmd: `mv ${p} ${dstRaw}`, by: 'mv', intro: [[H(['mv: ', 'wrn'], `« ${p0} » déplacé : le système le cherche à sa place et ne le trouve plus.`), '', 700]] });
-    }
+    if (move && isFatal(src, n)) { fsSnapNow(`mv ${p} ${dstRaw}`); sysMoved(absPath(src), `mv ${p} ${dstRaw}`, 'mv'); }   // /bin, /boot… : déplacé pour de bon ; le système le cherche à sa place (P81)
     if (!move && diskUsed() + nodeSize(n) - (old ? nodeSize(old) : 0) > diskCap()) { fsErr(who, `erreur d’écriture de '${tildePath(tgt)}': Aucun espace disponible sur le périphérique`); continue; }
     T.k[tname] = move ? n : fmClone(n);
     if (move) removeAt(src);
@@ -5710,7 +5710,7 @@ function buildFS() {
 }
 
 /* le disque est persistant : fichiers, dossiers, paquets apt et dépendances npm se sauvegardent avec la partie, sous une clé à part,
-   réécrite seulement quand quelque chose a changé (rien en mode libre). Un crash système l'efface : retour à la sauvegarde de jeudi.
+   réécrite seulement quand quelque chose a changé (rien en mode libre). Un système cassé y reste cassé (P81) : au démarrage, kernel panic ; la restauration continue (ou J : jeudi).
    FS_VER : à augmenter quand buildFS() gagne des fichiers, pour qu'ils rejoignent les disques déjà sauvegardés. */
 const FS_KEY = SAVE_KEY + ':fs', FS_VER = 1;
 const FS_SAVE = (() => {
@@ -5725,6 +5725,7 @@ function fsMerge(dst, src) {                      // ce qu'une mise à jour du j
   return dst;
 }
 let vfs = FS_SAVE?.root || buildFS(), cwd = [...PROJ_DIR], oldpwd = null;
+let FS_LOST = FS_SAVE?.lost || null, fsSnapMem = '', sysNoted = false;   // P81 : la dernière destruction du système (path, cmd, by, t) ; l'instantané, en mode libre
 if (FS_SAVE) {                                    // nom changé depuis (réglage commun à la partie et au bac à sable) : le dossier suit
   const h = vfs.k.home, old = h.k[USER]?.d === 1 ? USER : Object.keys(h.k).find(k => h.k[k].d && h.k[k].k.code?.d);
   if (!old || (old !== USER && Object.hasOwn(h.k, USER))) vfs = buildFS();
@@ -5739,10 +5740,112 @@ if (FS_SAVE) {                                    // nom changé depuis (réglag
 if (FS_SAVE?.npm) Object.assign(npmDeps, { dependencies: { ...FS_SAVE.npm.dependencies }, devDependencies: { ...FS_SAVE.npm.devDependencies } });
 let fsLast = '';
 function fsSave() {                               // appelé par saveGame (toutes les 5 s, et en quittant la page)
-  if (!IDLE || crashKind === 'sys') return;       // pendant un crash système, le disque n'est déjà plus là
-  const o = JSON.stringify({ v: FS_VER, root: vfs, apt: [...installed], up: aptUpgradable, npm: npmDeps });
-  if (o !== fsLast) { localStorage.setItem(FS_KEY, o); fsLast = o; }
+  if (!IDLE || crashKind === 'sys') return;       // pendant le kernel panic, rien ne s'écrit
+  if (FS_LOST && sysOk()) FS_LOST = null;         // réparé (ou rien d'indispensable n'est parti) : la restauration continue reprend
+  const o = JSON.stringify({ v: FS_VER, root: vfs, apt: [...installed], up: aptUpgradable, npm: npmDeps, lost: FS_LOST });
+  if (o === fsLast) return;
+  try { localStorage.setItem(FS_KEY, o); fsLast = o; if (!FS_LOST && sysOk()) localStorage.setItem(FS_KEY + ':snap', JSON.stringify({ t: Date.now(), fs: o })); } catch { /* le stockage est plein : tant pis */ }
 }
+/* la restauration continue (P81) : tant que le système démarre, chaque sauvegarde du disque en est aussi un instantané ; juste avant une
+   destruction, un dernier. Au game over (le kernel panic du démarrage), restart remet le dernier : vos fichiers avec. Sans instantané :
+   la sauvegarde de jeudi, comme avant. */
+function fsSnapNow(cmd) {                          // l'instantané d'avant la destruction (pas s'il est déjà cassé : on garde le dernier sain)
+  if (FS_LOST) return;
+  const o = JSON.stringify({ v: FS_VER, root: vfs, apt: [...installed], up: aptUpgradable, npm: npmDeps, lost: null });
+  const S = JSON.stringify({ t: Date.now(), cmd, fs: o });
+  if (IDLE) { try { localStorage.setItem(FS_KEY + ':snap', S); } catch { /* plein */ } } else fsSnapMem = S;
+}
+function fsSnap() { try { const S = JSON.parse(IDLE ? localStorage.getItem(FS_KEY + ':snap') : fsSnapMem); const fs = JSON.parse(S.fs); return fs?.root?.d === 1 ? { t: S.t, fs } : null; } catch { return null; } }
+function snapLabel() {                             // « instantané de 14:32:05, il y a 2 min »
+  const S = fsSnap();
+  if (!S) return 'aucun instantané : la sauvegarde de jeudi';
+  return `instantané de ${new Date(S.t).toLocaleTimeString('fr-FR')}, il y a ${fmtEta(Math.max(1, Math.round((Date.now() - S.t) / 1000)))}`;
+}
+function fsRestore() {                             // le dernier instantané sain ; sinon, la sauvegarde de jeudi
+  const S = fsSnap();
+  FS_LOST = null;
+  sysNoted = false;
+  if (!S) return resetFS();
+  vfs = S.fs.root;
+  installed = new Set(S.fs.apt || startPkgs());
+  aptUpgradable = S.fs.up ?? aptUpgradable;
+  if (S.fs.npm) Object.assign(npmDeps, { dependencies: { ...S.fs.npm.dependencies }, devDependencies: { ...S.fs.npm.devDependencies } });
+  pkFsSync();
+  cwd = [...PROJ_DIR];
+  oldpwd = null;
+  updateCwd();
+  fsLast = '';
+}
+/* ce qu'il faut pour démarrer (P81) : le noyau, init (systemd), le chargeur et la libc, le shell de connexion, /etc (passwd, fstab), /usr */
+function sysBoot() {
+  const has = (...p) => !!nodeAt(p), full = (...p) => { const n = nodeAt(p); return !!n?.d && Object.keys(n.k).length > 0; };
+  if (!has('boot', 'vmlinuz-6.11.0-friday')) return { ok: false, k: 'kernel' };
+  if (!has('sbin', 'init') || !has('lib', 'systemd', 'systemd')) return { ok: false, k: 'init' };
+  if (!has('lib64', 'ld-linux-x86-64.so.2')) return { ok: false, k: 'ld' };
+  if (!has('lib', 'x86_64-linux-gnu', 'libc.so.6')) return { ok: false, k: 'libc' };
+  if (!has('etc', 'passwd') || !has('etc', 'fstab')) return { ok: false, k: 'etc' };
+  if (!has('bin', 'zsh') || !full('usr', 'bin') || !full('usr', 'lib')) return { ok: false, k: 'usr' };
+  return { ok: true };
+}
+const sysOk = () => sysBoot().ok;
+/* lancer un programme (P81) : zsh est en mémoire, ses commandes internes aussi ; le jeu (help, store…) n'est pas un programme du système ;
+   le reste est un fichier à charger depuis le disque : il faut le trouver dans le PATH, puis le chargeur (ld-linux) et la libc. */
+const ZSH_MEM = new Set(['clear', 'cd', 'chdir', 'cd..', 'pwd', 'echo', 'print', 'printf', 'export', 'unset', 'alias', 'unalias', 'history', 'type', 'which', 'whence', 'where', 'kill',
+  'jobs', 'fg', 'bg', 'exit', 'logout', 'source', '.', 'test', '[', 'true', 'false', 'read', 'set', 'umask', 'ulimit', 'hash', 'rehash', 'eval', 'exec', 'wait', 'times', 'dirs',
+  'pushd', 'popd', 'let', 'local', 'declare', 'typeset', 'command', 'builtin', 'disown', 'suspend', 'r', 'fc']);
+const GAME_CMDS = new Set(['help', 'aide', 'store', 'shop', 'boutique', 'magasin', 'settings', 'config', 'menu', 'parametres', 'paramètres', 'reglages', 'réglages', 'score', 'wiki',
+  'license', 'licence', 'copyright', 'about', 'restart', 'defi', 'défi', 'defis', 'défis', 'actu', 'actus', 'news', 'meteo', 'météo', 'equipe', 'équipe', 'humains', 'team', 'keys', 'key',
+  'cles', 'clés', 'cle', 'clé', 'incident', 'incidents', 'pager', 'pagerdoudou', 'astreinte', 'ipo', 'fallout', 'bunker', 'hack', 'xfce', 'startx']);
+const PATH_DIRS = () => [['usr', 'local', 'bin'], ['usr', 'bin'], ['bin'], ['usr', 'sbin'], ['sbin'], [...HOME, '.local', 'bin'], ['opt', 'agents', 'bin']];
+let BASE_BINS = null;
+function binFind(name) {                           // le chemin du programme, s'il existe (un fichier dans le PATH)
+  for (const d of PATH_DIRS()) { const n = nodeAt([...d, name]); if (n && !n.d) return [...d, name]; }
+  return null;
+}
+function sysGate(name) {                           // '' : il se lance ; sinon, l'erreur de zsh (ou du chargeur)
+  if (!name || name.includes('/') || ZSH_MEM.has(name) || GAME_CMDS.has(name) || CLAUDE_ONLY.has(name) || sysOk()) return '';   // le système démarre : ce qui manque relève d'apt
+  if (!BASE_BINS) { BASE_BINS = new Set(); const T = buildFS(); PATH_DIRS().slice(0, 5).forEach(d => { let n = T; for (const x of d) n = n?.k?.[x]; Object.keys(n?.k || {}).forEach(k => BASE_BINS.add(k)); }); }
+  let path = binFind(name);
+  if (!path) {
+    const ub = nodeAt(['usr', 'bin']);              // un programme de base parti, ou plus de /usr/bin du tout
+    if (BASE_BINS.has(name) || !ub?.d || !Object.keys(ub.k).length) return `zsh: command not found: ${name}`;
+    path = ['usr', 'bin', name];                   // les commandes du jeu sans fichier dans le disque simulé : elles vivent avec /usr/bin
+  }
+  if (!nodeAt(['lib64', 'ld-linux-x86-64.so.2'])) return `zsh: no such file or directory: ${absPath(path)}`;
+  if (!nodeAt(['lib', 'x86_64-linux-gnu', 'libc.so.6'])) return `${name}: error while loading shared libraries: libc.so.6: cannot open shared object file: No such file or directory`;
+  return '';
+}
+function sysGateSay(err) {                         // l'erreur, et la première fois après une destruction : ce qui se passe
+  const i = err.indexOf(': ');
+  shellPrint(H([err.slice(0, i + 2), 'errc'], err.slice(i + 2)));
+  if (sysNoted || sysOk()) return false;
+  sysNoted = true;
+  shellPrint(H(['(zsh tourne encore : il est en mémoire, avec ses commandes internes : ', 'dim'], ['cd', 'org'], [', ', 'dim'], ['echo *', 'org'], [', ', 'dim'], ['kill', 'org'], [', ', 'dim'],
+    ['history', 'org'], ['. Les programmes déjà ouverts aussi. Tout ce qui vivait sur le disque ne se lance plus. Redémarrer, c’est le kernel panic : ', 'dim'], ['restart', 'org'], [', le bouton reset.)', 'dim']));
+  return false;
+}
+function sysMoved(path, cmd, by) {                 // mv, trash-put : l'élément vital part ailleurs ; on note la destruction après coup (P81)
+  setTimeout(() => { if (!sysOk() && !FS_LOST) { FS_LOST = { path, cmd, by, t: Date.now() }; sysNoted = false; ach('rmrf'); saveGame(); } }, 0);
+}
+function hardReset() {                             // restart, système cassé : le bouton reset (P81)
+  shellPrint(H(['(le bouton reset)', 'dim']));
+  return pcReboot();
+}
+async function bootPanic() {                       // démarrer sans ce qu'il faut : GRUB ou le noyau s'arrêtent là ; game over (P81)
+  if (mode === 'gameover' || !panicEl.hidden) return;
+  const L = FS_LOST || {};
+  crashKind = 'sys';
+  crashPath = L.path || '/';
+  crashCmd = L.cmd || `rm -rf ${crashPath}`;
+  crashBy = L.by || 'rm';
+  mode = 'shipping';
+  capt = null; shIn = null;
+  shell.classList.add('locked');
+  if (paused) togglePause();
+  await kernelPanic(sysBoot());
+  gameOver('sys');
+}
+
 function fsDrop() {                               // crash système : au prochain démarrage, la sauvegarde de jeudi
   if (!IDLE) return;
   try { localStorage.removeItem(FS_KEY); } catch { /* tant pis */ }
@@ -6065,7 +6168,7 @@ async function cmdRm(args, win = false) {
           : [H(['zsh: ', 'wrn'], 'corriger « rm -rf / » en « rm -rf / --no-preserve-root » [nyae] ? ', ['y', 'fgc'], ['   (quelqu’un a répondu y. Ce n’était pas vous.)', 'dim']), '', 900],
       ]);
     }
-    if (isFatal(segs, n)) return systemCrash(absPath(segs), list.slice(i).map(x => resolvePath(x)).filter(s => nodeAt(s)));
+    if (isFatal(segs, n)) return systemCrash(absPath(segs), list.slice(i).map(x => resolvePath(x)).filter(s => nodeAt(s)), { cmd: `rm ${args.join(' ')}`, verbose: args.some(a => /^-[a-z]*v/i.test(a) || a === '--verbose') });
     removeAt(segs);
     if (!afterRemove(segs)) {
       shellPrint(H(['✓ ', 'okc'], 'supprimé : ', n.d ? [tildePath(segs) + '/', 'blu'] : tildePath(segs), n.d ? [`  (${num(countNodes(n))} éléments)`, 'dim'] : ''));
@@ -6089,8 +6192,7 @@ async function cmdTrash(args) {
     if (!n) { fsErr('trash-put', `impossible de mettre '${p}' à la corbeille : Aucun fichier ou dossier de ce type`); continue; }
     if (inTrash(segs)) { fsErr('trash-put', `'${p}' est déjà dans la corbeille (trash-empty pour la vider)`); continue; }
     if (holdsTrash(segs)) { fsErr('trash-put', `'${p}' contient la corbeille : elle ne peut pas entrer dans elle-même (rm -r, si vous y tenez)`); continue; }
-    if (isFatal(segs, n)) return systemCrash(absPath(segs), [segs], { cmd: `trash-put ${p}`, by: 'trash-put',
-      intro: [[H(['trash-put: ', 'wrn'], `'${absPath(segs)}' est un élément vital du système. Mis à la corbeille : le système le cherche à sa place et ne le trouve plus.`), '', 700]] });
+    if (isFatal(segs, n)) { fsSnapNow(`trash-put ${p}`); sysMoved(absPath(segs), `trash-put ${p}`, 'trash-put'); }   // à la corbeille pour de bon : le système le cherche à sa place (P81)
     const onDesk = segEq(segs.slice(0, -1), deskSegs()), id = onDesk ? deskIdFor(segs.at(-1)) : '';
     if (trashPut(segs).err) { fsErr('trash-put', `impossible d’écrire dans ${tildePath(TRASH())} : un fichier barre le chemin`); continue; }
     if (onDesk) deskIcoMove(id, '');
@@ -6188,50 +6290,38 @@ function collectPaths(n, path, out) {
   else if (n.d) for (const k of Object.keys(n.k).sort(byName)) collectPaths(n.k[k], path === '/' ? '/' + k : `${path}/${k}`, out);
   if (out.length < 150) out.push(n.d ? `répertoire '${path}' supprimé` : `'${path}' supprimé`);
 }
-// opts : intro (lignes affichées à la place du message de rm), cmd (commande fautive), by (processus coupable)
+// P81 : supprimer un élément vital ne plante plus sur le coup. Le disque le perd ; ce qui est en mémoire tourne encore (zsh, les programmes
+// ouverts, les agents : ils ne peuvent plus rien lancer). Les systèmes de fichiers virtuels (/proc, /sys, /dev, /run) résistent. Le kernel
+// panic attend le démarrage suivant (bootPanic). opts : cmd (la commande fautive), by (le processus), intro (dpkg : ses avertissements), verbose (rm -v).
+const VFS_KEEP = { proc: ["'/proc/1/cmdline'", 'Opération non permise'], sys: ["'/sys/kernel/mm'", 'Opération non permise'], dev: ["'/dev/pts'", 'Périphérique ou ressource occupé'],
+  run: ["'/run/user/1000'", 'Périphérique ou ressource occupé'] };
 async function systemCrash(label, targets, opts = {}) {
   if (mode !== 'idle') return;
-  capt = null; shIn = null;                       // lancé dans un tube : le crash se voit quand même
-  mode = 'shipping';                             // verrouille le terminal comme pendant un ship
-  crashKind = 'sys';
+  const cmd = opts.cmd || `rm -rf ${label}`, by = opts.by || 'rm';
   ach('rmrf');
-  fsDrop();
-  crashPath = label;
-  crashCmd = opts.cmd || `rm -rf ${label}`;
-  crashBy = opts.by || 'rm';
-  shell.classList.add('locked');
-  shellOut.setAttribute('aria-busy', 'true');
-  if (paused) togglePause();
-  const lines = [];
-  targets.forEach(s => collectPaths(nodeAt(s), absPath(s), lines));
-  if (targets.some(s => nodeAt(s)?.d)) {          // un vrai dossier système contient bien plus que notre maquette
-    const base = label === '/' ? '/usr' : label;
-    lines.unshift(...Array.from({ length: 70 }, () => `'${base}/${pick(['lib', 'share', 'include', 'libexec', 'default', 'systemd/system'])}/`
-      + `${pick(HK_NOUN)}${pick(['.so.6', '.so.3', '.h', '.mo', '.py', '.conf', '.service', ''])}' supprimé`));
+  fsSnapNow(cmd);                                  // la restauration continue : l'instantané d'avant
+  if (opts.intro && by === 'dpkg') await printLines(opts.intro);
+  const lines = [], kept = [];
+  if (opts.verbose) targets.forEach(x => collectPaths(nodeAt(x), absPath(x), lines));
+  targets.forEach(x => {
+    if (!x.length) Object.keys(vfs.k).forEach(k => { if (VFS_KEEP[k]) kept.push(k); else delete vfs.k[k]; });
+    else if (x.length === 1 && VFS_KEEP[x[0]]) kept.push(x[0]);
+    else { removeAt(x); if (x.length === 1 && x[0] === 'usr') ['bin', 'sbin', 'lib', 'lib64'].forEach(k => delete vfs.k[k]); }   // Vibian 13, comme Debian : /bin, /sbin, /lib, /lib64 pointent dans /usr
+  });
+  for (let i = 0; i < Math.min(lines.length, 120); i++) { shellPrint(lines[i], 'dim'); if (i % 8 === 7) await sleep(reducedMotion.matches ? 0 : 10); }
+  kept.forEach(k => shellPrint(H([`${by}: `, 'errc'], `impossible de supprimer ${VFS_KEEP[k][0]}: ${VFS_KEEP[k][1]}`)));
+  crashPath = label; crashCmd = cmd; crashBy = by;
+  FS_LOST = sysOk() ? null : { path: label, cmd, by, t: Date.now() };   // rien d'indispensable ? on continue, simplement sans ce qui est parti
+  sysNoted = false;
+  if (FS_LOST) {
+    if (leadOn()) leadLog(H(['● ', 'fgc'], [`${cmd}: npm, git, node — command not found. We keep thinking. Billing continues.`, 'wrn']));
+    panes.forEach(p => emit(p, { k: 'done', c: 'errc', t: `✗ Bash(npm test) → zsh: command not found: npm (${label} n’existe plus)` }, true));
+    hudNote(`✗ ${label} supprimé : ce qui est en mémoire tourne encore, rien d’autre ne se lance · redémarrer : kernel panic`, 'bug');
   }
-  if (leadOn()) leadLog(H(['● ', 'fgc'], [`${crashCmd} detected. That is not a folder, that is the floor.`, 'wrn']));
-  await printLines(opts.intro || [[H(['rm: ', 'wrn'], `'${label}' est un élément vital du système. `
-    + (claudeOn ? `Les agents tournent en ${cli().danger} : permission accordée.` : 'Pas besoin d’agents pour tout casser : permission accordée.')), '', 700]]);
-  startChaos();
-  quake();
-  for (let i = 0; i < lines.length; i += 2) {
-    shellPrint(lines[i], 'dim');
-    if (lines[i + 1]) shellPrint(lines[i + 1], 'dim');
-    await sleep(reducedMotion.matches ? 0 : 14);
-  }
-  targets.forEach(s => { if (s.length) removeAt(s); else vfs.k = {}; });
-  quake();
-  await printLines([
-    ['zsh: error while loading shared libraries: libc.so.6: cannot open shared object file', 'errc', 240],
-    ['zsh: command not found: ls', 'errc', 160],
-    ['Segmentation fault (core dumped)', 'errc', 260],
-    ['systemd[1]: Caught <SEGV>, dumped core as pid 31337.', 'errc', 220],
-    ['systemd[1]: Freezing execution.', 'errc', 800],
-  ]);
-  await kernelPanic();
-  gameOver('sys');
+  if (!nodeAt(cwd)?.d) { while (cwd.length && !nodeAt(cwd)?.d) cwd.pop(); updateCwd(); }   // zsh garde son dossier courant ; l'invite suit ce qui reste
+  saveGame();
 }
-async function kernelPanic() {
+async function kernelPanic(B = { k: 'usr' }) {    // P81 : au démarrage, selon ce qui manque (GRUB sans noyau, init introuvable, la libc)
   vlcHalt();                                     // la musique s'arrête avec le PC
   kpLog.innerHTML = '';
   kpEnd.hidden = true;
@@ -6239,48 +6329,40 @@ async function kernelPanic() {
   panicEl.classList.remove('flick');
   void panicEl.offsetWidth;
   panicEl.classList.add('flick');
-  const why = 'Attempted to kill init! exitcode=0x00007f00';
-  let up = ri(4000, 9000) + R();
-  for (const [t, cls, d] of [
-    [`VFS: unlinkat("${crashPath}") by ${crashBy}[31337], uid 1000, approved by ${claudeOn ? panes.length + ' agents' : 'nobody (no agent was even running)'}`, '', 140],
-    ['EXT4-fs error (device sda1): ext4_lookup:1855: inode #2: comm systemd: deleted inode referenced', '', 100],
-    ['systemd[1]: /sbin/init: No such file or directory', '', 90],
-    ['systemd-journald[412]: Failed to write entry (/var/log/journal), ignoring: No such file or directory', '', 80],
-    [`Kernel panic - not syncing: ${why}`, 'kp-hot', 320],
-    ['CPU: 3 PID: 1 Comm: systemd Not tainted 6.11.0-friday #1', '', 60],
-    ['Hardware name: Vibe Coding Inc. prod-01/agents, BIOS 2026.11 11/20/2026', '', 60],
-    ['Call Trace:', '', 50],
-    [' <TASK>', '', 40],
-    [' dump_stack_lvl+0x48/0x70', '', 35],
-    [' panic+0x1a4/0x380', '', 35],
-    [' do_exit.cold+0x15/0x15', '', 35],
-    [' rm_rf_no_preserve_root+0x1337/0x2a2a [coreutils]', '', 35],
-    claudeOn ? [' agent_auto_approve+0x42/0x42 [agents]', '', 35] : [' zsh_autocorrect+0x42/0x42 [zsh]', '', 35],
-    claudeOn ? [' vibe_coding_loop+0x404/0x500 [agents]', '', 35] : [' human_overconfidence+0x404/0x500', '', 35],
-    [' friday_deploy+0x5/0x5', '', 35],
-    [' __x64_sys_unlinkat+0x22/0x30', '', 35],
-    [' do_syscall_64+0x5b/0x110', '', 35],
-    [' entry_SYSCALL_64_after_hwframe+0x76/0x7e', '', 35],
-    [' </TASK>', '', 60],
-    ['Kernel Offset: 0x2a000000 from 0xffffffff81000000 (relocation range: 0xffffffff80000000-0xffffffffbfffffff)', '', 120],
-    [`---[ end Kernel panic - not syncing: ${why} ]---`, 'kp-hot', 900],
-  ]) {
-    up += .0002 + R() * .004;
+  const grub = B.k === 'kernel';
+  const why = B.k === 'init' || B.k === 'ld' ? 'No working init found.  Try passing init= option to kernel. See Linux Documentation/admin-guide/init.rst for guidance.'
+    : B.k === 'libc' ? 'Attempted to kill init! exitcode=0x00007f00' : 'Attempted to kill init! exitcode=0x00000100';
+  const head = [['Linux version 6.11.0-friday (agent-3@prod-01) (gcc 14.2.0) #1 SMP PREEMPT_DYNAMIC Fri', '', 120], ['Command line: BOOT_IMAGE=/boot/vmlinuz-6.11.0-friday root=/dev/sda1 ro quiet yolo', '', 90],
+    ['EXT4-fs (sda1): mounted filesystem 1337c0ff-ee42 ro with ordered data mode', '', 100], ['VFS: Mounted root (ext4 filesystem) readonly on device 8:1.', '', 90], ['Freeing unused kernel image (initmem) memory: 4096K', '', 80]];
+  const cause = B.k === 'init' ? [['Run /sbin/init as init process', '', 120], ['Run /etc/init as init process', '', 70], ['Run /bin/init as init process', '', 70], ['Run /bin/sh as init process', '', 120]]
+    : B.k === 'ld' ? [['Run /sbin/init as init process', '', 120], ['Starting init: /sbin/init exists but couldn\'t execute it (error -2)', '', 160], ['Run /bin/sh as init process', '', 120]]
+    : B.k === 'libc' ? [['Run /sbin/init as init process', '', 120], ['/sbin/init: error while loading shared libraries: libc.so.6: cannot open shared object file: No such file or directory', '', 200]]
+    : [['Run /sbin/init as init process', '', 120], ['systemd[1]: Failed to execute /usr/lib/systemd/systemd-executor: No such file or directory', '', 140], ['systemd[1]: Freezing execution.', '', 260]];
+  const lines = grub ? [['GNU GRUB  version 2.12', '', 300], ['', '', 100], [`error: file \`/boot/vmlinuz-6.11.0-friday' not found.`, 'kp-hot', 500], ['error: you need to load the kernel first.', 'kp-hot', 500],
+    ['', '', 100], ['Press any key to continue...', '', 900]]
+    : [...head, ...cause, [`Kernel panic - not syncing: ${why}`, 'kp-hot', 320], ['CPU: 3 PID: 1 Comm: ' + (B.k === 'init' || B.k === 'ld' ? 'swapper/0' : 'init') + ' Not tainted 6.11.0-friday #1', '', 60],
+      ['Hardware name: Vibe Coding Inc. prod-01/agents, BIOS 2026.11 11/20/2026', '', 60], ['Call Trace:', '', 50], [' <TASK>', '', 40], [' dump_stack_lvl+0x48/0x70', '', 35], [' panic+0x1a4/0x380', '', 35],
+      [B.k === 'init' || B.k === 'ld' ? ' kernel_init+0x12c/0x130' : ' do_exit.cold+0x15/0x15', '', 35], [` ${crashBy}_${crashBy === 'rm' ? 'rf_no_preserve_root' : 'was_here'}+0x1337/0x2a2a (il y a ${fmtEta(Math.max(1, Math.round((Date.now() - (FS_LOST?.t || Date.now())) / 1000)))})`, '', 35],
+      [claudeOn ? ' agent_auto_approve+0x42/0x42 [agents]' : ' human_overconfidence+0x404/0x500', '', 35], [' friday_deploy+0x5/0x5', '', 35], [' ret_from_fork+0x34/0x50', '', 35], [' </TASK>', '', 60],
+      ['Kernel Offset: 0x2a000000 from 0xffffffff81000000 (relocation range: 0xffffffff80000000-0xffffffffbfffffff)', '', 120], [`---[ end Kernel panic - not syncing: ${why} ]---`, 'kp-hot', 900]];
+  let up = .4 + R() * .3;
+  for (const [t, cls, d] of lines) {
+    up += .02 + R() * .3;
     const el = document.createElement('div');
     el.className = 'ln' + (cls ? ' ' + cls : '');
-    el.textContent = `[${up.toFixed(6).padStart(12)}] ${t}`;
+    el.textContent = grub ? t : `[${up.toFixed(6).padStart(12)}] ${t}`;
     kpLog.appendChild(el);
     await sleep(reducedMotion.matches ? Math.min(d, 60) : d);
   }
 }
-async function rebootScreen() {
+async function rebootScreen(o = {}) {          // o.jeudi : la sauvegarde de jeudi, au lieu de la restauration continue (P81)
   kpEnd.hidden = true;
   kpLog.innerHTML = '';
   $('#kp-alert').textContent = 'Redémarrage du système…';
   const ok = t => H('[  ', ['OK', 'okc'], `  ] ${t}`);
   for (const [h, d] of [
     [H('Redémarrage…'), 500],
-    [ok('Sauvegarde trouvée : backup-jeudi.tar.gz (la dernière qui marchait)'), 380],
+    [ok(o.jeudi ? 'Sauvegarde trouvée : backup-jeudi.tar.gz (la dernière qui marchait)' : `Restauration continue : ${snapLabel()}, juste avant « ${crashCmd} »`), 380],
     [ok(`Restauration de ${crashPath}`), 380],
     [H(`fsck : /dev/sda1 : ${num(NM_COUNT)} fichiers récupérés, 0 leçon retenue`), 420],
     [ok('Reached target Graphical Interface (le terminal, quoi).'), 600],
@@ -6295,6 +6377,7 @@ async function rebootScreen() {
   $('#kp-alert').textContent = '';
 }
 $('#kp-btn').addEventListener('click', () => { if (mode === 'gameover') restart(); });
+$('#kp-jeudi').addEventListener('click', () => { if (mode === 'gameover') restart({ jeudi: 1 }); });   // P81
 updateCwd();
 
 /* ---------- gestionnaires de paquets : apt-get / apt (dépôt imaginaire de Vibian) et npm ----------
@@ -7016,6 +7099,7 @@ async function runCommand(raw, inner = false) {   // inner : une étape de tube 
   const arg = rest.join(' ');
 
   const restartCmd = low === 'restart' || low === 'npm run restart' || (mode === 'gameover' && /^(sudo )?reboot$/.test(low));
+  if (restartCmd && mode === 'idle' && !sysOk()) return hardReset();   // le système est cassé : le bouton reset (P81)
   if (restartCmd && (claudeOn || mode === 'gameover')) return restart();
   if (mode === 'gameover') {
     return printLines([[H(['GAME OVER. ', 'errc'], 'La seule commande qui marche encore : ', ['restart', 'org'], '.'), '', 10]]);
@@ -7024,6 +7108,8 @@ async function runCommand(raw, inner = false) {   // inner : une étape de tube 
   if (mode !== 'idle') return shellPrint(H(['busy ', 'wrn'], `${crashKind === 'sys' ? 'rm' : 'npm'} est occupé à tout casser. Patientez.`));
   if (hackGame) return hackInput(cmd);
   if (!inner || aliased) { const P = shPlan(cmd); if (P) return shRun(P); }
+  { const gw = argv(cmd), ge = sysGate(gw[0]) || (gw[0] === 'sudo' ? sysGate(gw[1]) : '');   // P81 : un programme se charge depuis le disque
+    if (ge) return sysGateSay(ge); }
   if (mode === 'idle' && !hackGame) {               // un script : ./ship.sh, ~/x.sh, bash x.sh (un binaire par son chemin : le programme)
     const X = shScriptOf(cmd);
     if (X?.cmd) return runCommand(X.cmd, true);
@@ -7232,7 +7318,7 @@ async function runCommand(raw, inner = false) {   // inner : une étape de tube 
   const sudoable = s => Object.hasOwn(FS_CMDS, s) || Object.hasOwn(PKG_CMDS, s) || Object.hasOwn(TEXT_CMDS, s);
   if (head === 'sudo' && !installed.has('sudo')) {   // désinstallé avec apt : bravo
     notInstalled('sudo', 'sudo');
-    return shellPrint('… sauf que pour l’installer, il faut sudo. Reste la sauvegarde de jeudi, restaurée après chaque crash système.', 'dim');
+    return shellPrint('… sauf que pour l’installer, il faut sudo. Reste la sauvegarde de jeudi : au game over d’un kernel panic, J la restaure (sudo compris, vos fichiers non).', 'dim');
   }
   if (head === 'sudo' && sudoable((words[1] || '').toLowerCase())) {
     shellPrint(H([`[sudo] mot de passe pour ${USER} : ********`, 'dim'], ['   (deviné par un agent : « vendredi »)', 'dim']));
@@ -7246,7 +7332,21 @@ async function runCommand(raw, inner = false) {   // inner : une étape de tube 
   if (Object.hasOwn(FS_CMDS, sub)) return FS_CMDS[sub](words.slice(1), sudo);
   if (Object.hasOwn(PKG_CMDS, sub)) return PKG_CMDS[sub](words.slice(1), sudo, sub);   // apt-get, apt, npm, npx
   if (Object.hasOwn(TOYS, head)) return installed.has(TOYS[head].pkg) ? TOYS[head].run(words.slice(1)) : notInstalled(head, TOYS[head].pkg);
-  if (head === 'echo') return shellPrint(expandVars(words.slice(1).join(' ')));
+  if (head === 'echo') {                         // echo * : les jokers hors guillemets aussi (sans ls, c'est ce qui reste pour lister, P81)
+    const toks = [...cmd.matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g)].slice(1), glob = m => m[3] !== undefined && /[*?]/.test(m[3]);
+    if (toks.some(glob)) {
+      const parts = [];
+      for (const m of toks) {
+        if (!glob(m)) { parts.push(m[1] ?? m[2] ?? m[3]); continue; }
+        const ex = expand([m[3]]);
+        if (ex.err) return fsErr('zsh', `aucune correspondance trouvée : ${ex.err}`);
+        parts.push(...ex.list);
+      }
+      if (sysGate('ls')) ach('enmemoire');
+      return shellPrint(expandVars(parts.join(' ')));
+    }
+    return shellPrint(expandVars(words.slice(1).join(' ')));
+  }
   if (head === 'date') {
     const d = new Date();
     return shellPrint(H(d.toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }),
@@ -11419,7 +11519,7 @@ function makeLogi() {
   async function act(p, op) {
     if (busy) return;
     if (dumping || mode !== 'idle') { note = 'Le terminal est occupé : attendez la fin de la commande en cours.'; return draw(true); }
-    if (!installed.has('sudo')) { note = 'pkexec demande les droits… à sudo, que vous avez désinstallé. Reste la sauvegarde de jeudi.'; return draw(true); }
+    if (!installed.has('sudo')) { note = 'pkexec demande les droits… à sudo, que vous avez désinstallé. Reste la sauvegarde de jeudi (J, au game over d’un kernel panic).'; return draw(true); }
     busy = p;
     note = `pkexec apt-get ${op} -y ${p} · la sortie s’écrit dans le terminal`;
     draw(true);
@@ -16598,6 +16698,7 @@ function startGame() {
   $('#app').inert = false;
   setTimeout(() => { titleEl.hidden = true; titleEl.classList.remove('out'); }, reducedMotion.matches ? 0 : 300);
   if (isTerm(view) && !shellForm.hidden) lineFocus();
+  if (IDLE && !sysOk()) setTimeout(bootPanic, 700);   // la page rechargée, c'est un démarrage : sans système, kernel panic (P81)
 }
 titleEl.addEventListener('click', e => {
   const b = e.target.closest('[data-t]');
@@ -16968,9 +17069,9 @@ function gameOver(kind = 'ship') {
   if (sys) {                                     // l'écran de kernel panic reste affiché, avec son propre game over
     $('#kp-game').innerHTML = bannerSVG('GAME');
     $('#kp-over').innerHTML = bannerSVG('OVER');
-    $('#kp-stats').textContent = `Supprimé : ${crashPath} · ${lost} · ${bill_} · Sauvegarde : celle de jeudi, on espère`;
+    $('#kp-stats').textContent = `Supprimé : ${crashPath} (${crashCmd}) · ${lost} · ${bill_} · Restauration continue : ${snapLabel()}`;
     kpEnd.hidden = false;
-    $('#kp-alert').textContent = `Game over : kernel panic, ${crashPath} a été supprimé. Entrée pour redémarrer le système.`;
+    $('#kp-alert').textContent = `Game over : kernel panic au démarrage, ${crashPath} a été supprimé. Entrée : la restauration continue remet le système d’avant.`;
     shellPrint(H('Kernel panic. Tapez ', ['restart', 'org'], ' ou appuyez sur Entrée pour redémarrer le système.'));
     openShell(false);
     $('#kp-btn').focus({ preventScroll: true });
@@ -16985,7 +17086,7 @@ function gameOver(kind = 'ship') {
   openShell();
 }
 
-async function restart() {
+async function restart(o = {}) {                // o.jeudi (J au game over) : la sauvegarde de jeudi, au lieu de la restauration continue
   if (mode === 'shipping' || mode === 'rebooting' || mode === 'launching') {
     return shellPrint(H(['busy ', 'wrn'], mode === 'launching' ? 'claude démarre. Patientez.'
       : crashKind === 'sys' ? 'Laissez le système finir de disparaître d’abord.' : 'Laissez npm finir de tout casser d’abord.'));
@@ -16995,7 +17096,7 @@ async function restart() {
   hideShipped();
   shell.classList.remove('locked');
   if (wasPanic) {                                // vrai reboot : programmes fermés, uptime à zéro
-    await rebootScreen();
+    await rebootScreen(o);
     xfExit(true);                                // la session graphique n'a pas survécu au crash
     closeProgs();
     bootT = Date.now() - 4000;
@@ -17006,12 +17107,12 @@ async function restart() {
     switchTab('zsh');
     $('#gameover').hidden = true;
     work.classList.remove('chaos', 'quake');
-    if (wasPanic) resetFS();
+    if (wasPanic) { if (o.jeudi) { resetFS(); FS_LOST = null; } else fsRestore(); }   // la restauration continue (P81), ou J : la sauvegarde de jeudi
     crashKind = 'ship';
     rebuild();
     seedUsage();
     shellOut.innerHTML = '';
-    loginBanner(wasPanic ? H('[  ', ['OK', 'okc'], `  ] Système restauré depuis la sauvegarde de jeudi. Évitez ${crashCmd}.`) : '');
+    loginBanner(wasPanic ? H('[  ', ['OK', 'okc'], `  ] ${o.jeudi ? 'Système restauré depuis la sauvegarde de jeudi : tout d’origine (vos fichiers aussi).' : `Système restauré (restauration continue, juste avant « ${crashCmd} »). Vos fichiers sont là.`} Évitez ${crashCmd}.`) : '');
     mode = 'idle';
     updateFoot();
     lineFocus();
@@ -17019,14 +17120,14 @@ async function restart() {
   }
   await printLines([
     ['Restarting agents…', 'dim', 160],
-    [wasPanic ? `système restauré depuis la sauvegarde de jeudi (${crashPath} compris)`
+    [wasPanic ? (o.jeudi ? `système restauré depuis la sauvegarde de jeudi (${crashPath} compris)` : `système restauré par la restauration continue (${crashPath} compris, vos fichiers aussi)`)
       : `rm -rf node_modules && npm ci --prefer-offline   (${wasOver ? 'on réessaie, mais pas le vendredi' : 'par précaution'})`, 'dim', 220],
   ]);
   $('#gameover').hidden = true;
   work.classList.remove('chaos', 'quake');
   files = ri(12000, 19000);
   lead.tokens = ri(90000, 160000);
-  if (wasPanic) resetFS();                       // après un ship raté, vos dossiers restent ; après un crash système, tout revient comme avant
+  if (wasPanic) { if (o.jeudi) { resetFS(); FS_LOST = null; } else fsRestore(); }   // après un ship raté, vos dossiers restent ; après un kernel panic, le dernier instantané sain (P81), ou jeudi
   crashKind = 'ship';
   rebuild();
   seedUsage();
@@ -17234,6 +17335,7 @@ addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (!panicEl.hidden) {                         // écran de kernel panic : seul le redémarrage répond
     if (e.key.toLowerCase() === 'r' && mode === 'gameover' && !e.target.closest?.('input')) { e.preventDefault(); restart(); }
+    if (e.key.toLowerCase() === 'j' && mode === 'gameover' && !e.target.closest?.('input')) { e.preventDefault(); restart({ jeudi: 1 }); }   // la sauvegarde de jeudi (P81)
     return;
   }
   if (stDlg.open || picker.open || storeDlg.open) return;   // les menus gèrent leurs touches
@@ -17686,14 +17788,14 @@ function resetGame() {
 function ecoLive(dt, now) {
   const r = ecoRates(), act = panes.filter(p => p.state !== 'down');
   elecTick(r.hw, dt);                            // le compteur électrique tourne avec les agents
-  G.prog += r.per * act.length * dt / ECO.work(shipped);
+  if (sysOk()) G.prog += r.per * act.length * dt / ECO.work(shipped);   // système cassé : plus rien à lancer, le projet n'avance plus (P81)
   if (act.length) bill(cfg.model, r.tin * act.length * dt, r.tout * act.length * dt);   // bill() ajoute à la facture du prochain ship
   if (r.leadK) bill(LEAD_MODEL, r.tin * r.leadK * dt, r.tout * r.leadK * dt);
   act.forEach(p => { if (chance(r.crash * dt)) ecoCrash(p, now, r.down); });
   if (act.length && chance(r.bug * act.length * dt)) ecoBug();
   bgTeams().forEach(t => {                       // les équipes en arrière-plan : la même économie, en moyenne (pas de volets à l'écran)
     const b = bgRates(t, r.hw), up = 1 / (1 + b.crash * b.down);
-    G.prog += b.per * t.n * up * dt / ECO.work(shipped);
+    if (sysOk()) G.prog += b.per * t.n * up * dt / ECO.work(shipped);
     bill(t.model, b.tin * t.n * up * dt, b.tout * t.n * up * dt);
     if (chance(b.bug * t.n * up * dt)) ecoBug(CLIS[t.ai].label);
   });
@@ -17911,7 +18013,8 @@ function ecoTick() {
   if (G.inc && titleEl.hidden) incTick(dt);      // un incident de prod : les remboursements tournent
   if (titleEl.hidden) leakTick(dt);             // une clé exposée : les robots consomment ; .env toujours suivi : la prochaine fuite
   if (claudeOn && !paused && mode === 'idle' && panicEl.hidden) {
-    if (dt > 2) {                                // onglet masqué (le navigateur ralentit les minuteurs) : calcul moyen
+    if (dt > 2 && !sysOk()) { /* système cassé : rien n'avance, même hors de vue (P81) */ }
+    else if (dt > 2) {                           // onglet masqué (le navigateur ralentit les minuteurs) : calcul moyen
       const o = ecoOffline(Math.min(dt, ECO.offlineMax));
       if (o.inc) hudNote(`En arrière-plan : ${plural(o.inc, 'incident')} de prod, personne d’astreinte : −$${usd(o.incLost)}`, 'bug');
       else if (o.ships) hudNote(`En arrière-plan : ${plural(o.ships, 'projet')} shippé${o.ships > 1 ? 's' : ''}, +$${usd(o.gain)}`, 'ok');
@@ -19164,6 +19267,7 @@ async function pcCrash(kind, L, opt = {}) {
   const cmos = (kind === 'psu' || kind === 'whine') && (opt.cmos ?? chance(EV_ON ? .5 : 0));   // coupure de courant et pile morte : la CMOS oublie tout
   if (cmos) { Object.assign(ocSt(), { ratio: 0, mhz: 0, quick: 1, fan: 1, vc: 0, vd: 0 }); ach('cmos'); }
   if (IDLE) { G.running = 0; saveGame(); }
+  if (!sysOk()) { haltSession(); pcDown = false; mode = 'idle'; return bootPanic(); }   // et le disque n'a plus de quoi démarrer (P81)
   await biosBoot({ crash: { kind, why, panic, need: L.need, cmos }, during: haltSession, then: () => {
     mode = 'idle';
     pcDown = false;
@@ -19201,6 +19305,7 @@ async function pcReboot() {                      // reboot : un redémarrage pro
   if (IDLE) { G.running = 0; saveGame(); }
   await sleep(reducedMotion.matches ? 0 : 600);
   diskSt().cyc++;                                // SMART : un cycle d'allumage de plus
+  if (!sysOk()) { haltSession(); pcDown = false; mode = 'idle'; return bootPanic(); }   // le disque n'a plus de quoi démarrer (P81)
   await biosBoot({ during: haltSession, then: () => {
     mode = 'idle';
     pcDown = false;
@@ -19626,7 +19731,7 @@ if (IDLE) {                                      // mode idle : la partie sauveg
   if (SANDBOX && !G.sbx) { sandboxFill(); saveGame(); }   // premier passage dans le bac à sable : tout est débloqué
   idleApply();
   const gap = (Date.now() - G.t) / 1000;
-  if (G.running && gap > 60) idleWelcome = { gap, ...ecoOffline(Math.min(gap, ECO.offlineMax), false) };
+  if (G.running && gap > 60 && sysOk()) idleWelcome = { gap, ...ecoOffline(Math.min(gap, ECO.offlineMax), false) };   // système cassé : rien n'a tourné (P81)
 }
 syncHW();                                        // htop, neofetch, BIOS : le matériel installé
 hudEl.hidden = !IDLE;
@@ -19642,6 +19747,7 @@ tick();
 requestAnimationFrame(frame);
 initTabs();                                      // zsh d'abord : on tape « claude » pour lancer les agents (?boot=0 : directement claude)
 if (claudeOn && Q.get('help') !== '0') setTimeout(() => toast(helpMsg(), 5000), 600);
+if (IDLE && Q.get('title') === '0' && !sysOk()) setTimeout(bootPanic, 800);   // ?title=0 : pas d'écran titre, le même démarrage (P81)
 if (!claudeOn && Q.get('title') !== '0') showTitle();   // l'écran titre ouvre le jeu (?title=0 : directement le zsh)
 try {                                            // retour d'une introduction en bourse : la cloche a sonné
   const x = JSON.parse(sessionStorage.getItem('aidcs:ipo') || 'null');
