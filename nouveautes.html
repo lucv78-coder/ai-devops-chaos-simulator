@@ -137,9 +137,9 @@ footer p + p { margin-top: .5em; }
   </nav>
 
   <div class="stats" role="list" aria-label="En chiffres">
-    <div role="listitem"><b>107</b><span>mises à jour</span></div>
-    <div role="listitem"><b>-473 h 48</b><span>du premier au dernier commit</span></div>
-    <div role="listitem"><b>6 492 → 20 368</b><span>lignes dans index.html</span></div>
+    <div role="listitem"><b>108</b><span>mises à jour</span></div>
+    <div role="listitem"><b>-472 h 49</b><span>du premier au dernier commit</span></div>
+    <div role="listitem"><b>6 492 → 20 705</b><span>lignes dans index.html</span></div>
     <div role="listitem"><b>0</b><span>ligne relue (stable)</span></div>
   </div>
   <p class="legend"><b class="p">+</b> ajouté · <b class="t">~</b> modifié · <b class="m">−</b> retiré</p>
@@ -147,6 +147,7 @@ footer p + p { margin-top: .5em; }
   <nav class="toc" aria-labelledby="toc-t">
     <h2 id="toc-t">Sommaire</h2>
     <ol>
+      <li><span class="n">#108</span><time datetime="2026-11-02T20:16">20 h 16</time><a href="#grub-mot-de-passe">Le mot de passe oublié : GRUB, « e », init=/bin/bash</a></li>
       <li><span class="n">#107</span><time datetime="2026-11-02T19:15">19 h 15</time><a href="#zip-bombe">La zip bombe : 42 Ko, 4,5 Po</a></li>
       <li><span class="n">#106</span><time datetime="2026-11-02T18:57">18 h 57</time><a href="#ssh">ssh : staging, gpu-01, et le serveur d’un client</a></li>
       <li><span class="n">#105</span><time datetime="2026-11-02T18:24">18 h 24</time><a href="#sudo-vrai">sudo, le vrai : votre mot de passe</a></li>
@@ -257,8 +258,23 @@ footer p + p { margin-top: .5em; }
     </ol>
   </nav>
 
-  <article class="maj latest" id="zip-bombe" aria-labelledby="t107">
-    <p class="meta"><span class="n">#107</span><span class="new">dernière</span><span class="v">alpha 0.107</span><time datetime="2026-11-02T19:15">02 nov. 2026 · 19 h 15</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/9b5a80a">9b5a80a</a><span>20 298 → 20 368 lignes</span></p>
+  <article class="maj latest" id="grub-mot-de-passe" aria-labelledby="t108">
+    <p class="meta"><span class="n">#108</span><span class="new">dernière</span><span class="v">alpha 0.108</span><time datetime="2026-11-02T20:16">02 nov. 2026 · 20 h 16</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/bbbba4b">bbbba4b</a><span>20 368 → 20 705 lignes</span></p>
+    <h2 id="t108"><a href="#grub-mot-de-passe">Le mot de passe oublié : GRUB, « e », init=/bin/bash</a></h2>
+    <ul>
+      <li>Mot de passe sudo oublié ? Comme sur un vrai Linux, il se change depuis GRUB. « e » sur une entrée affiche son script, modifiable ; Ctrl-x ou F10 démarre avec. init=/bin/bash au bout de la ligne linux : un shell root, sans mot de passe, sans systemd, sans agents.</li>
+      <li>Le disque y est en lecture seule (ro sur la ligne) : passwd répond « Authentication token manipulation error ». mount -o remount,rw /, puis passwd dev : sans écho, avec l’avertissement (pas un vrai mot de passe). Ensuite exec /sbin/init reprend le démarrage ; reboot ne marche pas sans systemd (reboot -f, si) ; exit tue init : kernel panic, et le PC redémarre.</li>
+      <li>Autre chemin : Options avancées › mode de dépannage ouvre le vrai menu de récupération (resume, clean, dpkg, fsck, grub, network, root, system-summary) ; fsck remonte le disque en écriture, root donne le shell. single ne sert à rien : root est verrouillé, sulogin refuse.</li>
+      <li>Après trois mauvais mots de passe, sudo rappelle le chemin. GRUB oublie les modifications au démarrage suivant. Un succès : « Accès physique ».</li>
+    </ul>
+    <blockquote>« Un agent a lu la page sur init=/bin/bash et propose d’ajouter un mot de passe à GRUB. Il l’a déjà choisi : « vendredi ». »<cite>l’agent, 20 h 16</cite></blockquote>
+    <div class="shots">
+      <figure><a href="assets/screen-grub-passwd.png" title="Voir en grand"><img src="assets/screen-grub-passwd.png" width="900" height="540" loading="lazy" alt="Le démarrage du noyau, la ligne de commande se terminant par init=/bin/bash, « Run /bin/bash as init process », puis le shell root@(none):/# : passwd dev, l’avertissement de ne pas mettre un vrai mot de passe, Authentication token manipulation error (le disque en lecture seule), mount -o remount,rw /, passwd dev à nouveau, et « passwd: password updated successfully »."></a><figcaption>init=/bin/bash, mount -o remount,rw /, passwd : le mot de passe changé.</figcaption></figure>
+    </div>
+  </article>
+
+  <article class="maj" id="zip-bombe" aria-labelledby="t107">
+    <p class="meta"><span class="n">#107</span><span class="v">alpha 0.107</span><time datetime="2026-11-02T19:15">02 nov. 2026 · 19 h 15</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/9b5a80a">9b5a80a</a><span>20 298 → 20 368 lignes</span></p>
     <h2 id="t107"><a href="#zip-bombe">La zip bombe : 42 Ko, 4,5 Po</a></h2>
     <ul>
       <li>Une nouvelle pub de Firefaux promet « 1 To de données pour vos agents, compressé dans 42 Ko ». Le bouton télécharge dataset-gratuit-1To.zip, et Firefaux l’ouvre tout seul : un agent avait coché « Toujours ouvrir ce type de fichier ».</li>
