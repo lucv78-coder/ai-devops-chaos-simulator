@@ -197,6 +197,9 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 #shell-pwl { display: none; }
 #shell-form.pw #shell-pwl { display: inline; white-space: pre; }
 #shell-form.pw .prompt > span:not(#shell-pwl) { display: none; }
+#shell-form.ask #shell-pwl, #shell-form.rp #shell-pwl { display: inline; white-space: pre; }   /* une question (yes/no), le bash distant (P84) */
+#shell-form.ask .prompt > span:not(#shell-pwl), #shell-form.rp .prompt > span:not(#shell-pwl) { display: none; }
+#shell-form.rp #shell-pwl { color: var(--green); }
 #shell-out .ln { height: auto; min-height: var(--lh); white-space: pre-wrap; overflow-wrap: anywhere; }
 #shell-form { display: flex; align-items: center; gap: 1ch; height: var(--lh); }
 #shell-form .prompt { display: flex; gap: 1ch; min-width: 0; max-width: 45%; color: var(--green); white-space: pre; }
@@ -2459,7 +2462,7 @@ const B = () => ri(2, 14);                       // delay between lines of a bur
 const H = (...parts) => ({ h: parts.map(p => Array.isArray(p) ? `<span class="${p[1]}">${esc(p[0])}</span>` : esc(p)).join('') });
 let capt = null, shIn = null, shErrs = 0;   // le shell : capt, la sortie d'une étape de tube (ou d'une redirection) gardée au lieu d'être affichée ; shIn, son entrée standard ; shErrs, les erreurs affichées (pour && et ||)
 
-const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.105', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
+const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.106', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
 /* réglages du joueur, gardés dans ce navigateur (la liste modulable SETTINGS est plus bas) */
 const PREFS_KEY = 'aidcs:prefs';
 const PREFS = (() => { try { const o = JSON.parse(localStorage.getItem(PREFS_KEY)); return o && typeof o === 'object' ? o : {}; } catch { return {}; } })();
@@ -3172,7 +3175,7 @@ const G_DEF = () => ({ v: 1, t0: Date.now(), money: 0, shipped: 0, ai: 'mistral'
   ff: { addons: {} }, mal: {}, ufw: { on: 0, rules: [], def: 'deny' }, tx: [], urssaf: { paid: 0, n: 0 }, ipo: { n: 0, so: 0, best: 0 }, vh: [],
   inc: null, incS: { n: 0, fix: 0, best: 0, lost: 0, log: [], calm: 0, ok: 0 }, mail: { box: [], seq: 0, next: 0 }, rep: 70, dil: 1, debt: 0, chal: '',
   pr: { open: [], seq: 412, merged: 0, closed: 0, blind: 0, caught: 0, lines: 0, read: 0, next: 0 }, world: { ev: null, next: 0, n: 0, log: [] }, hum: {}, humS: { paid: 0, quit: 0 },
-  key: { v: 1, tracked: 0, again: 0, next: 0, day: '', today: 0, last: '', seen: {} }, leak: null, leakS: { n: 0, best: 0, lost: 0 }, zrc: { next: 0, n: 0 }, cron: { u: '', root: '', ok: {}, saved: 0 }, git: { br: 'main', brs: [], st: 0, rv: -1 }, pt: { cur: 'classique', own: { classique: 1 } }, ep: {}, mkt: 0, xfw: {}, xfd: { wall: 'logo', ico: {}, boot: 0 }, xfp: {} });   // Firefaux, logiciels malveillants, Vibank, URSSAF : une partie neuve les a aussi
+  ssh: { stg: -1, keys: {}, v: 0, pp: '' }, key: { v: 1, tracked: 0, again: 0, next: 0, day: '', today: 0, last: '', seen: {} }, leak: null, leakS: { n: 0, best: 0, lost: 0 }, zrc: { next: 0, n: 0 }, cron: { u: '', root: '', ok: {}, saved: 0 }, git: { br: 'main', brs: [], st: 0, rv: -1 }, pt: { cur: 'classique', own: { classique: 1 } }, ep: {}, mkt: 0, xfw: {}, xfd: { wall: 'logo', ico: {}, boot: 0 }, xfp: {} });   // Firefaux, logiciels malveillants, Vibank, URSSAF : une partie neuve les a aussi
 let G = (() => { try { const o = JSON.parse(localStorage.getItem(SAVE_KEY)); return o?.v === 1 ? { ...G_DEF(), ...setupMig(o) } : G_DEF(); } catch { return G_DEF(); } })();
 const PC_LEGACY = !!G.pc && G.pc.mobo === undefined;   // sauvegarde d'avant la carte mère : pcMigrate() lui en offre une compatible
 G.pc = { ...G_DEF().pc, ...(G.pc || {}) };       // les sauvegardes d'avant le matériel : PC patate
@@ -3340,6 +3343,9 @@ const ACH = [
   { id: 'sixfacons', g: '⑥', n: 'Six façons de fuir', d: 'Voir votre clé d’API fuiter des six façons : un commit, la CI, le JavaScript du site, Docker, StackUnderflow, npm.', p: 1.1 },
   { id: 'enmemoire', g: '*', n: 'Encore en mémoire', d: 'Lister un dossier avec echo *, faute de ls : il n’existe plus.', p: 3.4 },
   { id: 'troisessais', g: '#3', n: 'Désolé, essayez de nouveau', d: 'Rater trois fois son propre mot de passe sudo.', p: 7.7, h: 1 },
+  { id: 'staging', g: '⇄', n: 'Plus sûr, plus lent', d: 'Déployer sur staging avant de shipper en prod.', p: 9.6 },
+  { id: 'mitm', g: '@', n: 'Quelqu’un fait peut-être quelque chose de méchant', d: 'Voir ssh hurler REMOTE HOST IDENTIFICATION HAS CHANGED.', p: 6.1, h: 1 },
+  { id: 'signale', g: '!', n: 'Cet incident sera signalé', d: 'Tenter sudo sur le serveur d’un client.', p: 4.4, h: 1 },
   { id: 'all', g: '★', n: '100 %', d: 'Débloquer tous les autres succès.', p: .1 },
 ];
 const ACH_ON = IDLE && !SANDBOX, ACH_BY = Object.fromEntries(ACH.map(a => [a.id, a]));
@@ -3368,6 +3374,7 @@ G.pr = { ...G_DEF().pr, ...(G.pr || {}) };
 G.world = { ...G_DEF().world, ...(G.world || {}) };
 G.hum = { ...(G.hum || {}) };                     // les humains : { stag: { t, off (congés jusqu'à), fri (vendredis shippés) } }
 G.humS = { paid: 0, quit: 0, ...(G.humS || {}) };
+G.ssh = { ...G_DEF().ssh, ...(G.ssh || {}) };   // ssh (P84) : la version testée en staging, les clés copiées, la phrase de passe
 G.key = { ...G_DEF().key, ...(G.key || {}) };     // la clé d'API : sa version, .env suivi par git ou non, la prochaine fuite
 G.leakS = { ...G_DEF().leakS, ...(G.leakS || {}) };
 G.xfd = { ...G_DEF().xfd, ...(G.xfd || {}) };     // le bureau Xfce : le fond d'écran, la place des icônes, le lancement au démarrage   // les pannes du monde : celle en cours, la prochaine, l'historique       // les pull requests des agents : ouvertes, et les compteurs (fusionnées, à l'aveugle, lignes relues…)   // la messagerie : les courriels (les 40 derniers), le prochain au hasard                         // un agent sur l'incident au moment de fermer la page : il a lâché l'affaire
@@ -5367,6 +5374,7 @@ const PRE_HELP_LINES = () => [
     [H(['  keys              ', 'org'], 'la clé d’API des agents : keys rotate pour la révoquer si elle a fuité'), '', 20],
     [H(['  mail              ', 'org'], 'le courrier : clients, investisseurs, URSSAF, hameçonnage · mail <n> pour lire (mutt, Blunderbird : sudo apt install blunderbird)'), '', 20]] : []),
   [H(['  tskill <nom|PID>  ', 'org'], 'arrêter un programme (tskill htop) ou, une fois lancés, les agents (tskill codex)'), '', 20],
+  [H(['  ssh staging      ', 'org'], 'ssh staging (./deploy.sh : le prochain ship deux fois moins risqué), gpu-01, client · ssh-keygen, ssh-copy-id, scp · exit pour revenir'), '', 20],
   [H(['  sudo · passwd    ', 'org'], 'sudo <commande> : votre mot de passe (le premier sudo le fait choisir ; pas un vrai !), 15 minutes par terminal · sudo -k, -l · passwd le change'), '', 20],
   [H(['  ps aux · kill PID ', 'org'], 'les vrais : ps, pgrep, kill -l, kill -- -PGID (un groupe), pkill, killall (et sudo kill, avec son bug)'), '', 20],
   [H(['  ping · ip a · ss  ', 'org'], 'le réseau : ping, ip a, ip r, ss -tulpn, traceroute, nmap, nc -zv, sudo ufw status, curl ifconfig.me'), '', 20],
@@ -5893,7 +5901,7 @@ const isOpt = a => /^-[a-z1]+$/i.test(a);
 const winPath = p => /^[a-z]:([\\/]|$)/i.test(p);
 const winMsg = (cmd, p) => H([`${cmd}: `, 'errc'], `${p} : ceci est un Linux. Pas de lecteur C: ici, seulement `, ['/', 'blu'], '.');
 const fsErr = (cmd, msg) => shellPrint(H([`${cmd}: `, 'errc'], msg));
-const promptLine = (sym, cls, cmd) => H([`${USER}@prod-01`, 'okc'], ' ', [tildePath(cwd), 'blu'], ' ', ...(typeof ptSegs === 'function' ? ptSegs() : []).flatMap(x => [x, ' ']),
+const promptLine = (sym, cls, cmd) => ctxCur?.remote ? H([`${ctxCur.remote.user}@${SSH_HOSTS[ctxCur.remote.host]?.name || ctxCur.remote.host}`, 'okc'], ':', [rTilde(ctxCur.remote), 'blu'], '$ ', cmd) : H([`${USER}@prod-01`, 'okc'], ' ', [tildePath(cwd), 'blu'], ' ', ...(typeof ptSegs === 'function' ? ptSegs() : []).flatMap(x => [x, ' ']),
   [sym === '❯ ' && document.documentElement.dataset.theme === 'abri' ? '> ' : sym, cls], cmd);   // le bunker a une invite à l'ancienne
 
 function updateCwd() {
@@ -6245,7 +6253,7 @@ const FS_CMDS = {
 };
 
 /* complétion Tab : noms de commandes, puis chemins */
-const COMPLETE_CMDS = ['passwd', 'su', 'lscpu', 'nproc', 'ping', 'ip', 'ss', 'netstat', 'traceroute', 'tracepath', 'nmap', 'nc', 'telnet', 'ufw', 'hostname', 'ifconfig', 'ps', 'pgrep', 'pidof', 'pkill', 'killall', 'agents', 'apt', 'apt-get', 'atop', 'atril', 'bunker', 'alias', 'bash', 'cat', 'cd', 'chmod', 'cp', 'git', 'sleep', 'find', 'history', 'man', 'mv', 'omv', 'source', 'vi', 'vim', 'yes', 'type', 'unalias', 'which', 'grep', 'head', 'less', 'sort', 'tail', 'tee', 'uniq', 'wc', 'claude', 'clear', 'codex', 'coffee', 'cost', 'date', 'echo', 'fallout', 'firefaux', 'free', 'help', 'htop', 'layout', 'lead', 'ls', 'mistral', 'mkdir', 'mousepad', 'nano',
+const COMPLETE_CMDS = ['ssh', 'scp', 'ssh-keygen', 'ssh-copy-id', 'passwd', 'su', 'lscpu', 'nproc', 'ping', 'ip', 'ss', 'netstat', 'traceroute', 'tracepath', 'nmap', 'nc', 'telnet', 'ufw', 'hostname', 'ifconfig', 'ps', 'pgrep', 'pidof', 'pkill', 'killall', 'agents', 'apt', 'apt-get', 'atop', 'atril', 'bunker', 'alias', 'bash', 'cat', 'cd', 'chmod', 'cp', 'git', 'sleep', 'find', 'history', 'man', 'mv', 'omv', 'source', 'vi', 'vim', 'yes', 'type', 'unalias', 'which', 'grep', 'head', 'less', 'sort', 'tail', 'tee', 'uniq', 'wc', 'claude', 'clear', 'codex', 'coffee', 'cost', 'date', 'echo', 'fallout', 'firefaux', 'free', 'help', 'htop', 'layout', 'lead', 'ls', 'mistral', 'mkdir', 'mousepad', 'nano',
   'model', 'npm', 'npx', 'pwd', 'reboot',
   'restart', 'rm', 'rmdir', 'score', 'curl', 'pip', 'uv', 'wiki', 'smartctl', 'logitheque', 'xfce4-settings-manager', 'xfdesktop-settings', 'xfce4-session-settings', 'xfce4-panel', 'ipo', 'defi', 'pr', 'gh', 'actu', 'equipe', 'keys', 'incident', 'mail', 'mutt', 'blunderbird', 'journalctl', 'systemctl', 'kubectl', 'certbot', 'dig', 'df', 'tmux', 'xfce4-terminal', 'mc', 'lynx', 'nvlc', 'steamcmd', 'moon', 'xfce4-about', 'clamscan', 'freshclam', 'crontab', 'plateformes', 'switch', 'bg', 'ultracode', 'xhigh', 'flash', 'lolama', 'studiolm', 'sensors', 'settings', 'license', 'startx', 'status', 'store', 'thunar', 'touch', 'trash', 'trash-empty', 'trash-list', 'trash-put', 'trash-restore', 'tree', 'tskill', 'vibe', 'vlc', 'whoami', 'xfce'];
 // commandes de Claude Code : elles n'existent pas tant que « claude » n'est pas lancé
@@ -7086,6 +7094,7 @@ async function runCommand(raw, inner = false) {   // inner : une étape de tube 
   if (vimS && !inner) { shellPrint(vimS.ins ? (cmd || ' ') : H([cmd, 'org'])); return vimInput(cmd); }   // dans vim : la ligne est pour vim
   if (!inner) shellPrint(hackGame && mode === 'idle' ? H(['mot de passe > ', 'okc'], cmd) : promptLine(mode === 'gameover' ? '✗ ' : '❯ ', mode === 'gameover' ? 'errc' : 'okc', cmd));
   if (!cmd) return;
+  if (ctxCur.remote && !inner) return remoteRun(cmd);   // connecté en ssh (P84) : la ligne part sur le serveur
   if (!inner && mode === 'idle' && !hackGame && /^(:q!?|:qa!?|:wq!?|:x|ZZ)$/.test(cmd)) {   // le réflexe : on n'est pas dans vim
     shellPrint(H(['zsh: command not found: ', 'errc'], cmd));
     ach('reflexe');
@@ -7231,6 +7240,11 @@ async function runCommand(raw, inner = false) {   // inner : une étape de tube 
     }
   }
   { const nw = argv(cmd), nS = nw[0] === 'sudo', nR = nS ? nw.slice(1) : nw; if (NET_CMDS.has(nR[0])) return netCmd(nR[0], nR.slice(1), nS); }   // le réseau (P79)
+  { const sw = argv(cmd);                         // ssh (P84)
+    if (sw[0] === 'ssh') return sshCmd(sw.slice(1));
+    if (sw[0] === 'scp') return scpCmd(sw.slice(1));
+    if (sw[0] === 'ssh-keygen') return sshKeygenCmd(sw.slice(1));
+    if (sw[0] === 'ssh-copy-id') return sshCopyIdCmd(sw.slice(1)); }
   if (KILL_CMDS.includes(progCmd)) return killCmd(progCmd, head === 'sudo' ? rest.slice(1) : rest);   // tskill codex, tskill htop…
   if (cliWord === 'smartctl') {                  // la santé du disque : SMART (il faut smartmontools, et sudo)
     if (!installed.has('smartmontools')) return notInstalled('smartctl', 'smartmontools');
@@ -7751,7 +7765,7 @@ async function sessionDrop(why) {                  // la session ssh tombe : plu
   if (claudeOn) await stopAgents('kill', true);
   if (xfOn) xfExit(true);
   closeProgs();
-  Object.keys(TERMS).forEach(n => sigFreeze(n, false));
+  Object.keys(TERMS).forEach(n => { sigFreeze(n, false); TERMS[n].remote = null; });   // et les sessions ssh sortantes avec (P84)
   switchTab('zsh');
   ctxLive();
   shellOut.innerHTML = '';
@@ -7934,7 +7948,7 @@ const NET = { ip: '192.168.1.42', gw: '192.168.1.1', pub: '203.0.113.42', mac: '
 const NET_HOSTS = () => ({ localhost: '127.0.0.1', 'prod-01': '127.0.1.1', _gateway: NET.gw, 'vibebox.lan': NET.gw, [`${PROJ}.vibe`]: NET.pub, [`www.${PROJ}.vibe`]: NET.pub,
   [`api.${PROJ}.vibe`]: NET.pub, 'api.anthropic.com': '192.0.2.10', 'api.openai.com': '192.0.2.20', 'api.mistral.ai': '192.0.2.30', 'api.realmoon.ai': '192.0.2.40',
   'pool.vibecoin.vibe': '198.51.100.66', 'githype.vibe': '198.51.100.20', 'ifconfig.me': '198.51.100.7', 'one.one.one.one': '1.1.1.1', 'dns.google': '8.8.8.8',
-  'deb.vibian.local': '192.168.1.10', 'telephone.lan': '192.168.1.23', 'imprimante.lan': '192.168.1.66', 'frigo.lan': '192.168.1.77' });
+  'deb.vibian.local': '192.168.1.10', staging: '10.0.0.12', 'gpu-01': '10.0.0.21', client: '203.0.113.77', [`staging.${PROJ}.vibe`]: '10.0.0.12', 'telephone.lan': '192.168.1.23', 'imprimante.lan': '192.168.1.66', 'frigo.lan': '192.168.1.77' });
 const NET_PORTS = { 22: 'ssh', 23: 'telnet', 53: 'domain', 80: 'http', 443: 'https', 631: 'ipp', 3000: 'ppp', 3333: 'dec-notes', 5432: 'postgresql', 6379: 'redis', 8080: 'http-proxy', 9100: 'jetdirect', 11434: 'unknown', 27036: 'unknown' };
 const NET_VER = { 22: 'OpenSSH 9.9p1 Vibian 1 (protocol 2.0)', 80: 'nginx 1.27.3', 443: 'nginx 1.27.3', 5432: 'PostgreSQL DB 17.0 - 17.2', 6379: 'Redis key-value store 7.4.1',
   8080: 'Node.js Express framework', 3000: 'Node.js (Vite dev server)', 53: 'dnsmasq 2.90', 631: 'CUPS 2.4', 9100: 'HP LaserJet (mot de passe : admin)', 23: 'BusyBox telnetd (un frigo)' };
@@ -8341,20 +8355,22 @@ function pwHash(pw, salt) {                        // un hachage (cyrb53, répé
   return (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0');
 }
 const pwOk = pw => { const c = sudoConf(); return !!c.h && pwHash(pw, c.salt) === c.h; };
-function pwMode() {                                // la ligne de saisie : l'invite du mot de passe, et rien de ce qu'on tape ne s'affiche
-  const T = TERMS[liveTerm], on = !!T?.pw;
-  shellForm.classList.toggle('pw', on);
-  $('#shell-pwl').textContent = on ? T.pw.label : '';
-  shellIn.type = on ? 'password' : 'text';         // au doigt : pas de suggestions du clavier, qui apprendraient le mot de passe
+function pwMode() {                                // la ligne de saisie : l'invite d'un mot de passe (rien ne s'affiche), d'une question (P84), ou du bash distant
+  const T = TERMS[liveTerm], q = T?.pw, rem = !q && T?.remote;
+  shellForm.classList.toggle('pw', !!q && !q.echo);
+  shellForm.classList.toggle('ask', !!q?.echo);
+  shellForm.classList.toggle('rp', !!rem);
+  $('#shell-pwl').textContent = q ? q.label : rem ? rPrompt(rem) : '';
+  shellIn.type = q && !q.echo ? 'password' : 'text';   // au doigt : pas de suggestions du clavier, qui apprendraient le mot de passe
 }
-async function pwAsk(label) {                      // une saisie sans écho (sudo, passwd, su) : → le texte, ou null (Ctrl+C)
+async function pwAsk(label, echo = false) {        // une saisie sans écho (sudo, passwd, su) ; echo : une question (yes/no) → le texte, ou null (Ctrl+C)
   const T = ctxCur, c0 = capt;
-  const v = await new Promise(res => { T.pw = { label, res }; pwMode(); });
+  const v = await new Promise(res => { T.pw = { label, res, echo }; pwMode(); });
   T.pw = null;
   pwMode();
   ctxLoad(T);
   capt = null;                                     // l'invite reste à l'écran, même au milieu d'un tube ; ce qu'on a tapé, jamais
-  shellPrint(label.trimEnd() + (v === null ? ' ^C' : ''));
+  shellPrint((echo ? label + (v ?? '') : label.trimEnd()) + (v === null ? ' ^C' : ''));
   capt = c0;
   return v;
 }
@@ -8437,6 +8453,334 @@ async function suCmd() {                           // su : root n'a pas de mot d
   await sleep(reducedMotion.matches ? 0 : 1500);
   shellPrint(H(['su: ', 'errc'], 'Échec de l’authentification'));
   return shellPrint(H(['(root est verrouillé, comme sur Ubuntu : ', 'dim'], ['sudo <commande>', 'org'], [', avec votre mot de passe. Celui de /root/secret.txt est une blague des agents.)', 'dim']));
+}
+
+/* ---------- ssh (P84, la P39 de la file) ----------
+   Trois machines et une forge. staging (10.0.0.12) : votre clé y est ; ./deploy.sh y déploie la version en cours, et le prochain ship
+   en prod a deux fois moins de risque de la faire tomber (plus sûr, plus lent : à refaire à chaque version). gpu-01 (10.0.0.21) : la
+   carte d'un autre (nvidia-smi), un mot de passe (celui que les agents mettent partout), puis ssh-copy-id. client (203.0.113.77) : le
+   serveur d'un client, réinstallé par un agent : l'alerte REMOTE HOST IDENTIFICATION HAS CHANGED, ssh-keygen -R, et pas de sudo (« Cet
+   incident sera signalé »). GitHype : ssh -T git@githype.vibe. Comme le vrai : l'empreinte à la première connexion (yes/no, dans
+   ~/.ssh/known_hosts), la clé ~/.ssh/id_ed25519 (sa phrase de passe, si vous en mettez une), sinon le mot de passe (saisie sans écho),
+   trois essais, Permission denied. Connecté : un bash distant dans ce terminal (son invite, ses fichiers, exit pour revenir) ; chaque
+   terminal le sien. ssh hôte commande, scp dans les deux sens. Les fichiers distants vivent le temps de la session. */
+const SSH_HOSTS = {
+  staging: { ip: '10.0.0.12', fp: 'SHA256:St4gIngQx1v9yZ3pW6mE8rT2uB5nC7dF0hJ4kL1aSxE', key: 1, os: 'Vibian GNU/Linux 13 (friday)', name: 'staging',
+    motd: ['Staging de atlas. Ici, on casse. En prod, on répare.', 'Dernier déploiement : il y a longtemps (personne ne passe par ici).'] },
+  'gpu-01': { ip: '10.0.0.21', fp: 'SHA256:GpU01cUdAx8Yz7Wv6Ut5Sr4Qp3On2Ml1Kj0Ih9Gf8Ez', pw: 'vendredi', os: 'Vibian GNU/Linux 13 (friday)', name: 'gpu-01',
+    motd: ['gpu-01 · 8 × VTX 9090 · réservé à l’équipe data (qui n’existe plus).', 'Un entraînement tourne depuis 41 jours. Ne le tuez pas : personne ne sait le relancer.'] },
+  client: { ip: '203.0.113.77', fp: 'SHA256:Cl1eNtN3wR31nst4ll3dByAg3nT7xQ9zW2vB4nM6kL8', old: 'SHA256:Cl1eNt0ldK3yB3f0r3Th3Ag3ntR31nst4ll3dIt5rv', key: 1, nopw: 1, nosudo: 1,
+    os: 'Vibian GNU/Linux 12 (bookworm)', name: 'srv-croquettes', motd: ['srv-croquettes · Croquettes & Co · production', 'Prestataires : ne touchez à rien sans ticket. Merci. (Le dernier a tout réinstallé.)'] },
+};
+const SSH_FILES = {                                // le disque de chaque machine : un texte par fichier (un * en tête : exécutable)
+  staging: { 'home/dev/deploy.sh': '*#!/bin/bash\n# déploie la version en cours sur staging (écrit par agent-2, relu par personne)\nset -e\ngit pull && npm ci && npm run migrate && npm test -- --smoke',
+    'home/dev/LISEZMOI.txt': 'Staging : la copie de la prod, en moins cher. Lancez ./deploy.sh avant de shipper : mieux vaut casser ici.',
+    'srv/atlas/package.json': '{ "name": "atlas", "private": true }', 'srv/atlas/VERSION': '1.0.0', 'var/log/deploy.log': '(vide : personne ne déploie jamais ici)', 'etc/hostname': 'staging' },
+  'gpu-01': { 'home/dev/train.py': 'import torch\n# entraîne un modèle qui prédit les vendredis (41 jours, et il hésite encore)',
+    'home/dev/checkpoints/epoch-412.pt': '(3,1 Go)', 'home/dev/NE-PAS-TUER.txt': 'Le PID 4410 entraîne depuis 41 jours. Personne ne sait le relancer.', 'etc/hostname': 'gpu-01' },
+  client: { 'home/dev/LISEZMOI-PRESTATAIRE.txt': 'Bonjour. Merci de ne rien modifier sans ticket. Le prestataire précédent a « tout réinstallé, c’est plus propre ».',
+    'var/www/boutique/index.php': '<?php // Croquettes & Co : 1 200 commandes par jour, aucune sauvegarde ?>', 'etc/hostname': 'srv-croquettes' },
+};
+const SSH_FS = {};
+function putOver(path, node) { const segs = path.split('/').filter(Boolean), par = nodeAt(segs.slice(0, -1)); if (par?.d) par.k[segs.at(-1)] = node; else put(vfs, path, node); }   // put, qui écrase
+function sshFs(host) {                             // le disque distant, construit à la première visite (le temps de la session)
+  if (SSH_FS[host]) return SSH_FS[host];
+  const root = { d: 1, k: {} };
+  Object.entries(SSH_FILES[host] || {}).forEach(([p, t]) => {
+    const segs = p.split('/');
+    let n = root;
+    segs.slice(0, -1).forEach(x => { n = n.k[x] ||= { d: 1, k: {} }; });
+    n.k[segs.at(-1)] = { d: 0, t: t.replace(/^\*/, ''), x: t.startsWith('*') };
+  });
+  return (SSH_FS[host] = root);
+}
+const rNode = (host, segs) => { let n = sshFs(host); for (const x of segs) { if (!n?.d || !n.k[x]) return null; n = n.k[x]; } return n; };
+function rResolve(R, p = '') {
+  let segs = p === '~' || p.startsWith('~/') || !p ? ['home', R.user] : p.startsWith('/') ? [] : [...R.cwd];
+  for (const x of (p.startsWith('~') ? p.slice(1) : p).split('/')) { if (!x || x === '.') continue; if (x === '..') segs.pop(); else segs.push(x); }
+  return segs;
+}
+const rTilde = R => { const a = '/' + R.cwd.join('/'), h = `/home/${R.user}`; return a === h ? '~' : a.startsWith(h + '/') ? '~' + a.slice(h.length) : a; };
+const rPrompt = R => `${R.user}@${SSH_HOSTS[R.host]?.name || R.host}:${rTilde(R)}$ `;
+const SSH_KH = () => [...HOME, '.ssh', 'known_hosts'];
+const sshKeyOf = fp => `AAAAC3NzaC1lZDI1NTE5AAAAI${btoa(fp).replace(/=+$/, '').slice(0, 43)}`;
+function khLines() {                               // ~/.ssh/known_hosts (créé à la première connexion : le client y est déjà, avec sa vieille clé)
+  let f = nodeAt(SSH_KH());
+  if (!f) {
+    const d = nodeAt([...HOME, '.ssh']) || (put(vfs, [...HOME, '.ssh'].join('/'), mkD()), nodeAt([...HOME, '.ssh']));
+    if (!d?.d) return [];
+    d.k.known_hosts = mkF(`client ssh-ed25519 ${sshKeyOf(SSH_HOSTS.client.old)}\ngithype.vibe ssh-ed25519 ${sshKeyOf('SHA256:G1tHyP3f0rG3k3y')}`);
+    f = d.k.known_hosts;
+  }
+  return f.t.split('\n').filter(Boolean);
+}
+const khGet = host => { const l = khLines().find(x => x.split(' ')[0] === host); return l ? l.split(' ')[2] : null; };
+function khSet(lines) { const f = nodeAt(SSH_KH()); if (f) { f.t = lines.join('\n'); f.sz = f.t.length; f.mt = Date.now(); } }
+const sshKeyFile = () => nodeAt([...HOME, '.ssh', 'id_ed25519']);
+const sshAuthorized = host => !!sshKeyFile() && (G.ssh.keys[host] === G.ssh.v || (SSH_HOSTS[host]?.key && !G.ssh.v));   // la clé d'origine, ou celle qu'on a copiée
+async function sshAsk(label) {                     // une question avec écho (yes/no, un nom de fichier)
+  return pwAsk(label, true);
+}
+async function sshHostKey(host, H0) {              // l'empreinte : la première fois, ou quand elle a changé ; → vrai pour continuer
+  const cur = sshKeyOf(H0.fp), kh = khGet(host);
+  if (kh === cur) return true;
+  if (kh) {                                        // la clé a changé : refus net, comme StrictHostKeyChecking
+    await printLines(['@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@', '@    WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!     @', '@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@']
+      .map(t => [t, 'errc', 40]).concat([['IT IS POSSIBLE THAT SOMEONE IS DOING SOMETHING NASTY!', 'errc', 60], ['Someone could be eavesdropping on you right now (man-in-the-middle attack)!', '', 30],
+      ['It is also possible that a host key has just been changed.', '', 30], ['The fingerprint for the ED25519 key sent by the remote host is', '', 30], [`${H0.fp}.`, '', 30],
+      ['Please contact your system administrator.', '', 30], [`Add correct host key in /home/${USER}/.ssh/known_hosts to get rid of this message.`, '', 30],
+      [`Offending ED25519 key in /home/${USER}/.ssh/known_hosts:${khLines().findIndex(x => x.startsWith(host + ' ')) + 1}`, '', 30], ['  remove with:', '', 30],
+      [H(['  ', ''], [`ssh-keygen -f '/home/${USER}/.ssh/known_hosts' -R '${host}'`, 'org']), '', 30], [`Host key for ${host} has changed and you have requested strict checking.`, '', 30],
+      [H(['Host key verification failed.', 'errc']), '', 30]]));
+    ach('mitm');
+    if (IDLE && !G.ssh.mailed) {
+      G.ssh.mailed = 1;
+      mailAdd({ k: 'info', from: 'Croquettes & Co', addr: 'it@croquettes-co.vibe', subj: 'Notre serveur a été réinstallé (par vous ?)',
+        body: `Bonjour,\n\nVotre agent nous a écrit : « J’ai réinstallé srv-croquettes, c’est plus propre. » Le serveur a donc changé de clé : c’est normal que ssh crie. Retirez l’ancienne (ssh-keygen -R client) et reconnectez-vous.\n\nEt la prochaine fois, un ticket.\n\nLe service informatique de Croquettes & Co` });
+    }
+    return false;
+  }
+  await printLines([[`The authenticity of host '${host} (${H0.ip})' can't be established.`, '', 30], [`ED25519 key fingerprint is ${H0.fp}.`, '', 30], ['This key is not known by any other names.', '', 30]]);
+  for (;;) {
+    const a = await sshAsk('Are you sure you want to continue connecting (yes/no/[fingerprint])? ');
+    if (a === null || a === 'no') { shellPrint(H(['Host key verification failed.', 'errc'])); return false; }
+    if (a === 'yes' || a === H0.fp) break;
+    shellPrint('Please type \'yes\', \'no\' or the fingerprint: ');
+  }
+  khSet([...khLines().filter(x => x.split(' ')[0] !== host), `${host} ssh-ed25519 ${cur}`]);
+  shellPrint(`Warning: Permanently added '${host}' (ED25519) to the list of known hosts.`);
+  return true;
+}
+async function sshLogin(host, user, H0) {          // la clé (et sa phrase de passe), sinon le mot de passe ; → vrai si connecté
+  if (user === 'root') { shellPrint(H(['', ''], `root@${host}: Permission denied (publickey).`)); return false; }
+  if (sshAuthorized(host)) {
+    if (!G.ssh.pp) return true;
+    for (let i = 0; i < 3; i++) {
+      const p = await pwAsk(`Enter passphrase for key '/home/${USER}/.ssh/id_ed25519': `);
+      if (p === null) return false;
+      if (pwHash(p, 'ssh') === G.ssh.pp) return true;
+    }
+  }
+  if (H0.nopw) { shellPrint(`${user}@${host}: Permission denied (publickey).`); return false; }
+  for (let i = 0; i < 3; i++) {
+    const p = await pwAsk(`${user}@${host}'s password: `);
+    if (p === null) return false;
+    if (H0.pw ? p === H0.pw : pwOk(p)) return true;
+    await sleep(reducedMotion.matches ? 0 : 800);
+    if (i < 2) shellPrint('Permission denied, please try again.');
+  }
+  shellPrint(`${user}@${host}: Permission denied (publickey,password).`);
+  return false;
+}
+async function sshReach(a, who = 'ssh') {          // la cible : → { host, user, H0 } ou null (déjà dit pourquoi)
+  const t = a.find(x => !x.startsWith('-')) || '', user = t.includes('@') ? t.split('@')[0] : USER, host = t.includes('@') ? t.split('@')[1] : t;
+  const H0 = SSH_HOSTS[host] || Object.values(SSH_HOSTS).find(x => x.ip === host);
+  if (H0) return { host: Object.keys(SSH_HOSTS).find(k => SSH_HOSTS[k] === H0), user, H0 };
+  const ip = netIp(host);
+  if (!ip) { shellPrint(`${who}: Could not resolve hostname ${host}: Nom ou service inconnu`, 'errc'); return null; }
+  if (netLocal(ip)) { shellPrint(`${user}@${host}: Permission denied (publickey).`, 'errc'); return null; }
+  await sleep(reducedMotion.matches ? 0 : 1800);
+  shellPrint(`${who}: connect to host ${host} port 22: Connection timed out`, 'errc');
+  return null;
+}
+async function sshCmd(a) {                         // ssh [-v] [-T] [-p port] [-i clé] [utilisateur@]hôte [commande]
+  const opts = [], rest = [];
+  for (let i = 0; i < a.length; i++) {
+    if (!rest.length && a[i].startsWith('-')) { opts.push(a[i]); if (['-p', '-i', '-o', '-l', '-F', '-J'].includes(a[i])) i++; } else rest.push(a[i]);
+  }
+  if (!rest.length) return printLines([['usage: ssh [-46AaCfGgKkMNnqsTtVvXxYy] [-B bind_interface] [-b bind_address]', '', 0], ['           [-c cipher_spec] [-D [bind_address:]port] [-E log_file] [-e escape_char]', '', 0],
+    ['           [-F configfile] [-I pkcs11] [-i identity_file] [-J destination] [-L address]', '', 0], ['           [-l login_name] [-m mac_spec] [-O ctl_cmd] [-o option] [-P tag] [-p port]', '', 0],
+    ['           [-R address] [-S ctl_path] [-W host:port] [-w local_tun[:remote_tun]]', '', 0], ['           destination [command [argument ...]]', '', 0]]);
+  if (/^git@githype\.vibe$/.test(rest[0])) return shellPrint(`Hi ${USER}! You've successfully authenticated, but GitHype does not provide shell access.`);
+  if (opts.includes('-v')) await printLines([['OpenSSH_9.9p1 Vibian-1, OpenSSL 3.4.0 22 Oct 2024', '', 30], [`debug1: Reading configuration data /home/${USER}/.ssh/config`, '', 30], ['debug1: Reading configuration data /etc/ssh/ssh_config', '', 30]]);
+  const T = await sshReach([rest[0]]);
+  if (!T) return false;
+  const { host, user, H0 } = T;
+  if (opts.includes('-v')) await printLines([[`debug1: Connecting to ${host} [${H0.ip}] port 22.`, '', 60], ['debug1: Connection established.', '', 60], ['debug1: Remote protocol version 2.0, remote software version OpenSSH_9.9p1 Vibian-1', '', 40]]);
+  if (!(await sshHostKey(host, H0))) return false;
+  if (!(await sshLogin(host, user, H0))) return false;
+  const R = { host, user, cwd: ['home', user] };
+  if (rest.length > 1) { await remoteExec(R, rest.slice(1).join(' ')); return; }   // ssh hôte commande : la commande, puis on revient
+  await printLines([[`Linux ${H0.name} 6.11.0-friday #1 SMP PREEMPT_DYNAMIC x86_64`, '', 30], ['', '', 0],
+    [`The programs included with the ${H0.os.split(' (')[0]} system are free software;`, '', 0], ['the exact distribution terms for each program are described in the', '', 0], ['individual files in /usr/share/doc/*/copyright.', '', 0], ['', '', 0],
+    ...H0.motd.map(t => [t, 'dim', 20]), [`Last login: ${new Date(Date.now() - 864e5 * 3).toString().slice(0, 24)} from ${NET.ip}`, '', 20]]);
+  ctxCur.remote = R;
+  pwMode();
+}
+async function remoteExec(R, line) {               // une ligne de bash distant : → faux en cas d'erreur
+  const H0 = SSH_HOSTS[R.host], err = t => shellPrint(H(['-bash: ', 'errc'], t));
+  const parts = line.split(/\s+\|\s+/), w = argv(parts[0]), c = w[0], arg = w.slice(1);
+  const L = [], o = (t, cls = '') => L.push([t, cls]);
+  const fin = () => {                              // les tubes de base : grep, head, wc -l
+    let X = L;
+    for (const p of parts.slice(1)) {
+      const q = argv(p);
+      if (q[0] === 'grep') X = X.filter(([t]) => t.includes(q.filter(x => !x.startsWith('-'))[1] || ''));
+      else if (q[0] === 'head') X = X.slice(0, +(q.find(x => /^\d+$/.test(x)) || (q.find(x => /^-\d+$/.test(x)) || '-10').slice(1)));
+      else if (q[0] === 'wc') X = [[String(X.length), '']];
+      else { err(`${q[0]}: command not found`); return false; }
+    }
+    X.forEach(([t, cls]) => shellPrint(t, cls));
+  };
+  if (!c) return;
+  if (c === 'ls') {
+    const p = arg.filter(x => !x.startsWith('-'))[0], n = rNode(R.host, rResolve(R, p || '.')), all = arg.some(x => /^-\w*a/.test(x)), lng = arg.some(x => /^-\w*l/.test(x));
+    if (!n) return shellPrint(`ls: cannot access '${p}': No such file or directory`, 'errc'), false;
+    const ks = n.d ? Object.keys(n.k).sort() : [p];
+    if (lng) ks.forEach(k => { const x = n.d ? n.k[k] : n; o(`${x.d ? 'drwxr-xr-x' : x.x ? '-rwxr-xr-x' : '-rw-r--r--'} 1 ${R.user} ${R.user} ${String(x.d ? 4096 : x.t.length).padStart(6)} ${new Date(Date.now() - 864e5 * 9).toDateString().slice(4, 10)} ${k}`); });
+    else o(H(...[...(all ? ['.', '..'] : []), ...ks].flatMap((k, i) => [i ? '  ' : '', n.d && n.k[k]?.d ? [k, 'blu'] : n.d && n.k[k]?.x ? [k, 'okc'] : k])));
+    return fin();
+  }
+  if (c === 'cd') { const segs = rResolve(R, arg[0] || '~'), n = rNode(R.host, segs); if (!n?.d) return err(`cd: ${arg[0]}: No such file or directory`), false; R.cwd = segs; return pwMode(); }
+  if (c === 'pwd') { o('/' + R.cwd.join('/')); return fin(); }
+  if (c === 'cat') { for (const p of arg) { const n = rNode(R.host, rResolve(R, p)); if (!n || n.d) { shellPrint(`cat: ${p}: ${n ? 'Is a directory' : 'No such file or directory'}`, 'errc'); continue; } n.t.split('\n').forEach(t => o(t)); } return fin(); }
+  if (c === 'whoami') { o(R.user); return fin(); }
+  if (c === 'hostname') { o(H0.name); return fin(); }
+  if (c === 'id') { o(`uid=1000(${R.user}) gid=1000(${R.user}) groups=1000(${R.user})${H0.nosudo ? '' : ',27(sudo)'}`); return fin(); }
+  if (c === 'uname') { o(arg.includes('-a') ? `Linux ${H0.name} 6.11.0-friday #1 SMP PREEMPT_DYNAMIC Fri x86_64 GNU/Linux` : 'Linux'); return fin(); }
+  if (c === 'uptime') { o(` ${new Date().toTimeString().slice(0, 8)} up ${R.host === 'gpu-01' ? '41 days' : '9 days'},  1 user,  load average: ${R.host === 'gpu-01' ? '7.98, 8.01, 8.00' : '0.02, 0.03, 0.00'}`); return fin(); }
+  if (c === 'df') { o('Filesystem      Size  Used Avail Use% Mounted on'); o(`/dev/vda1       ${R.host === 'gpu-01' ? '2.0T  1.9T   41G  98%' : ' 80G   12G   64G  16%'} /`); return fin(); }
+  if (c === 'free') { o('               total        used        free      shared  buff/cache   available'); o(`Mem:           ${R.host === 'gpu-01' ? '503Gi       488Gi       2.1Gi' : '7.7Gi       1.2Gi       5.9Gi'}       1.0Mi       640Mi       ${R.host === 'gpu-01' ? '12Gi' : '6.2Gi'}`); return fin(); }
+  if (c === 'echo') { o(arg.join(' ')); return fin(); }
+  if (c === 'clear') { shellOut.innerHTML = ''; return; }
+  if (c === 'nvidia-smi') {
+    if (R.host !== 'gpu-01') return err('nvidia-smi: command not found'), false;
+    ['+-----------------------------------------------------------------------------------------+', '| NVIDIA-SMI 575.42      Driver Version: 575.42      CUDA Version: 13.0                  |',
+      '|  GPU  Name             Persistence-M | Bus-Id        Disp.A | Volatile Uncorr. ECC     |', '|  Fan  Temp   Perf          Pwr:Usage/Cap |         Memory-Usage | GPU-Util  Compute M.   |',
+      ...Array.from({ length: 8 }, (_, i) => `|  ${i}   VTX 9090         On   | 00000000:${String(i + 17).padStart(2, '0')}:00.0 Off |                    0     |\n|  ${ri(60, 99)}%   ${ri(78, 86)}C    P0        ${ri(560, 600)}W /  600W |  ${ri(79000, 81000)}MiB /  81920MiB |    100%      Default     |`).flatMap(t => t.split('\n')),
+      '+-----------------------------------------------------------------------------------------+', '| Processes:                                                                              |',
+      '|    0-7  N/A  N/A    4410      C   python train.py --predict-fridays (41 jours)    640000MiB |', '+-----------------------------------------------------------------------------------------+'].forEach(t => o(t));
+    return fin();
+  }
+  if (c === 'sudo') {
+    if (SUDO_FREE) { if (H0.nosudo) return shellPrint(`${R.user} is not in the sudoers file.`, 'errc'), ach('signale'), false; return remoteExec({ ...R, user: 'root' }, arg.join(' ')); }
+    const p = await pwAsk(`[sudo] password for ${R.user}: `);
+    if (p === null) return false;
+    if (H0.nosudo) {
+      shellPrint(H([`${R.user} is not in the sudoers file.`, 'errc']));
+      ach('signale');
+      if (IDLE && !G.ssh.reported) { G.ssh.reported = 1; mailAdd({ k: 'info', from: 'Croquettes & Co', addr: 'it@croquettes-co.vibe', subj: 'Tentative de sudo sur srv-croquettes', body: `Bonjour,\n\nNotre serveur nous signale une tentative de sudo par « ${R.user} ». L’incident a été signalé, comme promis.\n\nVous n’avez pas besoin d’être root chez nous. Vraiment pas.\n\nLe service informatique de Croquettes & Co` }); }
+      return false;
+    }
+    if (!pwOk(p)) { await sleep(reducedMotion.matches ? 0 : 800); shellPrint('Sorry, try again.'); shellPrint(H(['(sur ce serveur, votre mot de passe est le même que sur prod-01 : celui de passwd)', 'dim'])); return false; }
+    return remoteExec({ ...R, user: 'root' }, arg.join(' '));
+  }
+  if ((c === './deploy.sh' || ((c === 'bash' || c === 'sh') && arg[0]?.replace(/^\.\//, '') === 'deploy.sh')) && R.host === 'staging' && rNode('staging', rResolve(R, 'deploy.sh'))) return stagingDeploy();
+  if (c === 'deploy.sh') return err('deploy.sh: command not found (./deploy.sh : il est dans ce dossier, pas dans le PATH)'), false;
+  if (c === 'git') { o(arg[0] === 'pull' ? 'Already up to date.' : arg[0] === 'log' ? 'commit 1f2e3d4 (HEAD -> main)\n    fix: fix' : `git: '${arg[0] || ''}' is not a git command.`); return fin(); }
+  if (c === 'help') { ['GNU bash, version 5.2.32(1)-release (x86_64-pc-linux-gnu)', 'These shell commands are defined internally.  Type `help\' to see this list.', '(Ici, ce n’est pas prod-01 : pas de store, pas d’agents. exit pour rentrer.)'].forEach(t => o(t)); return fin(); }
+  if (['exit', 'logout'].includes(c)) return;
+  return err(`${c}: command not found`), false;
+}
+async function remoteRun(cmd) {                    // le bash distant d'un terminal connecté
+  const R = ctxCur.remote;
+  history_.push(cmd); hi = history_.length;
+  if (['exit', 'logout'].includes(argv(cmd)[0])) {
+    shellPrint('logout');
+    shellPrint(`Connection to ${R.host} closed.`);
+    ctxCur.remote = null;
+    pwMode();
+    return;
+  }
+  return remoteExec(R, cmd);
+}
+async function stagingDeploy() {                   // ./deploy.sh sur staging : plus sûr (le prochain ship ×0,5), plus lent (une dizaine de secondes)
+  const v = verStr(), J = startJob(), smoke = R() < .25;
+  try {
+    const ok = await jobLines(J, [[`==> Déploiement de ${PROJ} v${v} sur staging`, 'okc', 500], ['==> git pull', '', 400], [' Fast-forward : 41 fichiers modifiés (par 8 agents)', 'dim', 700],
+      ['==> npm ci', '', 300], [' added 1 337 packages in 41s (staging est lent : c’est son charme)', 'dim', 2600], ['==> npm run migrate', '', 400], [' 3 migrations appliquées', 'dim', 900],
+      ['==> npm test -- --smoke', '', 600], [smoke ? ' 11/12 : checkout échoue sur staging. Mieux ici qu’en prod : un agent corrige.' : ' 12/12 tests de fumée passent', smoke ? 'wrn' : 'okc', 1400],
+      [`==> https://staging.${PROJ}.vibe à jour (v${v})`, 'okc', 300]]);
+    if (!ok) return false;
+  } finally { endJob(J); }
+  if (!IDLE) return shellPrint(H(['✓ ', 'okc'], 'Testé en staging. (Mode libre : pas de prod à protéger.)'));
+  if (G.ssh.stg === shipped) return shellPrint(H(['✓ ', 'okc'], `Déjà testé en staging pour la v${v} : le prochain ship garde son risque divisé par deux.`));
+  G.ssh.stg = shipped;
+  ach('staging');
+  saveGame();
+  shellPrint(H(['✓ ', 'okc'], `Testé en staging : le prochain ship en prod a deux fois moins de risque de la faire tomber (`, ['incident', 'org'], ' le dit). La version suivante devra repasser par ici.'));
+}
+async function sshKeygenCmd(a) {                   // ssh-keygen : une clé (et sa phrase de passe) ; -R hôte : l'oublier dans known_hosts
+  const iR = a.indexOf('-R');
+  if (iR >= 0) {
+    const host = a[iR + 1] || '', L = khLines(), i = L.findIndex(x => x.split(' ')[0] === host), kh = `/home/${USER}/.ssh/known_hosts`;
+    if (i < 0) return shellPrint(`Host ${host} not found in ${kh}`);
+    putOver([...HOME, '.ssh', 'known_hosts.old'].join('/'), mkF(L.join('\n')));
+    khSet(L.filter((_, j) => j !== i));
+    return printLines([[`# Host ${host} found: line ${i + 1}`, '', 0], [`${kh} updated.`, '', 0], [`Original contents retained as ${kh}.old`, '', 0]]);
+  }
+  if (a.includes('-l')) return shellPrint(`256 SHA256:${hex(43).slice(0, 43)} ${USER}@prod-01 (ED25519)`);
+  shellPrint('Generating public/private ed25519 key pair.');
+  const f = (await sshAsk(`Enter file in which to save the key (/home/${USER}/.ssh/id_ed25519): `)) ?? null;
+  if (f === null) return false;
+  const path = f.trim() ? resolvePath(f.trim()) : [...HOME, '.ssh', 'id_ed25519'], main = segEq(path, [...HOME, '.ssh', 'id_ed25519']);
+  if (nodeAt(path)) {
+    shellPrint(`${absPath(path)} already exists.`);
+    const y = await sshAsk('Overwrite (y/n)? ');
+    if (!/^y/i.test(y || '')) return;
+  }
+  let pp = '';
+  for (;;) {
+    const p1 = await pwAsk('Enter passphrase for "' + absPath(path) + '" (empty for no passphrase): ');
+    if (p1 === null) return false;
+    const p2 = await pwAsk('Enter same passphrase again: ');
+    if (p2 === null) return false;
+    if (p1 === p2) { pp = p1; break; }
+    shellPrint('Passphrases do not match.  Try again.');
+  }
+  const fp = `SHA256:${btoa(hex(32)).replace(/=+$/, '').slice(0, 43)}`;
+  putOver(absPath(path), mkF(`-----BEGIN OPENSSH PRIVATE KEY-----\n(${pp ? 'chiffrée par une phrase de passe' : 'en clair : pas de phrase de passe'})\n-----END OPENSSH PRIVATE KEY-----`));
+  putOver(absPath(path) + '.pub', mkF(`ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI${hex(20)} ${USER}@prod-01`));
+  if (main) { G.ssh.v++; G.ssh.keys = {}; G.ssh.pp = pp ? pwHash(pp, 'ssh') : ''; saveGame(); }   // une nouvelle clé : les serveurs ne la connaissent pas encore
+  const art = ['+--[ED25519 256]--+', ...Array.from({ length: 9 }, () => '|' + Array.from({ length: 17 }, () => ' .o+=*BOX@%&#'[R() < .6 ? 0 : ri(1, 12)]).join('') + '|'), '+----[SHA256]-----+'];
+  return printLines([[`Your identification has been saved in ${absPath(path)}`, '', 0], [`Your public key has been saved in ${absPath(path)}.pub`, '', 0], ['The key fingerprint is:', '', 0], [`${fp} ${USER}@prod-01`, '', 0],
+    ['The key\'s randomart image is:', '', 0], ...art.map(t => [t, '', 0]), ...(main ? [[H(['(une nouvelle clé : les serveurs ne la connaissent pas encore. ', 'dim'], ['ssh-copy-id staging', 'org'], [')', 'dim']), '', 0]] : [])]);
+}
+async function sshCopyIdCmd(a) {                   // ssh-copy-id hôte : installer la clé (le mot de passe une dernière fois)
+  if (!sshKeyFile()) return shellPrint(`/usr/bin/ssh-copy-id: ERROR: failed to open ID file '/home/${USER}/.ssh/id_ed25519': No such file or directory`, 'errc');
+  shellPrint(`/usr/bin/ssh-copy-id: INFO: Source of key(s) to be installed: "/home/${USER}/.ssh/id_ed25519.pub"`);
+  const T = await sshReach(a.filter(x => x !== '-f'), 'ssh-copy-id');
+  if (!T) return false;
+  const { host, user, H0 } = T;
+  if (!(await sshHostKey(host, H0))) return false;
+  shellPrint('/usr/bin/ssh-copy-id: INFO: attempting to log in with the new key(s), to filter out any that are already installed');
+  if (sshAuthorized(host) && !a.includes('-f')) return printLines([['', '', 0], ['/usr/bin/ssh-copy-id: WARNING: All keys were skipped because they already exist on the remote system.', 'wrn', 0], ['\t\t(if you think this is a mistake, you may want to use -f option)', '', 0]]);
+  shellPrint('/usr/bin/ssh-copy-id: INFO: 1 key(s) remain to be installed -- if you are prompted now it is to install the new keys');
+  if (H0.nopw) return shellPrint(`${user}@${host}: Permission denied (publickey).`, 'errc'), false;
+  const save = G.ssh.keys[host];
+  G.ssh.keys[host] = -1;                           // le temps de demander le mot de passe : pas la clé
+  const ok = await sshLogin(host, user, H0);
+  G.ssh.keys[host] = ok ? G.ssh.v : save;
+  if (!ok) return false;
+  saveGame();
+  return printLines([['', '', 0], ['Number of key(s) added: 1', '', 0], ['', '', 0], [`Now try logging into the machine, with: "ssh '${host}'"`, '', 0], ['and check to make sure that only the key(s) you wanted were added.', '', 0]]);
+}
+async function scpCmd(a) {                         // scp fichier hôte:chemin · scp hôte:chemin fichier
+  const f = a.filter(x => !x.startsWith('-'));
+  if (f.length < 2) return shellPrint('usage: scp [-346ABCOpqRrsTv] [-c cipher] [-D sftp_server_path] [-F ssh_config] [-i identity_file] [-J destination] [-l limit] [-o ssh_option] [-P port] [-S program] [-X sftp_option] source ... target');
+  const src = f[0], dst = f.at(-1), up = dst.includes(':'), rem = up ? dst : src;
+  if (!rem.includes(':')) return printLines([[`cp ${src} ${dst} : deux chemins locaux. (scp hôte:chemin pour un serveur)`, 'dim', 0]]);
+  const [target, rpath] = rem.split(':');
+  const T = await sshReach([target], 'scp');
+  if (!T) return false;
+  const { host, user, H0 } = T;
+  if (!(await sshHostKey(host, H0)) || !(await sshLogin(host, user, H0))) return false;
+  const Rm = { host, user, cwd: ['home', user] };
+  if (up) {
+    const segs = resolvePath(src), n = nodeAt(segs);
+    if (!n) return shellPrint(`scp: stat local "${src}": No such file or directory`, 'errc'), false;
+    if (n.d) return shellPrint(`scp: ${src}: not a regular file`, 'errc'), false;
+    const rs = rResolve(Rm, rpath || '~'), dn = rNode(host, rs), into = dn?.d, ts = into ? [...rs, segs.at(-1)] : rs, par = rNode(host, ts.slice(0, -1));
+    if (!par?.d) return shellPrint(`scp: dest open "${rpath}": No such file or directory`, 'errc'), false;
+    par.k[ts.at(-1)] = { d: 0, t: n.t || `(${fmtSize(n.sz || 0)})`, x: !!n.x };
+    return shellPrint(`${segs.at(-1).padEnd(38)}100% ${fmtSize(n.sz || n.t?.length || 1).padStart(7)}   ${(1 + R()).toFixed(1)}MB/s   00:00`);
+  }
+  const rn = rNode(host, rResolve(Rm, rpath));
+  if (!rn || rn.d) return shellPrint(`scp: ${rpath}: ${rn ? 'not a regular file' : 'No such file or directory'}`, 'errc'), false;
+  const ls = resolvePath(dst), dn = nodeAt(ls), name = rResolve(Rm, rpath).at(-1), tgt = dn?.d ? [...ls, name] : ls;
+  if (!nodeAt(tgt.slice(0, -1))?.d) return shellPrint(`scp: open local "${dst}": No such file or directory`, 'errc'), false;
+  putOver(absPath(tgt), mkF(rn.t, { x: rn.x }));
+  return shellPrint(`${name.padEnd(38)}100% ${fmtSize(rn.t.length).padStart(7)}   ${(1 + R()).toFixed(1)}MB/s   00:00`);
 }
 
 /* ---------- tskill (alias taskkill) : arrêter un programme par son nom ou son PID, à la Windows ----------
@@ -14521,7 +14865,7 @@ const lcFirst = t => t.charAt(0).toLowerCase() + t.slice(1);
 function incRisk() {                               // la probabilité qu'un ship fasse tomber la prod (0 : voir incCalm)
   if (!IDLE || incCalm()) return 0;
   const d = new Date(), plat = { mistral: 1.6, local: 1.4, codex: 1, claude: .9, moon: .6 }[G.ai] ?? 1;
-  return Math.min(INC_PMAX, .07 * plat * (isFri() ? 2 : 1) * (d.getHours() < 6 ? 1.5 : 1) * skillMult('inc') * humanK('inc') * (G.git?.rv === shipped ? .6 : 1));   // relu (git log -p) : −40 %
+  return Math.min(INC_PMAX, .07 * plat * (isFri() ? 2 : 1) * (d.getHours() < 6 ? 1.5 : 1) * skillMult('inc') * humanK('inc') * (G.git?.rv === shipped ? .6 : 1) * (G.ssh?.stg === shipped ? .5 : 1));   // relu (git log -p) : −40 % ; testé en staging (P84) : ×0,5
 }
 function incCalm() {                               // pourquoi la prod ne peut pas tomber au prochain ship ('' : elle peut)
   if (shipped < INC_FROM) return `pas avant le ${INC_FROM}e ship`;
@@ -14634,7 +14978,7 @@ function incCmd(rest) {                            // incident : la panne en cou
       ...S.log.slice().reverse().map(([t, k, d, l, h]) => [`  ${txDate(t)}  ${(INC_KINDS[k]?.t || k).padEnd(44)} ${fmtEta(d).padStart(9)}  ${('−$' + usd(l)).padStart(12)}  ${INC_HOW[h] || h}`, '', 15])]);
   }
   if (!I) return printLines([[H(['✓ ', 'okc'], 'Aucun incident ouvert : la prod est verte (pour l’instant).'), '', 20],
-    [`${S.n ? `${plural(S.n, 'incident')} depuis le début de la startup · ` : ''}risque au prochain ship : ${Math.round(incRisk() * 100)} %${incCalm() ? ` (${incCalm()})` : isFri() ? ' (vendredi : ×2)' : ''} · incident log : l’historique · status.vibe, dans Firefaux`, 'dim', 20]]);
+    [`${S.n ? `${plural(S.n, 'incident')} depuis le début de la startup · ` : ''}risque au prochain ship : ${Math.round(incRisk() * 100)} %${incCalm() ? ` (${incCalm()})` : isFri() ? ' (vendredi : ×2)' : ''}${G.ssh?.stg === shipped && !incCalm() ? ' · testé en staging : ×0,5' : ''} · incident log : l’historique · status.vibe, dans Firefaux`, 'dim', 20]]);
   const K = INC_KINDS[I.k];
   if (G.sk.runbook && !I.rb) I.rb = chance(1 / 3) ? pick(Object.keys(INC_KINDS).filter(x => x !== I.k)) : I.k;   // une fois sur trois, la procédure d'un autre incident
   return printLines([
