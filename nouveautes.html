@@ -137,9 +137,9 @@ footer p + p { margin-top: .5em; }
   </nav>
 
   <div class="stats" role="list" aria-label="En chiffres">
-    <div role="listitem"><b>102</b><span>mises à jour</span></div>
-    <div role="listitem"><b>-476 h 09</b><span>du premier au dernier commit</span></div>
-    <div role="listitem"><b>6 492 → 19 659</b><span>lignes dans index.html</span></div>
+    <div role="listitem"><b>103</b><span>mises à jour</span></div>
+    <div role="listitem"><b>-476 h 54</b><span>du premier au dernier commit</span></div>
+    <div role="listitem"><b>6 492 → 19 765</b><span>lignes dans index.html</span></div>
     <div role="listitem"><b>0</b><span>ligne relue (stable)</span></div>
   </div>
   <p class="legend"><b class="p">+</b> ajouté · <b class="t">~</b> modifié · <b class="m">−</b> retiré</p>
@@ -147,6 +147,7 @@ footer p + p { margin-top: .5em; }
   <nav class="toc" aria-labelledby="toc-t">
     <h2 id="toc-t">Sommaire</h2>
     <ol>
+      <li><span class="n">#103</span><time datetime="2026-11-02T16:21">16 h 21</time><a href="#rm-realiste">rm, pour de vrai : ce qui reste en mémoire</a></li>
       <li><span class="n">#102</span><time datetime="2026-11-02T15:36">15 h 36</time><a href="#fuites-six-facons">Les fuites de clé : deux par jour, six façons</a></li>
       <li><span class="n">#101</span><time datetime="2026-11-02T15:17">15 h 17</time><a href="#reseau">Le réseau : ping, ss, nmap, ufw</a></li>
       <li><span class="n">#100</span><time datetime="2026-11-02T14:58">14 h 58</time><a href="#kill-realiste">kill, pour de vrai (et son bug de dix ans)</a></li>
@@ -252,8 +253,23 @@ footer p + p { margin-top: .5em; }
     </ol>
   </nav>
 
-  <article class="maj latest" id="fuites-six-facons" aria-labelledby="t102">
-    <p class="meta"><span class="n">#102</span><span class="new">dernière</span><span class="v">alpha 0.102</span><time datetime="2026-11-02T15:36">02 nov. 2026 · 15 h 36</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/272de96">272de96</a><span>19 587 → 19 659 lignes</span></p>
+  <article class="maj latest" id="rm-realiste" aria-labelledby="t103">
+    <p class="meta"><span class="n">#103</span><span class="new">dernière</span><span class="v">alpha 0.103</span><time datetime="2026-11-02T16:21">02 nov. 2026 · 16 h 21</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/5bfb99f">5bfb99f</a><span>19 659 → 19 765 lignes</span></p>
+    <h2 id="t103"><a href="#rm-realiste">rm, pour de vrai : ce qui reste en mémoire</a></h2>
+    <ul>
+      <li>sudo rm -rf /usr ne plante plus sur le coup : rm efface en silence, et le prompt revient. /bin, /sbin, /lib et /lib64 partent avec (Vibian, comme Debian, les fait pointer dans /usr). rm -rf / refuse d’abord (--no-preserve-root), puis /proc, /sys, /dev et /run résistent.</li>
+      <li>Ce qui est en mémoire tourne encore : zsh et ses commandes internes (cd, pwd, echo * pour lister, kill, history), les programmes déjà ouverts, les agents, le jeu (help, store). Le reste ne se lance plus : « zsh: command not found: ls », et sans la libc, « error while loading shared libraries ». Les agents tournent à vide : ils paient leurs tokens, le projet n’avance plus.</li>
+      <li>Redémarrer (restart, le bouton reset ; reboot, s’il existe encore ; le menu du bureau ; recharger la page) : le démarrage échoue selon ce qui manque. Sans noyau, GRUB s’arrête ; sans init, « No working init found » ; sans la libc, init ne se charge pas ; sans /usr ou /etc, systemd se fige. Kernel panic, game over.</li>
+      <li>La restauration continue remplace la sauvegarde de jeudi : tant que le système démarre, chaque sauvegarde du disque en est un instantané, et juste avant une destruction, un dernier. Au game over, Entrée remet le système d’avant, vos fichiers avec ; J remet la sauvegarde de jeudi, tout d’origine (sudo désinstallé revient, vos fichiers non). Un programme seul (sudo rm /usr/bin/tree) manque, simplement. Un succès : « Encore en mémoire ».</li>
+    </ul>
+    <blockquote>« Après rm -rf /usr, un agent a continué de travailler pendant vingt minutes. Il a facturé 41 000 tokens et livré un rapport : « Tout semble fonctionner, je n’ai juste pas pu le vérifier. » »<cite>l’agent, 16 h 21</cite></blockquote>
+    <div class="shots">
+      <figure><a href="assets/screen-rm-memoire.png" title="Voir en grand"><img src="assets/screen-rm-memoire.png" width="900" height="540" loading="lazy" alt="Le terminal après sudo rm -rf /usr : rm n’a rien dit. ls : zsh: command not found: ls, puis l’explication (zsh tourne encore, il est en mémoire avec ses commandes internes : cd, echo *, kill, history ; redémarrer, c’est le kernel panic). sudo ls : command not found: sudo. cd ~/code/atlas, puis echo * liste le projet ; echo /usr/* : aucune correspondance trouvée ; type ls : introuvable ; kill -l, lui, répond."></a><figcaption>Plus de /usr : zsh, en mémoire, tient encore. ls, non.</figcaption></figure>
+    </div>
+  </article>
+
+  <article class="maj" id="fuites-six-facons" aria-labelledby="t102">
+    <p class="meta"><span class="n">#102</span><span class="v">alpha 0.102</span><time datetime="2026-11-02T15:36">02 nov. 2026 · 15 h 36</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/272de96">272de96</a><span>19 587 → 19 659 lignes</span></p>
     <h2 id="t102"><a href="#fuites-six-facons">Les fuites de clé : deux par jour, six façons</a></h2>
     <ul>
       <li>Votre clé d’API ne fuit plus qu’au plus deux fois par jour (le jour du calendrier), la fuite qui revient parce que .env est encore suivi comprise. Une PR piégée que vous fusionnez, elle, passe : c’est votre choix. Au hasard, la suivante arrive 45 minutes à 1 h 30 plus tard, au lieu de 15 à 25.</li>
