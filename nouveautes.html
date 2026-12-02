@@ -137,9 +137,9 @@ footer p + p { margin-top: .5em; }
   </nav>
 
   <div class="stats" role="list" aria-label="En chiffres">
-    <div role="listitem"><b>101</b><span>mises à jour</span></div>
-    <div role="listitem"><b>-477 h 50</b><span>du premier au dernier commit</span></div>
-    <div role="listitem"><b>6 492 → 19 587</b><span>lignes dans index.html</span></div>
+    <div role="listitem"><b>102</b><span>mises à jour</span></div>
+    <div role="listitem"><b>-476 h 09</b><span>du premier au dernier commit</span></div>
+    <div role="listitem"><b>6 492 → 19 659</b><span>lignes dans index.html</span></div>
     <div role="listitem"><b>0</b><span>ligne relue (stable)</span></div>
   </div>
   <p class="legend"><b class="p">+</b> ajouté · <b class="t">~</b> modifié · <b class="m">−</b> retiré</p>
@@ -147,6 +147,7 @@ footer p + p { margin-top: .5em; }
   <nav class="toc" aria-labelledby="toc-t">
     <h2 id="toc-t">Sommaire</h2>
     <ol>
+      <li><span class="n">#102</span><time datetime="2026-11-02T15:36">15 h 36</time><a href="#fuites-six-facons">Les fuites de clé : deux par jour, six façons</a></li>
       <li><span class="n">#101</span><time datetime="2026-11-02T15:17">15 h 17</time><a href="#reseau">Le réseau : ping, ss, nmap, ufw</a></li>
       <li><span class="n">#100</span><time datetime="2026-11-02T14:58">14 h 58</time><a href="#kill-realiste">kill, pour de vrai (et son bug de dix ans)</a></li>
       <li><span class="n">#99</span><time datetime="2026-11-02T14:32">14 h 32</time><a href="#terminaux-simultanes">Plusieurs terminaux, en même temps</a></li>
@@ -251,8 +252,22 @@ footer p + p { margin-top: .5em; }
     </ol>
   </nav>
 
-  <article class="maj latest" id="reseau" aria-labelledby="t101">
-    <p class="meta"><span class="n">#101</span><span class="new">dernière</span><span class="v">alpha 0.101</span><time datetime="2026-11-02T15:17">02 nov. 2026 · 15 h 17</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/72260a4">72260a4</a><span>19 225 → 19 587 lignes</span></p>
+  <article class="maj latest" id="fuites-six-facons" aria-labelledby="t102">
+    <p class="meta"><span class="n">#102</span><span class="new">dernière</span><span class="v">alpha 0.102</span><time datetime="2026-11-02T15:36">02 nov. 2026 · 15 h 36</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/272de96">272de96</a><span>19 587 → 19 659 lignes</span></p>
+    <h2 id="t102"><a href="#fuites-six-facons">Les fuites de clé : deux par jour, six façons</a></h2>
+    <ul>
+      <li>Votre clé d’API ne fuit plus qu’au plus deux fois par jour (le jour du calendrier), la fuite qui revient parce que .env est encore suivi comprise. Une PR piégée que vous fusionnez, elle, passe : c’est votre choix. Au hasard, la suivante arrive 45 minutes à 1 h 30 plus tard, au lieu de 15 à 25.</li>
+      <li>Six façons de fuir, jamais deux fois la même de suite : un commit public du .env (GitHype), le journal public de la CI (un agent a ajouté « - run: env » ; gh run view --log le montre), le JavaScript du site (NEXT_PUBLIC_AI_API_KEY ; curl …/assets/index.js | grep sk-), une image Docker publique (COPY . . sans .dockerignore), une question sur StackUnderflow (des journaux collés), un paquet npm (pas de champ files).</li>
+      <li>Chacune a son alerte et son courriel (GitHype Actions, un chasseur de primes, Docker Hype, StackUnderflow, npm). keys dit où elle a fuité, et combien de fois aujourd’hui. keys rotate arrête les robots, comme avant ; git rm --cached .env ne sert qu’après un commit du .env. Un succès : « Six façons de fuir ».</li>
+    </ul>
+    <blockquote>« Le chasseur de primes a reçu sa prime : une clé d’API. Révoquée, mais il ne le savait pas. »<cite>l’agent, 15 h 36</cite></blockquote>
+    <div class="shots">
+      <figure><a href="assets/screen-fuite-ci.png" title="Voir en grand"><img src="assets/screen-fuite-ci.png" width="900" height="540" loading="lazy" alt="Le terminal : l’alerte de GitHype Actions (le journal public du job deploy affiche la clé en clair, un agent a ajouté « - run: env » au workflow), le courriel ; gh run view --log : la ligne AI_API_KEY=sk-live-… en clair, et DATABASE_URL avec ; keys : exposée depuis 43 secondes, fuites : 2 (aujourd’hui : 2/2), où : le journal public du run (GitHype Actions) ; keys rotate : révoquée en 44 secondes."></a><figcaption>Une fuite par la CI : la deuxième et dernière du jour.</figcaption></figure>
+    </div>
+  </article>
+
+  <article class="maj" id="reseau" aria-labelledby="t101">
+    <p class="meta"><span class="n">#101</span><span class="v">alpha 0.101</span><time datetime="2026-11-02T15:17">02 nov. 2026 · 15 h 17</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/72260a4">72260a4</a><span>19 225 → 19 587 lignes</span></p>
     <h2 id="t101"><a href="#reseau">Le réseau : ping, ss, nmap, ufw</a></h2>
     <ul>
       <li>ping tourne jusqu’à Ctrl+C (ou -c 3), avec ses statistiques : dans un terminal à côté, il ne gêne personne. ip a, ip r, hostname -I : la machine (192.168.1.42, derrière la box) ; curl ifconfig.me : son IP publique, celle du site. traceroute (à installer) et tracepath : le chemin, routeur par routeur.</li>
