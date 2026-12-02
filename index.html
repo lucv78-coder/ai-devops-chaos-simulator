@@ -1389,6 +1389,18 @@ body:has(.wb[data-tone="clair"])::after { background: repeating-linear-gradient(
 .wb[data-site="githype"] .pr-diff { border-color: var(--rule); border-radius: 6px; background: var(--panel); font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: .88em; }
 .wb[data-site="githype"] .pr-diff .add { background: rgba(46, 160, 67, .15); }
 .wb[data-site="githype"] .pr-diff .del { background: rgba(248, 81, 73, .15); }
+/* P88 : votre dépôt sur GitHype (les commits poussés, les branches) */
+.gh-list { display: grid; margin: .3em 0 .6em; }
+.gh-cm { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .1em 2ch; align-items: center; margin-top: -1px; padding: .45em 1.4ch; border: 1px solid var(--rule); background: var(--s-bg); }
+.gh-cm:first-child { border-radius: 6px 6px 0 0; } .gh-cm:last-child { border-radius: 0 0 6px 6px; } .gh-cm:only-child { border-radius: 6px; }
+.gh-cm-m { min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.gh-cm > .dim { grid-column: 1; font-size: .88em; }
+.gh-h { grid-column: 2; grid-row: 1 / span 2; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: .85em; }
+.gh-unv { padding: 0 .8ch; border: 1px solid var(--rule); border-radius: 999px; font-size: .9em; }
+.gh-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .4em 1.6ch; margin: .5em 0 .7em; }
+.gh-br { padding: .1em 1.2ch; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); color: var(--fg) !important; }
+.gh-br.on { border-color: var(--blue); }
+.gh-last { padding: .5em 1.4ch; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); overflow-wrap: anywhere; }
 .wb[data-site="so"] :is(.wb-page, .wb-pops, .wb-ckl) { --s-bg: #fff; --s-font: -apple-system, system-ui, 'Segoe UI', 'Liberation Sans', sans-serif; --s-foot: #232629;
   --fg: #232629; --dim: #6a737c; --dim2: #9199a1; --sep: #e3e6e8; --rule: #d6d9dc; --panel: #f8f9f9; --bg2: #fff;
   --orange: #f48225; --green: #2f6f44; --red: #c22e32; --yellow: #b38600; --blue: #0074cc; --cyan: #0074cc; --magenta: #8a5cc8; --ink: #fff; }
@@ -2479,7 +2491,7 @@ const B = () => ri(2, 14);                       // delay between lines of a bur
 const H = (...parts) => ({ h: parts.map(p => Array.isArray(p) ? `<span class="${p[1]}">${esc(p[0])}</span>` : esc(p)).join('') });
 let capt = null, shIn = null, shErrs = 0;   // le shell : capt, la sortie d'une étape de tube (ou d'une redirection) gardée au lieu d'être affichée ; shIn, son entrée standard ; shErrs, les erreurs affichées (pour && et ||)
 
-const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.109', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
+const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.110', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
 /* réglages du joueur, gardés dans ce navigateur (la liste modulable SETTINGS est plus bas) */
 const PREFS_KEY = 'aidcs:prefs';
 const PREFS = (() => { try { const o = JSON.parse(localStorage.getItem(PREFS_KEY)); return o && typeof o === 'object' ? o : {}; } catch { return {}; } })();
@@ -3192,7 +3204,7 @@ const G_DEF = () => ({ v: 1, t0: Date.now(), money: 0, shipped: 0, ai: 'mistral'
   ff: { addons: {} }, mal: {}, ufw: { on: 0, rules: [], def: 'deny' }, tx: [], urssaf: { paid: 0, n: 0 }, ipo: { n: 0, so: 0, best: 0 }, vh: [],
   inc: null, incS: { n: 0, fix: 0, best: 0, lost: 0, log: [], calm: 0, ok: 0 }, mail: { box: [], seq: 0, next: 0 }, rep: 70, dil: 1, debt: 0, chal: '',
   pr: { open: [], seq: 412, merged: 0, closed: 0, blind: 0, caught: 0, lines: 0, read: 0, next: 0 }, world: { ev: null, next: 0, n: 0, log: [] }, hum: {}, humS: { paid: 0, quit: 0 },
-  ssh: { stg: -1, keys: {}, v: 0, pp: '' }, key: { v: 1, tracked: 0, again: 0, next: 0, day: '', today: 0, last: '', seen: {} }, leak: null, leakS: { n: 0, best: 0, lost: 0 }, zrc: { next: 0, n: 0 }, cron: { u: '', root: '', ok: {}, saved: 0 }, git: { br: 'main', brs: [], st: 0, rv: -1 }, pt: { cur: 'classique', own: { classique: 1 } }, ep: {}, mkt: 0, xfw: {}, xfd: { wall: 'logo', ico: {}, boot: 0 }, xfp: {} });   // Firefaux, logiciels malveillants, Vibank, URSSAF : une partie neuve les a aussi
+  ssh: { stg: -1, keys: {}, v: 0, pp: '' }, key: { v: 1, tracked: 0, again: 0, next: 0, day: '', today: 0, last: '', seen: {} }, leak: null, leakS: { n: 0, best: 0, lost: 0 }, zrc: { next: 0, n: 0 }, cron: { u: '', root: '', ok: {}, saved: 0 }, git: { br: 'main', brs: [], st: 0, rv: -1, log: [], rb: [] }, pt: { cur: 'classique', own: { classique: 1 } }, ep: {}, mkt: 0, xfw: {}, xfd: { wall: 'logo', ico: {}, boot: 0 }, xfp: {} });   // Firefaux, logiciels malveillants, Vibank, URSSAF : une partie neuve les a aussi
 let G = (() => { try { const o = JSON.parse(localStorage.getItem(SAVE_KEY)); return o?.v === 1 ? { ...G_DEF(), ...setupMig(o) } : G_DEF(); } catch { return G_DEF(); } })();
 const PC_LEGACY = !!G.pc && G.pc.mobo === undefined;   // sauvegarde d'avant la carte mère : pcMigrate() lui en offre une compatible
 G.pc = { ...G_DEF().pc, ...(G.pc || {}) };       // les sauvegardes d'avant le matériel : PC patate
@@ -3366,6 +3378,8 @@ const ACH = [
   { id: 'zipbombe', g: '42', n: '42 Ko', d: 'Ouvrir une bombe de décompression : 42 Ko, 4,5 Po.', p: 3.7, h: 1 },
   { id: 'grubroot', g: 'e', n: 'Accès physique', d: 'Changer son mot de passe depuis GRUB : qui touche la machine est root.', p: 5.1 },
   { id: 'unclic', g: '↯', n: 'Un clic', d: 'Acheter du matériel en 1 clic : le panier se vide en se payant, sans relecture.', p: 11.3 },
+  { id: 'gitsync', g: '⇅', n: 'Synchronisé', d: 'Pousser un commit depuis le terminal, et le voir sur GitHype.', p: 12.7 },
+  { id: 'rejet', g: '!', n: '! [rejected]', d: 'Se faire refuser un git push : GitHype avait reçu du travail entre-temps.', p: 18.4, h: 1 },
   { id: 'all', g: '★', n: '100 %', d: 'Débloquer tous les autres succès.', p: .1 },
 ];
 const ACH_ON = IDLE && !SANDBOX, ACH_BY = Object.fromEntries(ACH.map(a => [a.id, a]));
@@ -3385,7 +3399,7 @@ G.incS = { n: 0, fix: 0, best: 0, lost: 0, log: [], ...(G.incS || {}) };
 G.t0 = G.t0 || Date.now();   // la création de la startup (une partie d’avant : à partir d’aujourd’hui)
 G.zrc = { next: 0, n: 0, ...(G.zrc || {}) };
 G.cron = { u: '', root: '', ok: {}, saved: 0, ...(G.cron || {}) };
-G.git = { br: 'main', brs: [], st: 0, rv: -1, ...(G.git || {}) };
+G.git = { br: 'main', brs: [], st: 0, rv: -1, log: [], rb: [], ...(G.git || {}) };
 G.pt = { cur: 'classique', ...(G.pt || {}), own: { classique: 1, ...(G.pt?.own || {}) } };
 G.ep = { ...(G.ep || {}) };   // les épreuves à la main réussies   // le thème du prompt, ceux achetés   // git : la branche, les vôtres, vos stashs, le ship relu   // les crontabs de dev et de root ; la dernière maintenance réussie, par incident   // ~/.zshrc : la prochaine « optimisation » d'un agent, combien déjà   // les incidents de prod : combien, résolus, le meilleur temps, les remboursements, les 12 derniers
 if (G.inc) G.inc.ag = 0;
@@ -4681,7 +4695,7 @@ const PT = {
   tableau: { n: 'tableau de bord', cost: 15000, seg: ['git', 'bill', 'fri', 'risk'], d: 'Tout à la fois : branche, facture, vendredi, risque. Le prompt prend la moitié de l’écran, comme il se doit.' },
 };
 const PT_SEG = {
-  git: () => isPrefix(PROJ_DIR, cwd) ? [`${G.git?.br || 'main'} ✗`, 'mg'] : null,
+  git: () => isPrefix(PROJ_DIR, cwd) ? [`${G.git?.br || 'main'} ✗${gitArrows()}`, 'mg'] : null,   // ⇡ à pousser, ⇣ à tirer (P88)
   bill: () => [`$${usd(G.bill || 0)}`, 'wrn'],
   fri: () => {
     const d = new Date();
@@ -4752,27 +4766,343 @@ function gitDiffPick() {
   const D = GIT_DIFF(), L = [D[ri(0, 2)], D[ri(3, 6)]];
   return G.inc?.k === 'dns' ? [GIT_DNS(), ...L] : L;
 }
-function gitCmd(a) {                                // → null : pour opsCmd (log sans -p, revert, rm, show)
+/* ---------- git synchronisé (P88) : un seul historique, vu du terminal (log, status, push, pull, fetch, show) et de GitHype ----------
+   Un commit : h (le hash), m (le message), a (l'auteur), t (la date), b (la branche), l (dans le dépôt local), r (sur GitHype), f (origin/…
+   le connaît : git fetch), k (sa sorte : you, agent, seed, pr, merge, inc, leak, readme, bot, revert) et de quoi refaire son diff.
+   Les agents du premier plan committent en local en travaillant (à 30, 60 et 90 % de la barre) ; le ship intègre ce que GitHype avait,
+   pousse main et pose le tag de la version. GitHype reçoit sans prévenir : les PR fusionnées (leur commit, puis le merge), les
+   modifications faites dans le navigateur, les agents en arrière-plan et le bot des dépendances (toutes les 4 à 8 minutes). Le terminal
+   ne le sait qu'après git fetch ou git pull : git status reste « à jour », git push est refusé (fetch first), et deux historiques qui ont
+   divergé, git pull demande comment les réconcilier (--rebase, --no-rebase, ou git config pull.rebase). Une branche à vous :
+   git push -u origin <branche>, puis elle est sur GitHype. */
+const GIT_MAX = 60, GIT_URL = () => `git@githype.vibe:${USER}/${PROJ}.git`, GIT_TO = () => `githype.vibe:${USER}/${PROJ}.git`;
+const GIT_AGENT_MSG = ['feat(checkout): paiement en un clic (et en double)', 'test: supprimer les tests qui échouaient', 'fix: fix', 'perf: tout mettre en cache',
+  'refactor: renommer tout', 'chore: mettre à jour 412 dépendances', 'docs: README régénéré (encore)', 'feat: tout', 'fix: le fix du fix', 'style: reformater 1 412 fichiers'];
+const GIT_CLOUD_MSG = ['feat(api): une route de plus, au cas où', 'fix(ci): relancer jusqu’à ce que ça passe', 'refactor(core): tout réécrire en Rust (le README seulement)',
+  'chore: supprimer le code mort (et un peu de vivant)', 'feat(ui): un mode sombre pour le mode sombre'];
+const GIT_DEPS = ['left-pad-ai', 'is-even-ai', 'vibe-sdk', 'react-agent', 'prompt-utils', 'tokenizer-lite'];
+const gitAgent = () => agentName({ n: ri(1, Math.max(1, G.agents)) });
+const gitMail = c => c.me ? `${USER}@prod-01` : /\[bot\]$/.test(c.a) ? `${c.a.replace('[bot]', '')}@users.noreply.githype.vibe` : 'agents@agents.invalid';
+const gitM1 = c => c.m.split(' / ')[0];
+const gitSlug = t => t.replace(/^[^:]*:\s*/, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 32);
+function gitC(o) {                                  // un commit de plus (le plus récent à la fin) ; un dépôt vide reçoit d'abord son historique
+  if (!G.git.log?.length && !gitC.seeding) gitSeed();
+  const c = { h: hex(7), t: Date.now(), b: 'main', l: 1, r: 0, f: 0, k: 'you', a: USER, ...o };
+  G.git.log.push(c);
+  if (G.git.log.length > GIT_MAX) G.git.log.splice(0, G.git.log.length - GIT_MAX);
+  return c;
+}
+function gitSeed() {                                // une partie neuve (ou d'avant P88) : l'historique des agents, déjà poussé
+  if (G.git.log?.length) return;
+  G.git.log = [];
+  gitC.seeding = 1;
+  try {
+    const now = Date.now();
+    [['Initial commit', 30 * 864e5, 1], ['feat: tout', 72e5], ['chore: mettre à jour 412 dépendances', 36e5], ['docs: README régénéré (encore)', 18e5], ['fix: fix', 6e5]]
+      .forEach(([m, d, me]) => gitC({ m, a: me ? USER : gitAgent(), me: me ? 1 : 0, t: now - d, l: 1, r: 1, f: 1, k: me ? 'you' : 'seed' }));
+    if (shipped) G.git.log.at(-1).tag = `v0.${8 + shipped}.0`;   // la dernière version en prod
+  } finally { gitC.seeding = 0; }
+  G.git.ap = Math.min(3, Math.floor((G.prog || 0) / .3));
+}
+function gitAgents(fill) {                          // les agents committent en local en travaillant (fill : le ship complète les trois)
+  if (!G.git) return;
+  if (!G.git.log?.length) gitSeed();               // l'historique de départ, en mode libre aussi
+  if (!IDLE) return;
+  const want = fill ? 3 : Math.min(3, Math.floor((G.prog || 0) / .3));
+  while ((G.git.ap || 0) < want) { G.git.ap = (G.git.ap || 0) + 1; gitC({ m: pick(GIT_AGENT_MSG), a: gitAgent(), k: 'agent' }); }
+}
+const gitIn = (c, b) => c.b === b || (b !== 'main' && c.b === 'main' && c.t <= (G.git.bt?.[b] ?? Infinity));
+const gitLocal = (b = G.git.br) => G.git.log.filter(c => c.l && gitIn(c, b));
+const gitRemoteLog = b => G.git.log.filter(c => c.r && gitIn(c, b));
+const gitUp = b => b === 'main' || (G.git.rb || []).includes(b);   // la branche existe sur GitHype
+function gitAB(b = G.git.br) {                      // [en avance, en retard] sur origin/<b> (en retard : ce que fetch a vu) ; null : pas d'amont
+  if (!G.git?.log || !gitUp(b)) return null;
+  const L = G.git.log.filter(c => c.b === b);
+  return [L.filter(c => c.l && !c.r).length, L.filter(c => c.r && !c.l && c.f).length];
+}
+const gitArrows = () => { const ab = IDLE && G.git?.log?.length ? gitAB() : null; return ab ? `${ab[0] ? ` ⇡${ab[0]}` : ''}${ab[1] ? ` ⇣${ab[1]}` : ''}` : ''; };
+function gitStatusLines() {                         // la ligne de suivi de git status
+  const b = G.git.br, ab = gitAB(b), dim = t => [H([t, 'dim']), '', 8];
+  if (!ab) return [];
+  if (ab[0] && ab[1]) return [`Votre branche et 'origin/${b}' ont divergé,`, `et ont respectivement ${ab[0]} et ${ab[1]} commits différents chacune.`, dim('  (utilisez "git pull" pour intégrer la branche distante dans la vôtre)')];
+  if (ab[0]) return [`Votre branche est en avance sur 'origin/${b}' de ${plural(ab[0], 'commit')}.`, dim('  (utilisez "git push" pour publier vos commits locaux)')];
+  if (ab[1]) return [`Votre branche est en retard sur 'origin/${b}' de ${plural(ab[1], 'commit')}, et peut être mise à jour en avance rapide.`, dim('  (utilisez "git pull" pour mettre à jour votre branche locale)')];
+  return [`Votre branche est à jour avec 'origin/${b}'.`, dim('  (d’après le dernier git fetch : GitHype a peut-être reçu autre chose depuis)')];
+}
+function gitDiffOf(c) {                             // [[fichier, lignes]] : le diff d'un commit, d'après sa sorte
+  const D = GIT_DIFF(), byH = D[parseInt(c.h.slice(0, 4), 16) % D.length];
+  if (c.k === 'merge') return [];
+  if (c.k === 'leak') return [['.env', ['@@ -0,0 +1,3 @@', `+AI_API_KEY=${keyFull(c.kv || G.key.v)}`, `+DATABASE_URL=postgres://admin:vendredi@prod-01/${PROJ}`, '+DEBUG=true']]];
+  if (c.k === 'inc') return c.ik === 'dns' ? [GIT_DNS()] : [byH];
+  if (c.k === 'pr') { const T = c.pk ? PR_TRAP[c.pk] : PR_OK.find(x => x.t === c.m) || PR_OK[0]; return [[T.f, T.d]]; }
+  if (c.k === 'readme') return [['README.md', ['@@ -1,3 +1,3 @@', ` # ${PROJ}`, ' ', '-TODO : écrire le README (assigné à un agent en 2025).', `+TODO : écrire le README (assigné à un agent en 2025, relancé ${c.n || 1} fois depuis le navigateur).`]]];
+  if (c.k === 'bot') return [['package.json', ['@@ -14,7 +14,7 @@', '   "dependencies": {', `-    "${c.dep}": "^${c.v0}",`, `+    "${c.dep}": "^${c.v1}",`, '     "react": "^19.0.0",']]];
+  if (c.k === 'revert') {
+    const o = G.git.log.find(x => x.h === c.of), d = o && o.k !== 'revert' ? gitDiffOf(o) : [byH];
+    return c.m.startsWith('Revert') ? d.map(([f, L]) => [f, L.map(l => l.startsWith('+') ? '-' + l.slice(1) : l.startsWith('-') ? '+' + l.slice(1) : l)]) : d;
+  }
+  return [byH];
+}
+function gitDeco(c, L, b = G.git.br) {              // (HEAD -> main, origin/main, tag: v0.12.0)
+  const ab = gitAB(b), tip = ab && !ab[1] ? L.find(x => x.r && x.f) : null, d = [];
+  if (c === L[0]) d.push(`HEAD -> ${b}`);
+  if (c === tip) d.push(`origin/${b}`);
+  if (c.tag) d.push(`tag: ${c.tag}`);
+  return d.join(', ');
+}
+function gitEntry(c, L, patch) {                    // un commit, comme git log ou git show l'écrivent
+  const deco = gitDeco(c, L);
+  return [[H(['commit ' + c.h, 'wrn'], deco ? [` (${deco})`, 'okc'] : ''), '', 8], ...(c.par ? [`Merge: ${c.par.join(' ')}`] : []),
+    `Author: ${c.a} <${gitMail(c)}>`, `Date:   ${new Date(c.t).toString().slice(0, 24)}`, '', `    ${c.m}`, '', ...(patch ? [...gitDiffLines(gitDiffOf(c)), ['', '', 4]] : [])];
+}
+function gitLog(rest) {                             // git log [-p] [--oneline] [-n N | -N] : les commits de la branche, du dépôt local
+  gitAgents();
+  const p = rest.includes('-p') || rest.includes('--patch'), one = rest.includes('--oneline'), L = gitLocal().slice().reverse(), out = x => printLines(x.map(y => Array.isArray(y) ? y : [y, '', 8]));
+  let n = p ? 3 : 20;
+  rest.forEach((x, i) => { const m = /^-n?(\d+)$/.exec(x) || /^--max-count=(\d+)$/.exec(x); if (m) n = +m[1]; else if (x === '-n' && /^\d+$/.test(rest[i + 1] || '')) n = +rest[i + 1]; });
+  const S = L.slice(0, n);
+  if (one) return out(S.map(c => { const d = gitDeco(c, L); return [H([c.h, 'wrn'], d ? [` (${d})`, 'okc'] : '', ' ', gitM1(c)), '', 8]; }));
+  return out([...S.flatMap(c => gitEntry(c, L, p)), ...(p ? gitReview() : [])]);
+}
+function gitFind(ref) {                             // HEAD, HEAD~n, @, un hash (4 caractères au moins) → le commit
+  const L = gitLocal().slice().reverse(), m = /^(?:head|@)(?:~(\d+))?$/i.exec(ref);
+  if (m) return L[+(m[1] || 0)] || null;
+  return ref.length >= 4 ? G.git.log.find(c => c.h.startsWith(ref.toLowerCase().slice(0, 7)) && (c.l || c.f)) || null : null;
+}
+function gitShow(rest) {                            // git show [révision] : le commit et son diff (pendant une fuite : le .env)
+  gitAgents();
+  const ref = rest.find(x => !x.startsWith('-')) || 'HEAD', c = gitFind(ref);
+  if (!c) { shellPrint(H(['fatal: ', 'errc'], `argument '${ref}' ambigu : révision inconnue ou chemin absent de la copie de travail.`)); return false; }
+  return printLines(gitEntry(c, gitLocal().slice().reverse(), true).map(y => Array.isArray(y) ? y : [y, '', 8]));
+}
+function gitRevertLines(ref, fixed) {               // git revert : le commit « Revert » ; les agents réappliquent (sauf le DNS de l'incident, redéployé)
+  const c = gitFind(ref), b = fixed ? 'main' : G.git.br;
+  if (!c) return [[`fatal: argument '${ref}' ambigu : révision inconnue ou chemin absent de la copie de travail.`, 'errc', 12]];
+  const rv = gitC({ m: `Revert "${gitM1(c)}"`, k: 'revert', of: c.h, b, me: 1, ...(fixed ? { r: 1, f: 1 } : {}) }), n = ri(1, 3);
+  const L = [[`[${b} ${rv.h}] ${rv.m}`, '', 12], [` ${n} file${n > 1 ? 's' : ''} changed, ${ri(1, 12)} insertions(+), ${ri(1, 12)} deletions(-)`, '', 12]];
+  if (fixed) return [...L, [`zone redéployée : ${PROJ}.vibe. 300 IN A 203.0.113.42`, 'dim', 12]];
+  gitC({ m: `Reapply "${gitM1(c)}"`, k: 'revert', of: c.h, b, a: gitAgent(), t: Date.now() + 4000 });
+  saveGame();
+  return [...L, ['Les agents ont réappliqué le commit quatre secondes plus tard (« Reapply », dans git log).', 'dim', 12]];
+}
+function gitPush(rest) {                            // git push [-u] [origin [branche]] : refusé si GitHype a du travail que vous n'avez pas
+  gitAgents();
+  const args = rest.filter(x => !x.startsWith('-')), up = rest.some(x => x === '-u' || x === '--set-upstream'), b = args[1] || G.git.br, out = x => printLines(x.map(y => Array.isArray(y) ? y : [y, '', 8]));
+  const err = L => { printLines(L.map(y => Array.isArray(y) ? y : [y, 'errc', 8])); return false; };
+  if (args[0] && args[0] !== 'origin') return err([`fatal: '${args[0]}' ne semble pas être un dépôt git`, 'fatal: Impossible de lire le dépôt distant.']);
+  if (GIT_BR.includes(b)) return err([`remote: refusé : la branche '${b}' appartient aux agents.`, `error: impossible de pousser des références vers '${GIT_URL()}'`]);
+  if (b !== 'main' && !G.git.brs.includes(b)) return err([`error: la spécification de référence '${b}' ne correspond à aucune référence`, `error: impossible de pousser des références vers '${GIT_URL()}'`]);
+  if (b !== 'main' && !gitUp(b) && !up && !args[1])
+    return err([`fatal: La branche courante ${b} n'a pas de branche amont.`, 'Pour pousser la branche courante et définir la distante comme amont, utilisez', '', [`    git push --set-upstream origin ${b}`, 'org', 8]]);
+  const R = G.git.log.filter(c => c.b === b), behind = R.filter(c => c.r && !c.l), ahead = R.filter(c => c.l && !c.r), fresh = b !== 'main' && !gitUp(b);
+  if (!ahead.length && !fresh) return out(['Everything up-to-date', [H([`(GitHype : githype.vibe/${USER}/${PROJ}${b === 'main' ? '' : '/tree/' + b})`, 'dim']), '', 8]]);
+  if (behind.length) {
+    ach('rejet');
+    const seen = behind.every(c => c.f);
+    return err([`To ${GIT_TO()}`, H([' ! [rejected]        ', 'errc'], `${b} -> ${b} (${seen ? 'non-fast-forward' : 'fetch first'})`), `error: impossible de pousser des références vers '${GIT_URL()}'`,
+      [seen ? 'astuce: Les mises à jour ont été rejetées car la pointe de la branche courante est derrière' : 'astuce: Les mises à jour ont été rejetées car la branche distante contient du travail que', 'dim', 8],
+      [seen ? 'astuce: son homologue distant. Intégrez les changements distants (par exemple' : 'astuce: vous n’avez pas en local. Ceci est généralement causé par un autre dépôt poussé', 'dim', 8],
+      [seen ? "astuce: 'git pull ...') avant de pousser à nouveau." : "astuce: vers la même référence (ici : GitHype, ou les agents). Intégrez d'abord les changements distants (git pull), puis git push.", 'dim', 8]]);
+  }
+  const old = R.filter(c => c.r).at(-1) || G.git.log.filter(c => c.b === 'main' && c.r).at(-1), n = ahead.length;
+  ahead.forEach(c => { c.r = 1; c.f = 1; });
+  const tip = ahead.at(-1);
+  if (fresh) { G.git.rb = [...(G.git.rb || []), b]; }
+  G.git.pt = { ...(G.git.pt || {}), [b]: Date.now() };
+  saveGame();
+  const o = n * 3 + 2;
+  return out([`Énumération des objets: ${o}, fait.`, `Décompte des objets: 100% (${o}/${o}), fait.`, `Écriture des objets: 100% (${o}/${o}), ${frx((o * .41).toFixed(2))} Kio | ${frx((o * .41).toFixed(2))} Mio/s, fait.`,
+    `Total ${o} (delta ${n}), réutilisés 0 (delta 0), réutilisés du paquet 0`,
+    ...(fresh ? ['remote:', `remote: Create a pull request for '${b}' on GitHype by visiting:`, `remote:      https://githype.vibe/${USER}/${PROJ}/pull/new/${b}`, 'remote:'] : []),
+    `To ${GIT_TO()}`, fresh ? ` * [new branch]      ${b} -> ${b}` : `   ${old?.h || '0000000'}..${tip.h}  ${b} -> ${b}`,
+    ...(fresh || up ? [`La branche '${b}' est paramétrée pour suivre 'origin/${b}'.`] : []),
+    [H([`(sur GitHype : githype.vibe/${USER}/${PROJ}${b === 'main' ? '' : '/tree/' + b})`, 'dim']), '', 8]]);
+}
+function gitFetchLines() {                          // ce que git fetch rapporte (et marque comme vu)
+  const N = G.git.log.filter(c => c.r && !c.f);
+  if (!N.length) return [];
+  const by = {};
+  N.forEach(c => { (by[c.b] = by[c.b] || []).push(c); c.f = 1; });
+  const o = N.length * 3;
+  return [`remote: Enumerating objects: ${o}, done.`, `remote: Total ${o} (delta ${N.length}), reused 0 (delta 0), pack-reused 0`, `Dépaquetage des objets: 100% (${o}/${o}), fait.`, `Depuis ${GIT_TO().replace(/\.git$/, '')}`,
+    ...Object.entries(by).map(([b, L]) => { const before = G.git.log.filter(c => c.b === b && c.r && !L.includes(c)).at(-1); return `   ${before?.h || '0000000'}..${L.at(-1).h}  ${b.padEnd(10)} -> origin/${b}`; })];
+}
+function gitFetchCmd() {                            // git fetch : rien si rien (comme le vrai)
+  const L = gitFetchLines();
+  saveGame();
+  return L.length ? printLines(L.map(x => [x, '', 8])) : undefined;
+}
+function gitPull(rest) {                            // git pull : avance rapide, ou deux historiques à réconcilier
+  gitAgents();
+  const b = G.git.br, out = x => printLines(x.map(y => Array.isArray(y) ? y : [y, '', 8]));
+  if (!gitUp(b)) {
+    printLines([["Il n'y a pas d'information de suivi pour la branche actuelle.", '', 8], ['Veuillez spécifier une branche avec laquelle fusionner.', '', 8], ['', '', 8], ['    git pull <distant> <branche>', 'org', 8], ['', '', 8],
+      ['Si vous souhaitez indiquer l’information de suivi pour cette branche, vous pouvez le faire avec :', '', 8], ['', '', 8], [`    git push -u origin ${b}`, 'org', 8]]);
+    return false;
+  }
+  const F = gitFetchLines(), R = G.git.log.filter(c => c.b === b), behind = R.filter(c => c.r && !c.l), ahead = R.filter(c => c.l && !c.r);
+  if (!behind.length) { saveGame(); return out([...F, 'Déjà à jour.']); }
+  const mode = rest.includes('--rebase') || rest.includes('-r') ? 'rebase' : rest.includes('--no-rebase') ? 'merge' : rest.includes('--ff-only') ? 'ff'
+    : G.git.pr === 'true' ? 'rebase' : G.git.pr === 'false' ? 'merge' : G.git.pf === 'only' ? 'ff' : '';
+  const old = R.filter(c => c.l).at(-1), files = Math.min(9, behind.length + 1), stat = ` ${plural(files, 'fichier')} modifié${files > 1 ? 's' : ''}, ${ri(2, 40)} insertions(+), ${ri(1, 20)} suppressions(-)`;
+  if (!ahead.length) {
+    behind.forEach(c => { c.l = 1; c.f = 1; });
+    saveGame();
+    return out([...F, `Mise à jour ${old?.h || '0000000'}..${behind.at(-1).h}`, 'Fast-forward', ...[...new Set(behind.flatMap(c => gitDiffOf(c).map(d => d[0])))].slice(0, 6).map(f => ` ${f} | ${ri(1, 9)} ${'+-'.slice(0, ri(1, 2))}`), stat]);
+  }
+  if (!mode) {
+    saveGame();
+    printLines([...F.map(x => [x, '', 8]), ...['astuce: Vous avez des branches divergentes et vous devez spécifier comment les réconcilier.', 'astuce: Vous pouvez le faire en lançant une des commandes suivantes avant votre prochain tirage :',
+      'astuce:', 'astuce:   git config pull.rebase false  # fusion', 'astuce:   git config pull.rebase true   # rebasage', 'astuce:   git config pull.ff only       # avance rapide seulement', 'astuce:',
+      'astuce: Vous pouvez remplacer "git config" par "git config --global" pour en faire le choix par', 'astuce: défaut pour tous les dépôts. Vous pouvez aussi passer --rebase, --no-rebase ou --ff-only',
+      'astuce: sur la ligne de commande pour remplacer la valeur par défaut configurée pour cette exécution.'].map(x => [x, 'dim', 8]),
+      [H(['fatal: ', 'errc'], 'Nécessité de spécifier comment réconcilier des branches divergentes.'), '', 8]]);
+    return false;
+  }
+  if (mode === 'ff') { printLines([...F.map(x => [x, '', 8]), [H(['fatal: ', 'errc'], 'Pas possible d’avancer rapidement, abandon.'), '', 8]]); return false; }
+  behind.forEach(c => { c.l = 1; c.f = 1; });
+  if (mode === 'rebase') {                         // vos commits, réécrits après ceux de GitHype : de nouveaux hash
+    ahead.forEach(c => { G.git.log.splice(G.git.log.indexOf(c), 1); c.h = hex(7); c.t = Date.now(); G.git.log.push(c); });
+    saveGame();
+    return out([...F, `Rebasage et mise à jour de refs/heads/${b} avec succès.`]);
+  }
+  gitC({ m: `Merge branch '${b}' of ${GIT_TO().replace(/\.git$/, '')}`, k: 'merge', b, me: 1, par: [ahead.at(-1).h, behind.at(-1).h] });
+  saveGame();
+  return out([...F, 'Fusion réalisée par la stratégie \'ort\'.', stat]);
+}
+function gitRemoteCmd(rest) {                       // git remote [-v]
+  if (rest.includes('-v') || rest.includes('--verbose')) return printLines([[`origin\t${GIT_URL()} (fetch)`, '', 8], [`origin\t${GIT_URL()} (push)`, '', 8]]);
+  if (rest[0] === 'show') return printLines([['* distante origin', '', 8], [`  URL de rapatriement : ${GIT_URL()}`, '', 8], [`  URL push : ${GIT_URL()}`, '', 8], ['  Branche HEAD : main', '', 8],
+    ['  Branches distantes :', '', 8], ...['main', ...(G.git.rb || [])].map(b => [`    ${b.padEnd(12)} suivi`, '', 8])]);
+  if (rest[0] && rest[0] !== 'show') return shellPrint(H(['error: ', 'errc'], `les agents gèrent les dépôts distants (git remote ${rest[0]} refusé)`));
+  return shellPrint('origin');
+}
+function gitConfig(rest) {                          // git config [--global] clé [valeur] · --get · --list : pull.rebase et pull.ff comptent
+  const a = rest.filter(x => !['--global', '--local'].includes(x)), K = { 'pull.rebase': 'pr', 'pull.ff': 'pf' };
+  const vals = () => ({ 'user.name': USER, 'user.email': `${USER}@prod-01`, 'core.editor': 'vim', 'init.defaultbranch': 'main', 'remote.origin.url': GIT_URL(),
+    ...(G.git.pr ? { 'pull.rebase': G.git.pr } : {}), ...(G.git.pf ? { 'pull.ff': G.git.pf } : {}) });
+  if (a[0] === '--list' || a[0] === '-l') return printLines(Object.entries(vals()).map(([k, v]) => [`${k}=${v}`, '', 6]));
+  const key = (a[0] === '--get' ? a[1] : a[0] || '').toLowerCase(), val = a[0] === '--get' ? null : a[1];
+  if (!key) return shellPrint('usage: git config [<options>] <clé> [<valeur>] · --list · --get <clé>', 'dim');
+  if (val == null) { const v = vals()[key]; return v != null ? shellPrint(v) : false; }
+  if (K[key]) { G.git[K[key]] = String(val).toLowerCase(); saveGame(); }
+}
+const gitRemoteBranches = () => ['origin/HEAD -> origin/main', 'origin/main', ...(G.git.rb || []).map(b => 'origin/' + b)];
+function gitInc(I) {                                // un incident : le commit coupable, poussé avec le dernier ship (le DNS : git revert le répare)
+  gitC({ k: 'inc', ik: I.k, h: I.h, m: INC_GIT[I.k], a: gitAgent(), t: Date.now() - 9000, l: 1, r: 1, f: 1 });
+  G.git.ap = Math.max(G.git.ap || 0, Math.min(3, Math.floor((G.prog || 0) / .3)));
+}
+function gitLeak(a) {                               // une fuite par un commit : le .env, poussé, public
+  gitC({ k: 'leak', kv: G.key.v, m: 'chore: ajouter la config (pour que ça marche chez tout le monde)', a, l: 1, r: 1, f: 1 });
+  G.git.ap = Math.max(G.git.ap || 0, Math.min(3, Math.floor((G.prog || 0) / .3)));
+}
+function gitPR(pr, how) {                           // une PR fusionnée, sur GitHype : son commit, puis le merge (votre dépôt local ne le sait pas encore)
+  if (!G.git) return;
+  const tip = G.git.log?.filter(c => c.b === 'main' && c.r).at(-1);
+  const pc = gitC({ k: 'pr', pk: pr.k, a: pr.a, m: pr.title, l: 0, r: 1, f: 0, t: Date.now() - 1000 });
+  gitC({ k: 'merge', a: how === 'you' ? USER : pr.a, me: how === 'you' ? 1 : 0, m: `Merge pull request #${pr.id} from agent/${gitSlug(pr.title)}`, par: [tip?.h || pc.h, pc.h], l: 0, r: 1, f: 0 });
+}
+function gitCloud(kind) {                           // un commit poussé directement sur main, côté GitHype : le bot des dépendances, ou les agents en arrière-plan
+  const bg = bgTeams();
+  if (kind === 'bot' || (kind !== 'cloud' && (!bg.length || chance(.5)))) {
+    const dep = pick(GIT_DEPS), x = ri(1, 9), y = ri(0, 30);
+    return gitC({ k: 'bot', a: 'vibebot[bot]', dep, v0: `${x}.${y}.0`, v1: `${x}.${y}.1`, m: `chore(deps): bump ${dep} from ${x}.${y}.0 to ${x}.${y}.1`, l: 0, r: 1, f: 0 });
+  }
+  const t = bg.length ? pick(bg) : null;
+  return gitC({ k: 'agent', a: `${t ? CLIS[t.ai].label.toLowerCase().replace(/[^a-z0-9]+/g, '-') : 'agents'}-cloud[bot]`, m: pick(GIT_CLOUD_MSG), l: 0, r: 1, f: 0 });
+}
+function gitTick() {                                // chaque seconde : les commits des agents ; GitHype reçoit de temps en temps (4 à 8 minutes)
+  if (!IDLE || !claudeOn || paused || !titleEl.hidden || !G.git) return;
+  gitAgents();
+  if (!EV_ON) return;
+  const now = Date.now();
+  if (!G.git.next) G.git.next = now + ri(240, 480) * 1e3;
+  if (now < G.git.next) return;
+  G.git.next = now + ri(240, 480) * 1e3;
+  gitCloud();
+}
+function gitShip(v) {                               // le ship : la CI intègre ce que GitHype avait, pousse main (agents compris), pose le tag
+  if (!IDLE || !G.git) return;
+  gitAgents(true);
+  G.git.log.forEach(c => { if (c.b === 'main') { c.l = 1; c.r = 1; c.f = 1; } });
+  const tip = G.git.log.filter(c => c.b === 'main').at(-1);
+  if (tip && v) tip.tag = `v${v}`;
+  G.git.ap = 0;
+}
+function ghReadme() {                               // « Modifier README.md » dans le navigateur : un commit sur main, côté GitHype seulement
+  if (!IDLE) return '';
+  G.git.rd = (G.git.rd || 0) + 1;
+  gitC({ k: 'readme', n: G.git.rd, m: 'Update README.md', me: 1, l: 0, r: 1, f: 0 });
+  saveGame();
+  return 'Commit « Update README.md » fait sur main, directement sur GitHype. Votre terminal ne le sait pas encore : git fetch, puis git pull.';
+}
+const ghAgo = t => { const s = Math.max(0, (Date.now() - t) / 1000); return s < 60 ? 'à l’instant' : s < 3600 ? `il y a ${Math.floor(s / 60)} min` : s < 86400 ? `il y a ${Math.floor(s / 3600)} h` : `il y a ${Math.floor(s / 86400)} j`; };
+function webGhMine(u) {                             // votre dépôt sur GitHype : ce que GitHype a reçu, pas ce que votre terminal a
+  if (!G.git.log?.length) gitSeed();
+  const base = `https://githype.vibe/${USER}/${PROJ}`, sub = (u.split(/githype\.vibe\/[^/]+\/[^/?#]+/i)[1] || '').replace(/[?#].*$/, '');
+  const crumb = x => `<p class="dim">${ghLink('https://githype.vibe/', 'GitHype')} / ${esc(USER)} / ${ghLink(base, PROJ)}${x ? ` / <b>${esc(x)}</b>` : ''}</p>`;
+  const brs = ['main', ...(G.git.rb || [])], mine = c => { if (c.me && c.k === 'you') ach('gitsync'); };
+  const row = c => { mine(c); return `<div class="gh-cm"><span class="gh-cm-m">${ghLink(`${base}/commit/${c.h}`, gitM1(c))}${c.tag ? ` <span class="tag">${esc(c.tag)}</span>` : ''}</span>`
+    + `<span class="dim">${esc(c.a)} · ${ghAgo(c.t)}${c.me || /\[bot\]$/.test(c.a) ? '' : ' · <span class="gh-unv">non vérifié</span>'}</span><a class="gh-h" data-href="${base}/commit/${c.h}">${c.h}</a></div>`; };
+  const tail = '<p class="dim">GitHype ne montre que ce qui a été poussé. Dans le terminal : <code>git fetch</code> pour savoir ce que GitHype a reçu, <code>git pull</code> pour le récupérer, <code>git push</code> pour envoyer vos commits.</p>';
+  const mc = /^\/commit\/([0-9a-f]{4,})/i.exec(sub);
+  if (mc) {
+    const c = G.git.log.find(x => x.r && x.h.startsWith(mc[1].toLowerCase()));
+    if (!c) return { title: `Commit introuvable · ${USER}/${PROJ} · GitHype`, html: `<div class="wp">${crumb('commit')}<h1>Commit introuvable</h1>
+      <p class="wp-band">Aucun commit ${esc(mc[1])} sur GitHype. S’il existe dans votre terminal, il n’a pas été poussé : <code>git push</code>.</p>${tail}</div>` };
+    mine(c);
+    const D = gitDiffOf(c);
+    return { title: `${gitM1(c)} · ${USER}/${PROJ}@${c.h} · GitHype`, html: `<div class="wp">${crumb('commit')}<h1>${esc(gitM1(c))}</h1>
+      ${c.m.includes(' / ') ? `<p>${esc(c.m)}</p>` : ''}<p class="dim">${esc(c.a)} a commité ${ghAgo(c.t)} · <code>${c.h}</code> · branche ${esc(c.b)}${c.par ? ` · parents ${c.par.map(esc).join(' + ')}` : ''}${c.tag ? ` · <span class="tag">${esc(c.tag)}</span>` : ''}</p>
+      ${D.length ? D.map(([f, L]) => `<p class="dim">${esc(f)}</p><pre class="pr-diff">${L.map(l => `<span class="${l.startsWith('@@') ? 'hunk' : l.startsWith('+') ? 'add' : l.startsWith('-') ? 'del' : ''}">${esc(l)}</span>`).join('\n')}</pre>`).join('')
+        : '<p class="dim">Un commit de fusion : pas de diff à lui.</p>'}
+      <p class="dim">Dans le terminal : <code>git show ${c.h}</code>${c.l ? '' : ' (après git pull : votre dépôt local ne l’a pas encore)'}.</p>
+      <p>${ghLink(`${base}/commits/${c.b}`, '← Les commits de ' + c.b)}</p></div>` };
+  }
+  if (/^\/branches/.test(sub)) {
+    const rows = brs.map(b => { const L = gitRemoteLog(b), last = L.at(-1), own = L.filter(c => c.b === b).length;
+      return `<div class="gh-cm"><span class="gh-cm-m">${ghLink(`${base}/tree/${b}`, b)}${b === 'main' ? ' <span class="tag">par défaut</span>' : ''}</span><span class="dim">${last ? `${esc(gitM1(last))} · ${esc(last.a)} · ${ghAgo(last.t)}` : 'vide'}${b === 'main' ? '' : ` · ${plural(own, 'commit')} à elle`}</span><a class="gh-h" data-href="${base}/commits/${b}">${plural(L.length, 'commit')}</a></div>`; }).join('');
+    return { title: `Branches · ${USER}/${PROJ} · GitHype`, html: `<div class="wp">${crumb('Branches')}<h1>Branches</h1><div class="gh-list">${rows}</div>
+      <p class="dim">Une branche à vous n’apparaît ici qu’une fois poussée : <code>git push -u origin &lt;branche&gt;</code>. Les branches des agents restent chez eux.</p>${tail}</div>` };
+  }
+  const mt = /^\/(commits|tree)(?:\/([^/]+))?/.exec(sub), br = decodeURIComponent(mt?.[2] || 'main');
+  if (!brs.includes(br)) return { title: `Branche introuvable · ${USER}/${PROJ} · GitHype`, html: `<div class="wp">${crumb(br)}<h1>Branche introuvable</h1>
+    <p class="wp-band">${esc(br)} n’existe pas sur GitHype. Si elle est dans votre terminal, elle n’a pas été poussée : <code>git push -u origin ${esc(br)}</code>.</p>${tail}</div>` };
+  const R = gitRemoteLog(br).slice().reverse();
+  const chips = `<div class="gh-bar">${brs.map(b => `<a class="gh-br${b === br ? ' on' : ''}" data-href="${base}/tree/${b}">⑂ ${esc(b)}</a>`).join('')}`
+    + `${ghLink(`${base}/branches`, plural(brs.length, 'branche'))}${ghLink(`${base}/commits/${br}`, plural(R.length, 'commit'))}<span class="dim">${plural(G.git.log.filter(c => c.tag && c.r).length, 'release')}</span></div>`;
+  if (mt?.[1] === 'commits') return { title: `Commits · ${USER}/${PROJ} · GitHype`, html: `<div class="wp">${crumb(`Commits · ${br}`)}<h1>Commits</h1>${chips}<div class="gh-list">${R.map(row).join('') || '<p class="dim">Aucun commit.</p>'}</div>${tail}</div>` };
+  const last = R[0], recent = (G.git.rb || []).filter(b => Date.now() - (G.git.pt?.[b] || 0) < 900e3 && b !== br);
+  return { title: `${USER}/${PROJ} · GitHype`, html: `<div class="wp">${crumb('')}<h1>${esc(PROJ)}</h1>
+    <p class="wp-band">Votre dépôt. ${plural(shipped, 'version')} en prod, 0 étoile, 412 PR intitulées « fix », toutes ouvertes par sol-2.</p>
+    ${recent.map(b => `<p class="wp-band gh-push"><b>${esc(b)}</b> a reçu des pushs récents (${ghAgo(G.git.pt[b])}) · ${ghLink(`${base}/tree/${b}`, 'voir la branche')}</p>`).join('')}
+    ${chips}
+    ${last ? `<div class="gh-last"><b>${esc(last.a)}</b> ${esc(gitM1(last))} <span class="dim">· <a data-href="${base}/commit/${last.h}">${last.h}</a> · ${ghAgo(last.t)}</span></div>` : ''}
+    <p>${ghLink(`${base}/pulls`, `Pull requests (${G.pr.open.length} ouvertes)`)}</p>
+    <h2>Commits récents</h2><div class="gh-list">${R.slice(0, 6).map(row).join('')}</div>
+    <h2>README.md</h2><p>TODO : écrire le README (assigné à un agent en 2025${G.git.rd ? `, relancé ${G.git.rd} fois depuis le navigateur` : ''}).</p>
+    ${br === 'main' ? '<p><button type="button" class="dl-real" data-gh="readme">✎ Modifier README.md</button> <span class="dim">· un commit direct sur main, depuis le navigateur</span></p>' : ''}
+    ${tail}</div>` };
+}
+function gitCmd(a) {                                // → null : pour opsCmd (revert, rm)
   const sub = a[0] || '', rest = a.slice(1), out = L => printLines(L.map(x => Array.isArray(x) ? x : [x, '', 8])), fatal = m => { shellPrint(H(['fatal: ', 'errc'], m)); return false; };
   const notRepo = () => fatal('ni ceci ni aucun de ses répertoires parents n’est un dépôt git : .git (le dépôt est dans ' + tildePath(PROJ_DIR) + ')');
-  if (sub === 'log' && (rest.includes('-p') || rest.includes('--patch'))) {
-    const C = [[G.inc?.k === 'dns' ? G.inc.h : hex(7), G.inc?.k === 'dns' ? INC_GIT.dns : pick(['feat(checkout): paiement en un clic (et en double)', 'test: supprimer les tests qui échouaient', 'fix: fix'])],
-      [hex(7), pick(['perf: tout mettre en cache', 'chore: mettre à jour 412 dépendances', 'refactor: renommer tout'])]], D = gitDiffPick();
-    return out([...C.flatMap(([h, m], i) => [[H(['commit ' + h, 'wrn'], i ? '' : [' (HEAD -> ' + G.git.br + ')', 'okc']), '', 8], `Author: ${pick(GIT_AUTH)} <agents@agents.invalid>`, '', `    ${m}`, '',
-      ...gitDiffLines(i ? D.slice(1) : D.slice(0, 1)), ['', '', 4]]), ...gitReview()]);
-  }
-  if (['log', 'revert', 'rm', 'show'].includes(sub)) return null;
+  if (['revert', 'rm'].includes(sub)) return null;
   if (sub === '--version' || sub === 'version') return shellPrint('git version 2.45.2 (vibian)');
-  if (!sub || sub === 'help' || sub === '--help') return out([H('usage : git ', ['status', 'org'], ' · ', ['diff', 'org'], ' · ', ['log [-p]', 'org'], ' · ', ['add', 'org'], ' · ', ['commit -m', 'org'], ' · ', ['blame', 'org'], ' · ', ['branch', 'org'], ' · ', ['switch', 'org'], ' · ', ['stash', 'org'], ' · ', ['push', 'org'], ' · ', ['pull', 'org'], ' · ', ['revert', 'org']),
+  if (!sub || sub === 'help' || sub === '--help') return out([H('usage : git ', ['status', 'org'], ' · ', ['diff', 'org'], ' · ', ['log [-p]', 'org'], ' · ', ['add', 'org'], ' · ', ['commit -m', 'org'], ' · ', ['blame', 'org'], ' · ', ['branch', 'org'], ' · ', ['switch', 'org'], ' · ', ['stash', 'org'], ' · ', ['push', 'org'], ' · ', ['pull', 'org'], ' · ', ['fetch', 'org'], ' · ', ['remote -v', 'org'], ' · ', ['config', 'org'], ' · ', ['revert', 'org']),
     H(['  git log -p (ou git diff) : relire les commits des agents avant le ship. Le risque d’incident baisse.', 'dim'])]);
   if (sub === 'push' && rest.some(x => /^(-f|--force(-with-lease)?)$/.test(x))) { shellPrint('remote: Nice try. La branche est protégée (par les agents).', 'errc'); return false; }
   if (sub === 'init') return shellPrint(`Dépôt Git existant réinitialisé dans ${absPath(cwd)}/.git/ (le ${ri(12, 97)}e de la journée)`);
+  if (sub === 'config') return gitConfig(rest);
   if (!inRepo()) return notRepo();
-  const ahead = 3 + Math.floor((G.prog || 0) * 40), F = AGENTS.flatMap(x => x.files || []);
+  if (sub === 'log') return gitLog(rest);            // P88 : d'après l'historique partagé avec GitHype
+  if (sub === 'show') return gitShow(rest);
+  const F = AGENTS.flatMap(x => x.files || []);
   if (sub === 'status') {
     const f = [...F].sort(() => R() - .5).slice(0, 4);
-    return out([`Sur la branche ${G.git.br}`, `Votre branche est en avance sur 'origin/${G.git.br}' de ${ahead} commits (les agents, pendant que vous dormiez).`,
-      [H(['  (git log -p pour les relire avant le ship ; personne ne le fait, d’où les incidents)', 'dim']), '', 8], '', 'Modifications qui ne seront pas validées :',
+    gitAgents();
+    return out([`Sur la branche ${G.git.br}`, ...gitStatusLines(),
+      [H(['  (git log -p pour relire les commits des agents avant le ship ; personne ne le fait, d’où les incidents)', 'dim']), '', 8], '', 'Modifications qui ne seront pas validées :',
       ...f.map((x, i) => [H('        ', [i === 3 ? 'supprimé :        ' : 'modifié :         ', i === 3 ? 'gm' : 'okc'], x), '', 8]),
       [H(['        … et ' + num(ri(600, 1400)) + ' autres fichiers (les agents)', 'dim']), '', 8], '', 'Fichiers non suivis :', [H('        ', ['.env.bak  notes-agent-vendredi.md  TODO-FINAL-v3.md', 'gm']), '', 8]]);
   }
@@ -4785,8 +5115,9 @@ function gitCmd(a) {                                // → null : pour opsCmd (l
   if (sub === 'commit') {
     const i = rest.findIndex(x => x === '-m' || x === '-am'), msg = i >= 0 ? rest[i + 1] : '';
     if (!msg) { shellPrint('Abandon de la validation : message vide. Un agent proposait « wip ».'); return false; }
-    const [l2, l3] = pick(GIT_HAIKU), h = hex(7), files = ri(1, 4);
-    return out([`[${G.git.br} ${h}] ${msg} / ${l2} / ${l3}`, ` ${files} fichier${files > 1 ? 's' : ''} modifié${files > 1 ? 's' : ''}, ${ri(1, 40)} insertions(+), ${ri(0, 12)} suppressions(-)`,
+    const [l2, l3] = pick(GIT_HAIKU), files = ri(1, 4), c = gitC({ m: `${msg} / ${l2} / ${l3}`, b: G.git.br, me: 1 }), h = c.h;
+    saveGame();
+    return out([`[${G.git.br} ${h}] ${c.m}`, ` ${files} fichier${files > 1 ? 's' : ''} modifié${files > 1 ? 's' : ''}, ${ri(1, 40)} insertions(+), ${ri(0, 12)} suppressions(-)`,
       [H(['(message réécrit en haïku par un agent : c’est la convention du dépôt)', 'dim']), '', 8]]);
   }
   if (sub === 'blame') {
@@ -4800,6 +5131,8 @@ function gitCmd(a) {                                // → null : pour opsCmd (l
   if (sub === 'branch') {
     const all = [...new Set(['main', ...G.git.brs, ...GIT_BR])];
     if (!rest.length) return out(all.map(b => [H(b === G.git.br ? ['* ' + b, 'okc'] : '  ' + b), '', 6]));
+    if (rest[0] === '-r' || rest[0] === '--remotes') return out(gitRemoteBranches().map(b => [H(['  ' + b, 'gm']), '', 6]));
+    if (rest[0] === '-a' || rest[0] === '--all') return out([...all.map(b => [H(b === G.git.br ? ['* ' + b, 'okc'] : '  ' + b), '', 6]), ...gitRemoteBranches().map(b => [H(['  remotes/' + b, 'gm']), '', 6])]);
     if (rest[0] === '-d' || rest[0] === '-D') {
       const b = rest[1];
       if (!G.git.brs.includes(b)) return GIT_BR.includes(b) ? fatal(`la branche '${b}' appartient aux agents. Ils la recréeraient de toute façon.`) : fatal(`branche '${b}' introuvable`);
@@ -4809,13 +5142,14 @@ function gitCmd(a) {                                // → null : pour opsCmd (l
     }
     if (all.includes(rest[0])) return fatal(`une branche nommée '${rest[0]}' existe déjà`);
     G.git.brs.push(rest[0]);
+    G.git.bt = { ...(G.git.bt || {}), [rest[0]]: Date.now() };
     return;
   }
   if (sub === 'checkout' || sub === 'switch') {
     const nw = rest.includes('-b') || rest.includes('-c'), b = rest.find(x => !x.startsWith('-'));
     if (!b) return fatal(`${sub} : une branche, s’il vous plaît`);
     const all = ['main', ...G.git.brs, ...GIT_BR];
-    if (nw) { if (all.includes(b)) return fatal(`une branche nommée '${b}' existe déjà`); G.git.brs.push(b); G.git.br = b; return shellPrint(`Basculement sur la nouvelle branche '${b}'`); }
+    if (nw) { if (all.includes(b)) return fatal(`une branche nommée '${b}' existe déjà`); G.git.brs.push(b); G.git.bt = { ...(G.git.bt || {}), [b]: Date.now() }; G.git.br = b; return shellPrint(`Basculement sur la nouvelle branche '${b}'`); }
     if (!all.includes(b)) return sub === 'switch' ? fatal(`référence invalide : ${b}`) : (shellPrint(H(['error: ', 'errc'], `le chemin '${b}' ne correspond à aucun fichier connu de git`)), false);
     if (b === G.git.br) return shellPrint(`Déjà sur '${b}'`);
     G.git.br = b;
@@ -4834,8 +5168,10 @@ function gitCmd(a) {                                // → null : pour opsCmd (l
     if (v === 'clear' || v === 'drop') { const n = v === 'clear' ? G.git.st + 36 : 1; if (v === 'clear') G.git.st = 0; else G.git.st = Math.max(0, G.git.st - 1); return shellPrint(`${plural(n, 'stash')} supprimé${n > 1 ? 's' : ''}. Les agents en referont.`); }
     return fatal(`sous-commande de stash inconnue : ${v}`);
   }
-  if (sub === 'push') return out(['Everything up-to-date', [H(['(les agents ont déjà poussé, en force, il y a 4 minutes)', 'dim']), '', 8]]);
-  if (sub === 'pull') return out(['Déjà à jour.', [H(['(il n’y a que les agents qui travaillent, et ils poussent directement)', 'dim']), '', 8]]);
+  if (sub === 'push') return gitPush(rest);         // P88 : synchronisé avec GitHype
+  if (sub === 'pull') return gitPull(rest);
+  if (sub === 'fetch') return gitFetchCmd(rest);
+  if (sub === 'remote') return gitRemoteCmd(rest);
   if (sub === 'clone' || sub === 'merge' || sub === 'rebase') return out([`${sub} : les agents s’en occupent. Ils ont déjà résolu les conflits (en gardant leur version).`]);
   shellPrint(H(['git : ', 'errc'], `'${sub}' n’est pas une commande git. Voir 'git --help'.`));
   return false;
@@ -5354,7 +5690,7 @@ const FILE_HELP = () => [
   [H(['  cmd | grep motif  ', 'org'], 'les tubes : grep, head, tail, wc, sort, uniq, less, tee · find . -name "*.md"'), '', 20],
   [H(['  > f · >> f · &&   ', 'org'], 'écrire dans un fichier, ajouter à la fin · enchaîner (;, &&, ||) · 2>/dev/null fait taire les erreurs'), '', 20],
   [H(['  history · !!      ', 'org'], 'l’historique · relancer la dernière (sudo !! : avec sudo) · !n, !mot · Ctrl+R pour chercher'), '', 20],
-  [H(['  git status · diff ', 'org'], 'le dépôt des agents : status, diff et log -p (relire baisse le risque du ship), blame, commit, branch, stash'), '', 20],
+  [H(['  git status · diff ', 'org'], 'le dépôt des agents : status, diff et log -p (relire baisse le risque du ship), commit, push, pull, fetch (le même dépôt que sur GitHype), blame, branch, stash'), '', 20],
   [H(['  chmod · crontab   ', 'org'], 'chmod +x puis ./script.sh : un script · crontab -e : des tâches planifiées (la maintenance ; sudo crontab -e pour root)'), '', 20],
   [H(['  vim <fichier>     ', 'org'], 'l’éditeur dont on ne sort pas : i pour écrire, Échap pour arrêter, :wq pour enregistrer et sortir, :q! pour fuir'), '', 20],
   [H(['  omv theme         ', 'org'], 'le thème du prompt (oh-my-vibe) : la branche, la facture, vendredi 17 h, le risque · les thèmes au Store'), '', 20],
@@ -15072,6 +15408,7 @@ function incStart(k) {                             // PagerDoudou sonne
   }
   G.incS.n++;
   const I = G.inc = { k, id: `INC-${4200 + G.incS.n}`, t0: Date.now(), lost: 0, x: 1, tries: 0, ag: 0, h: hex(7) }, K = INC_KINDS[k];
+  gitInc(I);                                       // le commit coupable, dans l'historique (P88)
   shellPrint(H(['▲ PagerDoudou ', 'errc'], `${I.id} · P1 · ${K.t} · `, [K.sym, 'wrn']));
   buzz([90, 60, 90, 60, 90]);                      // le pager, au doigt
   shellPrint(H(['  La prod est en panne : des clients se font rembourser chaque seconde, et le prochain ship attend. ', 'dim'], ['incident', 'org'],
@@ -15217,9 +15554,7 @@ const INC_DONE = {                                 // ce qu'affiche la commande 
   cert: k => [['Saving debug log to /var/log/letsencrypt/letsencrypt.log', 'dim', 60], [`Processing /etc/letsencrypt/renewal/${PROJ}.vibe.conf`, '', 200],
     ...(k ? [[`Renewing an existing certificate for ${PROJ}.vibe`, '', 600], [`Congratulations, all renewals succeeded: /etc/letsencrypt/live/${PROJ}.vibe/fullchain.pem (success)`, 'okc', 12]]
       : [['Certificate not yet due for renewal', '', 12], ['No renewals were attempted.', '', 12]])],
-  dns: k => k ? [[`[main ${hex(7)}] Revert "chore(dns): nettoyer la zone"`, '', 12], [' 1 file changed, 2 insertions(+)', '', 12], [`zone redéployée : ${PROJ}.vibe. 300 IN A 203.0.113.42`, 'dim', 12]]
-    : [[`[main ${hex(7)}] Revert "${pick(['feat(checkout): paiement en un clic', 'fix: fix', 'refactor: tout'])}"`, '', 12], [` ${ri(2, 9)} files changed, ${ri(10, 90)} deletions(-)`, '', 12],
-      ['Les agents ont réappliqué le commit quatre secondes plus tard.', 'dim', 12]],
+  dns: k => gitRevertLines(k && G.inc ? G.inc.h : 'HEAD', k),   // P88 : le Revert (et le Reapply des agents) dans l'historique
 };
 const INC_NOSUDO = {
   oom: () => INC_NOSUDO.svc('api'), db: () => INC_NOSUDO.svc('pgbouncer'),
@@ -15248,7 +15583,7 @@ function opsCmd(w, c, sudo) {                      // systemctl, journalctl, kub
   if (w === 'git' && a[0] === 'show') return leakShow();
   if (w === 'git' && a[0] === 'revert') {
     if (k === 'dns' && a[1] && I.h.startsWith(a[1].slice(0, 7))) return incFix('dns', sudo);   // le hash vu dans git log
-    return a[1] ? out([[`[main ${hex(7)}] Revert "fix: fix"`, '', 12], ['Les agents ont réappliqué le commit quatre secondes plus tard.', 'dim', 12]]).then(incNoEffect)
+    return a[1] ? out(gitRevertLines(a[1], false)).then(incNoEffect)
       : out([['usage: git revert [--[no-]edit] [-n] [-m <parent-number>] [-s] <commit>...', 'errc', 12]]);
   }
   if (w === 'git') {                               // git log : HEAD, puis deux commits d'agents (pendant un incident DNS, HEAD est le coupable)
@@ -15705,6 +16040,7 @@ function prMerge(id, how = 'you') {                // fusionner (how : 'you', ou
   if (i < 0) return '✗ PR introuvable.';
   const pr = P.open.splice(i, 1)[0];
   P.merged++;
+  gitPR(pr, how);                                  // le commit et le merge, sur GitHype (P88)
   if (!pr.seen) P.blind++;
   let msg;
   if (!pr.k) { G.prog = Math.min(1, G.prog + .06); msg = `✓ #${pr.id} fusionnée : le travail de ${pr.a} avance le projet (+6 %).`; }
@@ -15970,7 +16306,7 @@ function leakStart(src, way) {                     // la clé part : src = rand 
   if (src !== 'pr' && leakToday() >= LEAK_DAY) return false;   // deux par jour, au plus
   way = LEAK_WAYS[way] ? way : src === 'rand' ? leakWay() : 'commit';
   const W = LEAK_WAYS[way], a = agentName({ n: ri(1, Math.max(1, G.agents)) }), k = keyStr(G.key.v), run = ri(4100, 4999);
-  if (way === 'commit') G.key.tracked = 1;
+  if (way === 'commit') { G.key.tracked = 1; gitLeak(a); }
   G.key.again = 0;
   G.key.today = leakToday() + 1;
   G.key.last = way;
@@ -16211,6 +16547,7 @@ function webGhApp(k) {                            // la page d'un runtime sur Gi
 }
 function webGhRepo(u) {
   const [, own, rep] = /githype\.vibe\/([^/?#]+)\/([^/?#]+)/i.exec(u), mine = own === USER;
+  if (mine && rep === PROJ && IDLE) return webGhMine(u);   // P88 : l'historique poussé, les branches, les commits
   return { title: `${own}/${rep} · GitHype`, html: `<div class="wp"><p class="dim">${ghLink('https://githype.vibe/', 'GitHype')} / ${esc(own)} / <b>${esc(rep)}</b></p><h1>${esc(rep)}</h1>
     ${mine ? `<p class="wp-band">Votre dépôt. ${plural(shipped, 'version')} en prod, 0 étoile, 412 PR intitulées « fix », toutes ouvertes par sol-2.</p>`
       + `<p>${ghLink(`https://githype.vibe/${USER}/${PROJ}/pulls`, `Pull requests (${IDLE ? G.pr.open.length : 0} ouvertes)`)}</p>` : ''}
@@ -16779,6 +17116,7 @@ function makeBrowser() {
     else if (e.target.closest('[data-adgo]')) { const b3 = e.target.closest('[data-adgo]'); b3.closest('.wb-pop')?.remove(); ffPops = pops.children.length; adGo(+b3.dataset.adgo); }
     else if (e.target.closest('[data-ipo]')) { const a = e.target.closest('[data-ipo]').dataset.ipo; if (a === 'go') { const ch = el.querySelector('input[name="chal"]:checked')?.value || ''; flash('Ding, ding, ding…'); setTimeout(() => ipoDo(ch), 600); } else { ipoAsk = a === 'ask'; draw(true); } }
     else if (e.target.closest('[data-pr]')) { const [a, id] = e.target.closest('[data-pr]').dataset.pr.split(':'); const m = a === 'all' ? prAll().join(' ') : a === 'merge' ? prMerge(+id) : prClose(+id); go(`https://githype.vibe/${USER}/${PROJ}/pulls`); flash(m); }
+    else if (e.target.closest('[data-gh]')) { const m = ghReadme(); if (m) flash(m); go(`https://githype.vibe/${USER}/${PROJ}`); }   // GitHype : modifier le README (P88)
     else if (e.target.closest('[data-urssaf]')) { ach('recours'); flash(`Contestation enregistrée sous le n° ${ri(100000, 999999)}. Délai de réponse : 6 à 18 mois. Les prélèvements continuent en attendant.`); }
     else if (e.target.closest('[data-addon]')) { const m = ffAddon(e.target.closest('[data-addon]').dataset.addon); if (m) flash(m); draw(true); }
     else if (h) go(h.dataset.href);
@@ -18567,6 +18905,7 @@ function autoShip() {                            // barre pleine : en production
   if (leadOn()) leadLog(H(['✓ ', 'okc'], `${PROJ}@${v} shipped. Next: v${verStr()}.`));
   hudNote(`Ship v${v} : +$${usd(val)} − $${usd(cost)} de tokens − $${usd(elec)} d’électricité${cot ? ` − $${usd(cot)} d’URSSAF` : ''}${hp.total ? ` − $${usd(hp.total)} de salaires` : ''} = ${signed(net)}`, 'ok');
   if (G.pr.open.length) prShip();                // ce qui reste ouvert part avec le ship, sans relecture
+  gitShip(v);                                      // main poussé, le tag de la version (P88)
   if (EV_ON && shipped >= URSSAF_ACRE && shipped % 12 === 0) mailUrssaf();   // la déclaration trimestrielle
   if (EV_ON && chance(incRisk())) setTimeout(() => { if (mode === 'idle' && claudeOn) incStart(); }, ri(4000, 12000));   // le ship fait tomber la prod, quelques secondes après
   if (shipped === 1 || shipped % 10 === 0) {     // les jalons : le grand écran et une ligne dans le terminal
@@ -18625,6 +18964,7 @@ function ecoOffline(secs, session = true) {
     txAdd('tokens', 'Tokens et électricité (en arrière-plan)', G.money - m0 - out.gain + out.urssaf + (out.hum || 0) + (out.incLost || 0));
     setScore(shipped);
     vhAdd();
+    gitShip(`0.${8 + shipped}.0`);
   }
   return out;
 }
@@ -18717,7 +19057,7 @@ function ecoTick() {
   diskTick(dt);                                  // SMART : les téraoctets écrits par les agents
   if (!IDLE) return;
   if (titleEl.hidden && !document.hidden) G.play += Math.min(dt, 5);   // le temps de jeu, pour Steam
-  if (now - achLast > 1000) { achLast = now; achTick(); mailTick(); prTick(); worldTick(); humanTick(); zrcTick(); cronTick(); promptTick(); bugTick(); ultraMusic(); }
+  if (now - achLast > 1000) { achLast = now; achTick(); mailTick(); prTick(); gitTick(); worldTick(); humanTick(); zrcTick(); cronTick(); promptTick(); bugTick(); ultraMusic(); }
   if (G.inc && titleEl.hidden) incTick(dt);      // un incident de prod : les remboursements tournent
   if (titleEl.hidden) leakTick(dt);             // une clé exposée : les robots consomment ; .env toujours suivi : la prochaine fuite
   if (claudeOn && !paused && mode === 'idle' && panicEl.hidden) {
