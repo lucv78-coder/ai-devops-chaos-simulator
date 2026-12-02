@@ -8345,7 +8345,7 @@ function nprocCmd(a) { shellPrint(String(part('cpu').thr)); }   // nproc, nproc 
 
 /* ---------- le vrai sudo (P83) ----------
    Le premier sudo fait choisir un mot de passe (passwd le change), avec l'avertissement : pas un vrai mot de passe, il reste dans ce
-   navigateur (haché, mais un jeu n'est pas un coffre-fort) et part avec un export de la partie. Ensuite, sudo le demande, sans écho, comme
+   navigateur (haché, mais un jeu n'est pas un coffre-fort). Ensuite, sudo le demande, sans écho, comme
    un vrai terminal : « Désolé, essayez de nouveau. », trois essais au plus ; réussi, il vaut 15 minutes, dans ce terminal seulement (un
    ticket par terminal, comme tty_tickets). sudo -k (ou -K) l'oublie, -v le renouvelle, -l liste les droits, -n ne demande rien ; le sermon
    de la première fois. su : root est verrouillé, comme sur Ubuntu. Sous Playwright, sudo ne demande rien (comme NOPASSWD), sauf avec &sudo=1. */
@@ -8390,7 +8390,7 @@ const SUDO_LECTURE = [['', '', 0], ['Nous espérons que vous avez reçu les inst
   ['Cela se résume généralement à ces trois choses :', '', 0], ['', '', 0], ['    #1) Respectez la vie privée des autres.', '', 0], ['    #2) Réfléchissez avant de taper.', '', 0],
   ['    #3) De grands pouvoirs confèrent de grandes responsabilités.', '', 0], ['', '', 0], ['(L’administrateur système local, c’est vous. Les agents ont lu « grands pouvoirs ».)', 'dim', 0], ['', '', 0]];
 async function passwdSet(first, root = false) {    // choisir le mot de passe (le premier sudo, ou passwd) : avec l'avertissement
-  shellPrint(H(['⚠ Ne mettez pas un vrai mot de passe. ', 'wrn'], ['Il reste dans ce navigateur (haché, mais un jeu n’est pas un coffre-fort) et part avec un export de la partie. « vendredi » fera très bien l’affaire.', 'dim']));
+  shellPrint(H(['⚠ Ne mettez pas un vrai mot de passe. ', 'wrn'], ['Il reste dans ce navigateur (haché, mais un jeu n’est pas un coffre-fort). « vendredi » fera très bien l’affaire.', 'dim']));
   if (first) shellPrint(H(`Aucun mot de passe n’est défini pour ${USER} : choisissez-en un (au moins 6 caractères ; `, ['passwd', 'org'], ' le changera).'));
   for (let i = 0; i < 3; i++) {
     const a = await pwAsk('Nouveau mot de passe : ');

@@ -290,7 +290,7 @@ footer p + p { margin-top: .5em; }
     <p class="meta"><span class="n">#105</span><span class="v">alpha 0.105</span><time datetime="2026-11-02T18:24">02 nov. 2026 · 18 h 24</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/cfbf822">cfbf822</a><span>19 818 → 19 954 lignes</span></p>
     <h2 id="t105"><a href="#sudo-vrai">sudo, le vrai : votre mot de passe</a></h2>
     <ul>
-      <li>Le premier sudo fait choisir un mot de passe (6 caractères au moins, à retaper), avec un avertissement : n’y mettez pas un vrai mot de passe. Il reste dans ce navigateur (haché, mais un jeu n’est pas un coffre-fort) et part avec un export de la partie. « vendredi » fera très bien l’affaire. passwd le change.</li>
+      <li>Le premier sudo fait choisir un mot de passe (6 caractères au moins, à retaper), avec un avertissement : n’y mettez pas un vrai mot de passe. Il reste dans ce navigateur (haché, mais un jeu n’est pas un coffre-fort), et un export de la partie ne l’emporte pas. « vendredi » fera très bien l’affaire. passwd le change.</li>
       <li>Ensuite, sudo le demande comme un vrai terminal : rien de ce que vous tapez ne s’affiche, ni ne va dans l’historique (au doigt, le clavier ne le retient pas). « Désolé, essayez de nouveau. », trois essais, Ctrl+C pour abandonner ; la première fois, le sermon de l’administrateur système (c’est vous).</li>
       <li>Réussi, il vaut quinze minutes, dans ce terminal seulement : un autre terminal redemande. sudo -k l’oublie, sudo -l liste vos droits (et la règle qu’un agent s’est ajoutée), sudo -n ne demande rien. su : root est verrouillé, comme sur Ubuntu. Les faux « mot de passe deviné par un agent » disparaissent. Un succès caché.</li>
     </ul>
