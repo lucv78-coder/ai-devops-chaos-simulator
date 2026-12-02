@@ -137,9 +137,9 @@ footer p + p { margin-top: .5em; }
   </nav>
 
   <div class="stats" role="list" aria-label="En chiffres">
-    <div role="listitem"><b>111</b><span>mises à jour</span></div>
-    <div role="listitem"><b>251 h 44</b><span>du premier au dernier commit</span></div>
-    <div role="listitem"><b>6 492 → 21 255</b><span>lignes dans index.html</span></div>
+    <div role="listitem"><b>112</b><span>mises à jour</span></div>
+    <div role="listitem"><b>252 h 43</b><span>du premier au dernier commit</span></div>
+    <div role="listitem"><b>6 492 → 21 458</b><span>lignes dans index.html</span></div>
     <div role="listitem"><b>0</b><span>ligne relue (stable)</span></div>
   </div>
   <p class="legend"><b class="p">+</b> ajouté · <b class="t">~</b> modifié · <b class="m">−</b> retiré</p>
@@ -147,6 +147,7 @@ footer p + p { margin-top: .5em; }
   <nav class="toc" aria-labelledby="toc-t">
     <h2 id="toc-t">Sommaire</h2>
     <ol>
+      <li><span class="n">#112</span><time datetime="2026-11-03T00:10">00 h 10</time><a href="#captchat">CAPTCHAT : les sites de Firefaux veulent savoir si vous êtes un agent</a></li>
       <li><span class="n">#111</span><time datetime="2026-11-02T23:11">23 h 11</time><a href="#commandes-troll">Les commandes client troll : négocier, confier à un agent, l’avenant</a></li>
       <li><span class="n">#110</span><time datetime="2026-11-02T22:51">22 h 51</time><a href="#git-synchronise">git synchronisé : le terminal et GitHype, un seul historique</a></li>
       <li><span class="n">#109</span><time datetime="2026-11-02T22:31">22 h 31</time><a href="#achat-1-clic">L’achat en 1 clic : le panier se vide en se payant</a></li>
@@ -261,8 +262,23 @@ footer p + p { margin-top: .5em; }
     </ol>
   </nav>
 
-  <article class="maj latest" id="commandes-troll" aria-labelledby="t111">
-    <p class="meta"><span class="n">#111</span><span class="new">dernière</span><span class="v">alpha 0.111</span><time datetime="2026-11-02T23:11">02 nov. 2026 · 23 h 11</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/e685a37">e685a37</a><span>21 135 → 21 255 lignes</span></p>
+  <article class="maj latest" id="captchat" aria-labelledby="t112">
+    <p class="meta"><span class="n">#112</span><span class="new">dernière</span><span class="v">alpha 0.112</span><time datetime="2026-11-03T00:10">03 nov. 2026 · 00 h 10</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/c39c845">c39c845</a><span>21 255 → 21 458 lignes</span></p>
+    <h2 id="t112"><a href="#captchat">CAPTCHAT : les sites de Firefaux veulent savoir si vous êtes un agent</a></h2>
+    <ul>
+      <li>Au hasard, une page sur seize environ, un site de Firefaux s’interpose : « Vérifions que vous n’êtes pas un agent ». Une sur cinq sur telecharge.vibe, deux fois plus quand uBlock bloque les traqueurs (c’est suspect). Jamais deux à moins de deux minutes ; réussi, le site vous croit dix minutes.</li>
+      <li>Les défis : la case « Je ne suis pas un agent » (refusée si des agents tournent sur la machine), tous les chats et rien qu’eux (le tigre est un grand chat, pas un chat ; 💬 est un chat en anglais), un mot déformé, un calcul que l’agent rate avec aplomb. Le store des agents, lui, veut la preuve que vous êtes un agent.</li>
+      <li>Le défi audio aide un peu (un aspirateur couvre une lettre). « Faire résoudre par un agent » coûte quelques centimes de tokens : il réussit, coche tout « pour être sûr », ou fait bannir votre IP 30 s. Trois échecs : 30 s de blocage.</li>
+      <li>Une fois sur trois : « Merci. Encore un, pour être sûr. » Deux succès, dont un caché.</li>
+    </ul>
+    <blockquote>« Un agent a passé le captcha en 0,2 s. Le site l’a reconnu humain. Il en a profité pour commander une RTX 4090, en 1 clic. »<cite>l’agent, 00 h 10</cite></blockquote>
+    <div class="shots">
+      <figure><a href="assets/screen-captchat.png" title="Voir en grand"><img src="assets/screen-captchat.png" width="900" height="540" loading="lazy" alt="Firefaux sur matos.vibe, remplacé par la page de CAPTCHAT : « Vérifions que vous n’êtes pas un agent », le message « Le tigre est un grand chat. Pas un chat. », une grille de neuf cases (des chats, un lion, un raton laveur, un renard, un léopard) dont deux chats cochés, le bouton Vérifier, puis Défi audio, Autre défi, Faire résoudre par un agent, et « 1 échec sur 3 »."></a><figcaption>CAPTCHAT : tous les chats, rien que les chats.</figcaption></figure>
+    </div>
+  </article>
+
+  <article class="maj" id="commandes-troll" aria-labelledby="t111">
+    <p class="meta"><span class="n">#111</span><span class="v">alpha 0.111</span><time datetime="2026-11-02T23:11">02 nov. 2026 · 23 h 11</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/e685a37">e685a37</a><span>21 135 → 21 255 lignes</span></p>
     <h2 id="t111"><a href="#commandes-troll">Les commandes client troll : négocier, confier à un agent, l’avenant</a></h2>
     <ul>
       <li>De nouvelles commandes dans le courrier, toutes urgentes depuis hier : un site comme Amazon pour quelques ships, le logo plus gros mais plus petit, une IA qui va aux réunions à votre place, les CGV en alexandrins, une appli payée en visibilité, ou en vibecoins au cours du jour.</li>
