@@ -137,9 +137,9 @@ footer p + p { margin-top: .5em; }
   </nav>
 
   <div class="stats" role="list" aria-label="En chiffres">
-    <div role="listitem"><b>115</b><span>mises à jour</span></div>
-    <div role="listitem"><b>274 h 41</b><span>du premier au dernier commit</span></div>
-    <div role="listitem"><b>6 492 → 22 658</b><span>lignes dans index.html</span></div>
+    <div role="listitem"><b>116</b><span>mises à jour</span></div>
+    <div role="listitem"><b>276 h 00</b><span>du premier au dernier commit</span></div>
+    <div role="listitem"><b>6 492 → 23 514</b><span>lignes dans index.html</span></div>
     <div role="listitem"><b>0</b><span>ligne relue (stable)</span></div>
   </div>
   <p class="legend"><b class="p">+</b> ajouté · <b class="t">~</b> modifié · <b class="m">−</b> retiré</p>
@@ -147,6 +147,7 @@ footer p + p { margin-top: .5em; }
   <nav class="toc" aria-labelledby="toc-t">
     <h2 id="toc-t">Sommaire</h2>
     <ol>
+      <li><span class="n">#116</span><time datetime="2026-11-03T23:27">23 h 27</time><a href="#fsys">Les systèmes de fichiers : mount, df -i, fsck, ln</a></li>
       <li><span class="n">#115</span><time datetime="2026-11-03T22:08">22 h 08</time><a href="#jobs">Le contrôle des tâches : &, Ctrl+Z, fg, bg</a></li>
       <li><span class="n">#114</span><time datetime="2026-11-03T21:19">21 h 19</time><a href="#procsys">/proc et /sys : tout est fichier</a></li>
       <li><span class="n">#113</span><time datetime="2026-11-03T20:20">20 h 20</time><a href="#dmesg">dmesg : le journal du noyau</a></li>
@@ -265,8 +266,23 @@ footer p + p { margin-top: .5em; }
     </ol>
   </nav>
 
-  <article class="maj latest" id="jobs" aria-labelledby="t115">
-    <p class="meta"><span class="n">#115</span><span class="new">dernière</span><span class="v">alpha 0.115</span><time datetime="2026-11-03T22:08">03 nov. 2026 · 22 h 08</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/8b98602">8b98602</a><span>22 262 → 22 658 lignes</span></p>
+  <article class="maj latest" id="fsys" aria-labelledby="t116">
+    <p class="meta"><span class="n">#116</span><span class="new">dernière</span><span class="v">alpha 0.116</span><time datetime="2026-11-03T23:27">03 nov. 2026 · 23 h 27</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/a4fc811">a4fc811</a><span>22 658 → 23 514 lignes</span></p>
+    <h2 id="t116"><a href="#fsys">Les systèmes de fichiers : mount, df -i, fsck, ln</a></h2>
+    <ul>
+      <li>lsblk, blkid, sudo fdisk -l : le disque du PC (sda, nvme0n1, ou quatre NVMe en RAID 0 sous md0), celui de Windows, et une clé USB « trouvée sur le parking » qu’un agent a branchée pour voir. sudo mount /dev/sdc1 /mnt, ou udisksctl mount sans sudo ; umount répond « cible occupée » tant qu’un terminal est dedans. Windows, mal éteint, ne se monte qu’en lecture seule.</li>
+      <li>df -h et df -i : node_modules prend 1 337 420 i-nœuds, et un disque peut refuser un fichier de plus avec 70 % d’espace libre. mkfs refuse ce qui est monté, demande avant d’effacer, et la clé du parking contenait la seule sauvegarde de prod.</li>
+      <li>Une erreur EXT4 (dmesg) remonte / en lecture seule : touch, mkdir, npm et git échouent, les agents parlent d’EROFS, et le noyau refuse remount,rw. Au redémarrage, fsck répare, avec sa barre ; aussi tous les 42 montages (tune2fs) ou avec fsck.mode=force.</li>
+      <li>ln et ln -s : deux noms pour un inode (ls -i, stat : Liens 2), ou un chemin qui peut casser ou boucler. readlink, realpath, unlink. chmod pose tous les bits : setuid (sudo est rwsr-xr-x), setgid, sticky (/tmp en drwxrwxrwt) ; find -perm -4000 les retrouve.</li>
+    </ul>
+    <blockquote>« « impossible de remonter /dev/sda1 en lecture-écriture, protégé en écriture. » Le noyau a raison : mieux vaut ne plus rien écrire que mal écrire. Un sudo reboot, et fsck répare ce que node_modules a cassé. »<cite>l’agent, 23 h 27</cite></blockquote>
+    <div class="shots">
+      <figure><a href="assets/screen-fsys.png" title="Voir en grand"><img src="assets/screen-fsys.png" width="900" height="540" loading="lazy" alt="Le terminal : lsblk (sda et la partition d’échange, le disque de Windows, la clé USB sdc), sudo mount /dev/sdc1 /mnt (l’indice uid=1000), ls /mnt (LISEZMOI.txt, la sauvegarde de prod de 2019), puis, après l’erreur EXT4, echo refusé : système de fichiers accessible en lecture seulement, et mount -t ext4 : / en ro."></a><figcaption>/ en lecture seule : seul fsck, au redémarrage, le rendra.</figcaption></figure>
+    </div>
+  </article>
+
+  <article class="maj" id="jobs" aria-labelledby="t115">
+    <p class="meta"><span class="n">#115</span><span class="v">alpha 0.115</span><time datetime="2026-11-03T22:08">03 nov. 2026 · 22 h 08</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/8b98602">8b98602</a><span>22 262 → 22 658 lignes</span></p>
     <h2 id="t115"><a href="#jobs">Le contrôle des tâches : &, Ctrl+Z, fg, bg</a></h2>
     <ul>
       <li>Une commande en fond : sleep 30 &. zsh répond [1] et son PID, le terminal reste à vous, et annonce « [1]  + done » dès qu’elle finit (exit 1 si elle a échoué). jobs les liste, ps les montre dans votre terminal, avec zsh pour parent.</li>
