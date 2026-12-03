@@ -2525,7 +2525,7 @@ const B = () => ri(2, 14);                       // delay between lines of a bur
 const H = (...parts) => ({ h: parts.map(p => Array.isArray(p) ? `<span class="${p[1]}">${esc(p[0])}</span>` : esc(p)).join('') });
 let capt = null, shIn = null, shErrs = 0;   // le shell : capt, la sortie d'une étape de tube (ou d'une redirection) gardée au lieu d'être affichée ; shIn, son entrée standard ; shErrs, les erreurs affichées (pour && et ||)
 
-const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.116', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
+const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.117', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
 /* réglages du joueur, gardés dans ce navigateur (la liste modulable SETTINGS est plus bas) */
 const PREFS_KEY = 'aidcs:prefs';
 const PREFS = (() => { try { const o = JSON.parse(localStorage.getItem(PREFS_KEY)); return o && typeof o === 'object' ? o : {}; } catch { return {}; } })();
@@ -3748,6 +3748,8 @@ const ACH = [
   { id: 'environ', g: 'env', n: 'Tout est fichier', d: 'Lire la clé d’API dans /proc/PID/environ d’un agent. Sous Linux, tout est fichier ; les secrets des agents aussi.', p: 6.2 },
   { id: 'sysrqc', g: '↯', n: 'Crash sur commande', d: 'Écrire « c » dans /proc/sysrq-trigger. Le noyau a obéi : kernel panic, sans poser de question.', p: 1.9, h: 1 },
   { id: 'ctrlz', g: '⏸', n: 'Suspendu', d: 'Ctrl+Z sur une commande, puis fg pour la reprendre. Le contrôle des tâches, inventé pour csh, toujours là.', p: 4.4 },
+  { id: 'debranche', g: '⏚', n: 'Débranché', d: 'Décharger le pilote de la carte réseau pendant que les agents travaillent : plus d’API, plus de tokens, plus un bruit.', p: 2.2, h: 1 },
+  { id: 'nouveau', g: 'nv', n: 'Pas si nouveau', d: 'nouveau avait pris la carte graphique ; blacklist, update-initramfs, redémarrage : le pilote NVIDIA est revenu, et le relecteur local avec lui.', p: .9 },
   { id: 'rofs', g: 'ro', n: 'Lecture seule', d: 'Une erreur EXT4 a remonté / en lecture seule ; un redémarrage, et fsck a tout réparé. Le noyau préfère ne plus rien écrire que mal écrire.', p: 1.9 },
   { id: 'inodes', g: 'i#', n: 'Plein de vide', d: 'Plus un seul i-nœud libre, le disque presque vide : df -h dit oui, df -i dit non. node_modules y est pour beaucoup.', p: 1.1 },
   { id: 'mkfs', g: '∅', n: 'Table rase', d: 'Formater la clé USB du parking, et avec elle la seule sauvegarde de prod (2019).', p: 1.4, h: 1 },
@@ -4355,6 +4357,7 @@ function step(p, now, dt) {
   for (let n = 0; now >= p.next && n < 16; n++) {
     if (!p.q.length) {
       if (FSM.ro && !chaos && !mi && p.state === 'work' && chance(.8)) p.q = fsRoSay(p);   // P94 : / en lecture seule : l'agent n'écrit plus rien (et le dit)
+      else if (!chaos && p.state === 'work' && API_PLATS.includes(provider) && !modNetOk() && chance(.85)) p.q = modNetSay();   // P95 : plus de réseau
       else {
         if (!chaos && !mi && leadOn() && p.state === 'work' && --p.left <= 0) { finish(p, now); return; }   // chez Mistral, personne ne finit rien
         p.q = chaos ? genChaos() : mi ? genMistral(p, now) : genEvent(p);
@@ -5496,6 +5499,7 @@ function gitCmd(a) {                                // → null : pour opsCmd (r
   if (sub === '--version' || sub === 'version') return shellPrint('git version 2.45.2 (vibian)');
   if (!sub || sub === 'help' || sub === '--help') return out([H('usage : git ', ['status', 'org'], ' · ', ['diff', 'org'], ' · ', ['log [-p]', 'org'], ' · ', ['add', 'org'], ' · ', ['commit -m', 'org'], ' · ', ['blame', 'org'], ' · ', ['branch', 'org'], ' · ', ['switch', 'org'], ' · ', ['stash', 'org'], ' · ', ['push', 'org'], ' · ', ['pull', 'org'], ' · ', ['fetch', 'org'], ' · ', ['remote -v', 'org'], ' · ', ['config', 'org'], ' · ', ['revert', 'org']),
     H(['  git log -p (ou git diff) : relire les commits des agents avant le ship. Le risque d’incident baisse.', 'dim'])]);
+  if (['push', 'pull', 'fetch', 'clone'].includes(sub) && !modNetOk()) return fatal(`impossible d’accéder à 'https://githype.vibe/${USER}/${PROJ}.git/' : Could not resolve host: githype.vibe`);   // P95
   if (sub === 'push' && rest.some(x => /^(-f|--force(-with-lease)?)$/.test(x))) { shellPrint('remote: Nice try. La branche est protégée (par les agents).', 'errc'); return false; }
   if (sub === 'init') return shellPrint(`Dépôt Git existant réinitialisé dans ${absPath(cwd)}/.git/ (le ${ri(12, 97)}e de la journée)`);
   if (sub === 'config') return gitConfig(rest);
@@ -5867,6 +5871,15 @@ const MAN = {
   mkfs: ['mkfs [-t TYPE] PÉRIPHÉRIQUE · mkfs.ext4 · mkfs.vfat', [['-t TYPE', 'ext4, vfat, ntfs (ext2 par défaut)'], ['-L NOM', 'l’étiquette'], ['-F', 'ne rien demander']],
     'Crée un système de fichiers vide, donc efface celui d’avant. Refuse ce qui est monté. Relisez le nom du périphérique deux fois : lsblk avant.', 'lsblk(8), fdisk(8), fsck(8)'],
   stat: ['stat [-L] FICHIER…', [['-L', 'suivre les liens symboliques']], 'L’inode, le nombre de liens, les droits en octal (4755 : setuid, 1777 : sticky), les dates.', 'ls(1), ln(1), chmod(1)'],
+  lsmod: ['lsmod', [], 'Les modules chargés, leur taille et qui s’en sert (Used by) : un module utilisé ne se décharge pas. La même chose que /proc/modules, en plus lisible.', 'modprobe(8), rmmod(8), modinfo(8)'],
+  modprobe: ['modprobe [-r] [-v] MODULE [paramètre=valeur…]', [['-r', 'décharger (et ses dépendances devenues inutiles)'], ['-v', 'montrer les insmod'], ['--show-depends', 'les dépendances, sans rien charger']],
+    'Charge un module et ce dont il dépend. /etc/modprobe.d décide de ce qui se charge seul au démarrage (blacklist) ; nouveau, lui, part de l’initramfs : sudo update-initramfs -u après une blacklist.', 'lsmod(8), rmmod(8), modprobe.d(5), update-initramfs(8)'],
+  rmmod: ['rmmod [-f] MODULE…', [['-f', 'forcer (ce noyau est compilé sans : ça ne marche pas)']], 'Décharge un module que personne n’utilise. rmmod r8169 : plus de carte réseau, plus d’API, plus d’agents. sudo modprobe r8169 la rend.', 'modprobe(8), lsmod(8)'],
+  modinfo: ['modinfo [-F champ] MODULE', [['-F champ', 'un seul champ (license, depends, parm…)'], ['-n', 'le fichier seulement']], 'Le fichier, la licence, l’auteur, les dépendances, les paramètres. license: NVIDIA : c’est pour ça que le noyau est marqué (tainted).', 'lsmod(8), modprobe(8)'],
+  lspci: ['lspci [-k] [-nn] [-v] [-s SLOT]', [['-k', 'le pilote utilisé, et ceux qui pourraient l’être'], ['-nn', 'les identifiants (constructeur:modèle)'], ['-s 01:00.0', 'un seul périphérique']], 'Les cartes sur le bus PCI : la carte graphique, la carte réseau (Realtek, pilote r8169), les contrôleurs.', 'lsusb(8), lsmod(8)'],
+  lsusb: ['lsusb [-t] [-d VVVV:PPPP]', [['-t', 'en arbre, avec les pilotes']], 'Les périphériques USB : le clavier, la souris, le Bluetooth, et la clé du parking. Sans usb_storage, elle reste sur le bus mais n’a plus de disque.', 'lspci(8), lsblk(8)'],
+  dkms: ['dkms status · sudo dkms install nvidia/550.142 · sudo dkms remove nvidia/550.142 --all', [['status', 'les modules construits hors du noyau (le pilote NVIDIA)']],
+    'DKMS recompile le pilote NVIDIA pour chaque noyau. Sans lui, pas de module nvidia, et nouveau (ou rien) prend la carte.', 'modprobe(8), nvidia-smi(1)'],
   jobs: ['cmd & · jobs [-l] · fg [%n] · bg [%n] · wait [%n] · disown [%n] · kill %n', [['cmd &', 'lancer la commande en fond : [1] PID, puis [1]  + done à la fin'],
     ['Ctrl+Z', 'suspendre la commande au premier plan'], ['jobs', 'les tâches du terminal (+ : la courante, - : la précédente) ; -l avec les PID'],
     ['fg, %1', 'ramener une tâche au premier plan'], ['bg', 'relancer une tâche suspendue, en fond'], ['wait', 'attendre la fin des tâches'],
@@ -5885,7 +5898,8 @@ const MAN_D = { ls: 'lister le contenu d’un dossier', cd: 'changer de dossier'
   proc: 'le pseudo-système de fichiers des processus et du noyau', nohup: 'lancer une commande insensible aux déconnexions (SIGHUP)',
   nice: 'lancer un programme avec une priorité modifiée', renice: 'modifier la priorité des processus en cours', jobs: 'le contrôle des tâches de zsh : &, Ctrl+Z, fg, bg',
   mount: 'monter un système de fichiers', umount: 'démonter un système de fichiers', df: 'l’espace (et les i-nœuds) des systèmes de fichiers', ln: 'créer des liens entre fichiers',
-  lsblk: 'lister les périphériques de stockage', fsck: 'vérifier et réparer un système de fichiers', mkfs: 'créer un système de fichiers', stat: 'afficher l’état d’un fichier : inode, liens, droits' };   // la ligne NOM des pages écrites ; pour les autres commandes, c'est l'aide qui parle
+  lsblk: 'lister les périphériques de stockage', lsmod: 'lister les modules du noyau chargés', modprobe: 'charger ou décharger un module et ses dépendances', rmmod: 'décharger un module du noyau',
+  insmod: 'insérer un module (sans ses dépendances)', modinfo: 'les informations d’un module', lspci: 'lister les périphériques PCI', lsusb: 'lister les périphériques USB', dkms: 'les modules construits hors du noyau', fsck: 'vérifier et réparer un système de fichiers', mkfs: 'créer un système de fichiers', stat: 'afficher l’état d’un fichier : inode, liens, droits' };   // la ligne NOM des pages écrites ; pour les autres commandes, c'est l'aide qui parle
 function manIndex() {                               // la description de chaque commande, tirée de l'aide : l'étiquette orange, puis le texte
   const manIdx = new Map();
   const known = new Set([...COMPLETE_CMDS, ...Object.keys(FS_CMDS), ...Object.keys(TEXT_CMDS), ...Object.keys(TOYS), ...Object.keys(MAN)]);
@@ -6197,6 +6211,7 @@ const PRE_HELP_LINES = () => [
   [H(['  ps aux · kill PID ', 'org'], 'les vrais : ps, pgrep, kill -l, kill -- -PGID (un groupe), pkill, killall (et sudo kill, avec son bug)'), '', 20],
   [H(['  cmd & · jobs · fg ', 'org'], 'les tâches : cmd & (en fond), Ctrl+Z (suspendre), jobs, fg, bg %1, kill %1, wait, disown, nohup cmd &, nice, renice'), '', 20],
   [H(['  df · mount · ln   ', 'org'], 'les disques : df -h, df -i (les i-nœuds), lsblk, sudo mount, umount, sudo fdisk -l, fsck, ln -s, stat, chmod u+s'), '', 20],
+  [H(['  lsmod · lspci     ', 'org'], 'les pilotes : lsmod, modinfo, sudo modprobe, sudo rmmod, lspci -k, lsusb, dkms status, nvidia-smi'), '', 20],
   [H(['  ping · ip a · ss  ', 'org'], 'le réseau : ping, ip a, ip r, ss -tulpn, traceroute, nmap, nc -zv, sudo ufw status, curl ifconfig.me'), '', 20],
   [H(['  xfce · startx     ', 'org'], 'bureau Xfce : fenêtres, menu, fichiers (thunar), éditeur (mousepad), PDF (atril), navigateur (firefaux), succès (steam), musique (vlc)'), '', 20],
   [H(['  settings          ', 'org'], 'réglages : couleurs, taille, graphismes, nom d’utilisateur'), '', 20],
@@ -6228,6 +6243,7 @@ const HELP_LINES = () => !claudeOn ? PRE_HELP_LINES() : [
   [H(['  sysctl · /proc   ', 'org'], 'tout est fichier : cat /proc/PID/environ (les secrets d’un agent), sudo sysctl -a'), '', 20],
   [H(['  & · Ctrl+Z · fg  ', 'org'], 'en fond (sleep 30 &), suspendue (Ctrl+Z), reprise (fg) ; nohup survit au terminal, renice 19 ralentit un agent'), '', 20],
   [H(['  lsblk · mount    ', 'org'], 'les disques : la clé USB du parking (sudo mount), df -i (node_modules), ln -s ; / en lecture seule : dmesg, puis reboot'), '', 20],
+  [H(['  lsmod · rmmod    ', 'org'], 'les pilotes : rmmod r8169 coupe le réseau (et les agents) ; nouveau contre nvidia : /etc/modprobe.d, update-initramfs'), '', 20],
   [H(['  reboot           ', 'org'], 'redémarrer (les agents repartent) · DEL pendant le POST : le BIOS, l’overclocking'), '', 20],
   ...(IDLE ? [[H(['  store · B        ', 'org'], 'agents, orchestrateur, modèles, skills, plateformes, matériel · la barre shippe toute seule'), '', 20],
     [H(['  panier           ', 'org'], 'le panier de matériel (matos.vibe) : panier ajouter gpu, panier vider, panier commander · panier 1clic : l’achat en 1 clic'), '', 20],
@@ -6529,13 +6545,13 @@ function buildFS() {
       meminfo: mkF('MemTotal:     65536 Mo\nMemFree:          0 Mo   (node_modules)'), uptime: mkF(`${ri(4000, 9000)}.42 1337.00`) }, { crit: 1, deep: 1 }),
     root: mkD({ '.bash_history': mkF('# rien à voir ici'), 'secret.txt': mkF('Le mot de passe root est « vendredi ».\nNe le dites à personne. (Les agents le savent déjà.)') }),
     run: mkD(),
-    sbin: mkD(bins(['blkid', 'e2fsck', 'fdisk', 'fsck', 'init', 'mke2fs', 'mkfs', 'mkfs.ext4', 'mkfs.vfat', 'reboot', 'shutdown', 'sysctl', 'tune2fs'], ['init']), { crit: 1, deep: 1 }),
+    sbin: mkD(bins(['blkid', 'e2fsck', 'fdisk', 'fsck', 'init', 'mke2fs', 'mkfs', 'mkfs.ext4', 'mkfs.vfat', 'reboot', 'shutdown', 'sysctl', 'tune2fs', 'lsmod', 'modprobe', 'rmmod', 'insmod', 'modinfo', 'depmod', 'update-initramfs'], ['init']), { crit: 1, deep: 1 }),
     srv: mkD(),
     sys: mkD({ class: mkD(), firmware: mkD(), kernel: mkD() }, { crit: 1, deep: 1 }),
     tmp: mkD({ 'agent-7-scratch': mkD({ 'plan.md': mkF('1. Tout réécrire en Rust\n2. ???\n3. Profit') }), 'vibe-coding.lock': mkF('') }, { mt: ago(0, 1) }),
     usr: mkD({
       bin: mkD(bins(['atop', 'atril', 'cargo', 'curl', 'docker', 'git', 'go', 'htop', 'kubectl', 'make', 'mousepad', 'nano', 'nice', 'node', 'nohup', 'npm', 'npx', 'psql', 'python3', 'renice', 'ssh',
-        'steam', 'sudo', 'terraform', 'thunar', 'tree', 'vim', 'df', 'findmnt', 'ln', 'lsblk', 'mount', 'passwd', 'readlink', 'realpath', 'stat', 'su', 'udisksctl', 'umount', 'unlink']), { crit: 1, deep: 1 }),
+        'steam', 'sudo', 'terraform', 'thunar', 'tree', 'vim', 'df', 'findmnt', 'ln', 'lsblk', 'mount', 'passwd', 'readlink', 'realpath', 'stat', 'su', 'udisksctl', 'umount', 'unlink', 'lspci', 'lsusb', 'dkms', 'nvidia-smi']), { crit: 1, deep: 1 }),
       include: mkD({ 'stdio.h': mkF('', { code: 1 }) }),
       lib: mkD({ node_modules: mkD({ npm: mkD() }), python3: mkD(), systemd: mkD() }, { crit: 1, deep: 1 }),
       local: mkD({ bin: mkD() }),
@@ -7105,6 +7121,573 @@ function cmdTrashEmpty() {
   if (!trashKeys().length) return shellPrint(H(['(la corbeille était déjà vide)', 'dim']));
   shellPrint(H(['✓ ', 'okc'], trashEmptyMsg(trashEmpty())));
 }
+/* ---------- P95 : les modules et les pilotes ----------
+   MOD_DB : les modules du noyau 6.11 de Vibian (taille, dépendances, dossier, description, auteur, licence). Au démarrage (modCompute),
+   ceux du matériel installé, moins ceux que /etc/modprobe.d ou modprobe.blacklist= interdisent ; nouveau, lui, se charge depuis
+   l'initramfs (st.ibl : la blacklist au dernier update-initramfs) et prend la carte NVIDIA avant nvidia. Ensuite modprobe, rmmod, insmod
+   (MODS.set, MODS.ord). Sans r8169, plus de réseau ; sans le pilote de la carte, plus de relecteur local ; sans usb_storage, plus de clé.
+   La marque sur le noyau (tainted) reste jusqu'au redémarrage. modSt() : ce qui survit (DKMS construit, la blacklist de l'initramfs). */
+const NV_VER = '550.142';
+const MOD_DB = Object.fromEntries([
+  ['r8169', 118784, 'libphy,mdio_devres', 'drivers/net/ethernet/realtek', 'RealTek RTL-8169 Gigabit Ethernet driver', 'Realtek and the Linux r8169 crew <netdev@vger.kernel.org>'],
+  ['realtek', 36864, 'libphy', 'drivers/net/phy', 'Realtek PHY driver', 'Johnson Leung'],
+  ['mdio_devres', 12288, 'libphy', 'drivers/net/phy', 'Devres helpers for MDIO', ''],
+  ['libphy', 200704, '', 'drivers/net/phy', 'PHY library', 'Andy Fleming'],
+  ['snd_hda_codec_realtek', 196608, 'snd_hda_codec_generic,snd_hda_codec', 'sound/pci/hda', 'Realtek HD-audio codec', ''],
+  ['snd_hda_codec_hdmi', 94208, 'snd_hda_codec', 'sound/pci/hda', 'HDMI HD-audio codec', ''],
+  ['snd_hda_codec_generic', 114688, 'snd_hda_codec', 'sound/pci/hda', 'Generic HD-audio codec parser', ''],
+  ['snd_hda_intel', 61440, 'snd_intel_dspcfg,snd_hda_codec,snd_hda_core,snd_pcm,snd', 'sound/pci/hda', 'Corps HDA driver', ''],
+  ['snd_intel_dspcfg', 36864, '', 'sound/hda', 'Corps HDaudio dspcfg', ''],
+  ['snd_hda_codec', 212992, 'snd_hda_core,snd_hwdep,snd_pcm', 'sound/pci/hda', 'HDA codec core', 'Takashi Iwai <tiwai@suse.de>'],
+  ['snd_hda_core', 139264, 'snd', 'sound/hda', 'HD-audio bus', ''],
+  ['snd_hwdep', 20480, 'snd', 'sound/core', 'Hardware dependent layer', 'Jaroslav Kysela <perex@perex.cz>'],
+  ['snd_pcm', 196608, 'snd_timer,snd', 'sound/core', 'Midlevel PCM code for ALSA.', 'Jaroslav Kysela <perex@perex.cz>, Abramo Bagnara <abramo@alsa-project.org>'],
+  ['snd_timer', 49152, 'snd', 'sound/core', 'ALSA timer interface', 'Jaroslav Kysela <perex@perex.cz>, Takashi Iwai <tiwai@suse.de>'],
+  ['snd', 143360, 'soundcore', 'sound/core', 'Advanced Linux Sound Architecture driver for soundcards.', 'Jaroslav Kysela <perex@perex.cz>'],
+  ['soundcore', 16384, '', 'sound', 'Core sound module', 'Alan Cox'],
+  ['btusb', 73728, 'btrtl,btintel,btbcm,btmtk,bluetooth', 'drivers/bluetooth', 'Generic Bluetooth USB driver ver 0.8', 'Marcel Holtmann <marcel@holtmann.org>'],
+  ['btrtl', 32768, 'bluetooth', 'drivers/bluetooth', 'Bluetooth support for Realtek devices ver 0.1', 'Alex Lu <alex_lu@realsil.com.cn>'],
+  ['btintel', 61440, 'bluetooth', 'drivers/bluetooth', 'Bluetooth support for Corps devices ver 0.1', 'Marcel Holtmann <marcel@holtmann.org>'],
+  ['btbcm', 24576, 'bluetooth', 'drivers/bluetooth', 'Bluetooth support for Broadcom devices ver 0.1', 'Marcel Holtmann <marcel@holtmann.org>'],
+  ['btmtk', 28672, 'bluetooth', 'drivers/bluetooth', 'Bluetooth support for MediaTek devices ver 0.1', ''],
+  ['bluetooth', 1024000, 'ecdh_generic,rfkill', 'net/bluetooth', 'Bluetooth Core ver 2.22', 'Marcel Holtmann <marcel@holtmann.org>'],
+  ['ecdh_generic', 16384, '', 'crypto', 'Generic ECDH', ''],
+  ['rfkill', 40960, '', 'net/rfkill', 'RF switch support', 'Ivo van Doorn <IvDoorn@gmail.com>'],
+  ['usb_storage', 81920, 'scsi_mod', 'drivers/usb/storage', 'USB Mass Storage driver for Linux', 'Matthew Dharm <mdharm-usb@one-eyed-alien.net>'],
+  ['uas', 32768, 'usb_storage,scsi_mod', 'drivers/usb/storage', 'USB Attached SCSI driver', 'Hans de Goede, Matthew Wilcox and Sarah Sharp'],
+  ['vfat', 24576, 'fat', 'fs/fat', 'VFAT filesystem support', 'Gordon Chaffee'],
+  ['fat', 98304, '', 'fs/fat', '', ''],
+  ['nls_ascii', 12288, '', 'fs/nls', 'NLS ASCII (United States)', ''],
+  ['nls_cp437', 16384, '', 'fs/nls', '', ''],
+  ['ntfs3', 516096, '', 'fs/ntfs3', 'ntfs3 read/write filesystem', 'Konstantin Komarov'],
+  ['ext4', 1081344, 'mbcache,jbd2,crc16', 'fs/ext4', 'Fourth Extended Filesystem', "Remy Card, Stephen Tweedie, Andrew Morton, Andreas Dilger, Theodore Ts'o and others"],
+  ['mbcache', 16384, '', 'fs', 'Meta block cache (for extended attributes)', 'Jan Kara <jack@suse.cz>'],
+  ['jbd2', 196608, '', 'fs/jbd2', '', ''],
+  ['crc16', 12288, '', 'lib', 'CRC16 calculations', ''],
+  ['sd_mod', 77824, 'scsi_mod', 'drivers/scsi', 'SCSI disk (sd) driver', 'Eric Youngdale'],
+  ['ahci', 49152, 'libahci,libata', 'drivers/ata', 'AHCI SATA low-level driver', 'Jeff Garzik'],
+  ['libahci', 53248, 'libata', 'drivers/ata', 'Common AHCI SATA low-level routines', 'Jeff Garzik'],
+  ['libata', 466944, 'scsi_mod', 'drivers/ata', 'Library module for ATA devices', 'Jeff Garzik'],
+  ['scsi_mod', 286720, 'scsi_common', 'drivers/scsi', 'SCSI core', ''],
+  ['scsi_common', 16384, '', 'drivers/scsi', 'SCSI functions used by both the initiator and the target code', ''],
+  ['nvme', 61440, 'nvme_core', 'drivers/nvme/host', '', ''],
+  ['nvme_core', 233472, 'nvme_auth', 'drivers/nvme/host', 'NVMe host core framework', ''],
+  ['nvme_auth', 28672, '', 'drivers/nvme/common', '', ''],
+  ['md_mod', 204800, '', 'drivers/md', 'MD RAID framework', ''],
+  ['raid0', 24576, 'md_mod', 'drivers/md', 'RAID0 (striping) personality for MD', ''],
+  ['xhci_pci', 24576, '', 'drivers/usb/host', 'xHCI PCI Host Controller Driver', ''],
+  ['usbhid', 77824, 'hid', 'drivers/hid/usbhid', 'USB HID core driver', 'Andreas Gal, Vojtech Pavlik, Jiri Kosina'],
+  ['hid_generic', 12288, 'hid', 'drivers/hid', 'HID generic driver', 'Henrik Rydberg'],
+  ['hid', 172032, '', 'drivers/hid', 'HID support for Linux', 'Andreas Gal, Vojtech Pavlik, Jiri Kosina'],
+  ['evdev', 28672, '', 'drivers/input', 'Input driver event char devices', 'Vojtech Pavlik <vojtech@ucw.cz>'],
+  ['joydev', 28672, '', 'drivers/input', 'Joystick device interfaces', 'Vojtech Pavlik <vojtech@ucw.cz>'],
+  ['nvidia', 60669952, '', '', '', 'NVIDIA', 'NVIDIA'],
+  ['nvidia_modeset', 1638400, 'nvidia', '', '', 'NVIDIA', 'NVIDIA'],
+  ['nvidia_uvm', 4911104, 'nvidia', '', '', 'NVIDIA', 'Dual MIT/GPL'],
+  ['nvidia_drm', 131072, 'nvidia_modeset,drm_ttm_helper,video,drm_kms_helper,drm', '', '', 'NVIDIA', 'Dual MIT/GPL'],
+  ['nouveau', 3104768, 'drm_gpuvm,drm_exec,gpu_sched,i2c_algo_bit,drm_ttm_helper,ttm,drm_display_helper,mxm_wmi,video,wmi,drm_kms_helper,drm', 'drivers/gpu/drm/nouveau', 'nVidia Riva/TNT/GeForce/Quadro/Tesla/Tegra K1+', 'Nouveau Project', 'GPL and additional rights'],
+  ['amdgpu', 14778368, 'amdxcp,drm_exec,gpu_sched,drm_buddy,i2c_algo_bit,drm_suballoc_helper,drm_ttm_helper,ttm,drm_display_helper,cec,video,drm_kms_helper,drm', 'drivers/gpu/drm/amd/amdgpu', 'Raisin GPU', 'Raisin linux driver team', 'GPL and additional rights'],
+  ['i915', 4124672, 'drm_buddy,ttm,i2c_algo_bit,drm_display_helper,cec,rc_core,video,wmi,drm_kms_helper,drm', 'drivers/gpu/drm/i915', 'Corps Graphics', 'Corps Corporation', 'GPL and additional rights'],
+  ['amdxcp', 12288, '', 'drivers/gpu/drm/amd/amdxcp', 'Raisin XCP PLATFORM DEVICES', ''],
+  ['drm_gpuvm', 45056, 'drm', 'drivers/gpu/drm', 'DRM GPUVM', ''],
+  ['drm_exec', 12288, 'drm', 'drivers/gpu/drm', 'DRM execution context', ''],
+  ['gpu_sched', 61440, 'drm', 'drivers/gpu/drm/scheduler', 'DRM GPU scheduler', ''],
+  ['drm_buddy', 20480, '', 'drivers/gpu/drm', 'DRM Buddy Allocator', ''],
+  ['drm_suballoc_helper', 16384, 'drm', 'drivers/gpu/drm', 'DRM suballocator helper', ''],
+  ['i2c_algo_bit', 16384, '', 'drivers/i2c/algos', 'I2C-Bus bit-banging algorithm', 'Simon G. Vogl <simon@tk.uni-linz.ac.at>'],
+  ['drm_ttm_helper', 16384, 'ttm,drm_kms_helper,drm', 'drivers/gpu/drm', 'DRM gem ttm helpers', ''],
+  ['ttm', 110592, 'drm', 'drivers/gpu/drm/ttm', 'TTM memory manager subsystem (for DRM device)', 'Thomas Hellstrom, Jerome Glisse'],
+  ['drm_display_helper', 237568, 'drm_kms_helper,drm', 'drivers/gpu/drm/display', 'DRM display adapter helper', ''],
+  ['cec', 94208, 'drm', 'drivers/media/cec', 'Device node registration for cec drivers', ''],
+  ['rc_core', 69632, '', 'drivers/media/rc', '', ''],
+  ['mxm_wmi', 12288, 'wmi', 'drivers/platform/x86', 'MXM WMI Driver', 'Dave Airlie'],
+  ['video', 73728, 'wmi', 'drivers/acpi', 'ACPI Video Driver', 'Bruno Ducrot'],
+  ['wmi', 36864, '', 'drivers/platform/x86', 'ACPI-WMI Mapping Driver', 'Carlos Corbacho'],
+  ['drm_kms_helper', 253952, 'drm', 'drivers/gpu/drm', 'DRM KMS helper', 'David Airlie, Jesse Barnes'],
+  ['drm', 774144, '', 'drivers/gpu/drm', 'DRM shared core routines', 'Gareth Hughes, Leif Delgass, José Fonseca, Jon Smirl'],
+  ['kvm_intel', 413696, 'kvm', 'arch/x86/kvm', '', 'Qumranet'],
+  ['kvm_amd', 208896, 'kvm,ccp', 'arch/x86/kvm', '', 'Qumranet'],
+  ['kvm', 1392640, 'irqbypass', 'arch/x86/kvm', '', 'Qumranet'],
+  ['irqbypass', 12288, '', 'virt/lib', 'IRQ bypass manager utility module', ''],
+  ['ccp', 155648, '', 'drivers/crypto/ccp', 'Raisin Secure Processor driver', ''],
+  ['coretemp', 20480, '', 'drivers/hwmon', 'Corps Core temperature monitor', 'Rudolf Marek <r.marek@assembler.cz>'],
+  ['k10temp', 16384, '', 'drivers/hwmon', 'Raisin Family 10h+ CPU core temperature monitor', 'Clemens Ladisch <clemens@ladisch.de>'],
+  ['intel_rapl_msr', 20480, 'intel_rapl_common', 'drivers/powercap/intel_rapl', 'Driver for Corps RAPL (Running Average Power Limit) control via MSR interface', ''],
+  ['intel_rapl_common', 40960, '', 'drivers/powercap/intel_rapl', 'Corps Runtime Average Power Limit (RAPL) common code', ''],
+  ['aesni_intel', 356352, 'crypto_simd,cryptd', 'arch/x86/crypto', 'Rijndael (AES) Cipher Algorithm, Corps AES-NI instructions optimized', ''],
+  ['crypto_simd', 16384, 'cryptd', 'crypto', '', ''],
+  ['cryptd', 28672, '', 'crypto', 'Software async crypto daemon', ''],
+  ['ghash_clmulni_intel', 16384, '', 'arch/x86/crypto', 'GHASH hash function, accelerated by PCLMULQDQ-NI', ''],
+  ['crc32c_intel', 16384, '', 'arch/x86/crypto', 'CRC32c (Castagnoli) optimization using Corps Hardware.', ''],
+  ['msr', 12288, '', 'arch/x86/kernel', 'x86 generic MSR driver', 'H. Peter Anvin <hpa@zytor.com>'],
+  ['overlay', 212992, '', 'fs/overlayfs', 'Overlay filesystem', 'Miklos Szeredi <miklos@szeredi.hu>'],
+  ['veth', 40960, '', 'drivers/net', 'Virtual Ethernet Tunnel', ''],
+  ['br_netfilter', 32768, 'bridge', 'net/bridge', 'Linux ethernet netfilter firewall bridge', ''],
+  ['bridge', 409600, 'stp,llc', 'net/bridge', '', ''],
+  ['stp', 12288, 'llc', 'net/802', '', ''],
+  ['llc', 16384, '', 'net/llc', '', ''],
+  ['xt_MASQUERADE', 16384, 'x_tables,nf_nat', 'net/netfilter', 'Xtables: automatic-address SNAT', 'Netfilter Core Team <coreteam@netfilter.org>'],
+  ['nf_nat', 61440, 'nf_conntrack,libcrc32c', 'net/netfilter', '', ''],
+  ['nf_conntrack', 196608, 'nf_defrag_ipv6,nf_defrag_ipv4,libcrc32c', 'net/netfilter', '', ''],
+  ['nf_defrag_ipv6', 24576, '', 'net/ipv6/netfilter', '', ''],
+  ['nf_defrag_ipv4', 12288, '', 'net/ipv4/netfilter', '', ''],
+  ['libcrc32c', 12288, '', 'lib', 'CRC32c (Castagnoli) calculations', 'Clay Haapala <chaapala@cisco.com>'],
+  ['nf_tables', 352256, 'nfnetlink,libcrc32c', 'net/netfilter', '', 'Patrick McHardy <kaber@trash.net>'],
+  ['nft_compat', 20480, 'nf_tables,x_tables', 'net/netfilter', 'x_tables over nftables support', ''],
+  ['x_tables', 61440, '', 'net/netfilter', '{ip,ip6,arp,eb}_tables backend module', 'Harald Welte <laforge@netfilter.org>'],
+  ['nfnetlink', 20480, '', 'net/netfilter', 'Netfilter messages via netlink socket', 'Harald Welte <laforge@netfilter.org>'],
+  ['ip_tables', 32768, 'x_tables', 'net/ipv4/netfilter', 'IPv4 packet filter', 'Netfilter Core Team <coreteam@netfilter.org>'],
+  ['loop', 40960, '', 'drivers/block', '', ''],
+  ['dm_mod', 204800, '', 'drivers/md', 'device-mapper driver', 'Joe Thornber <dm-devel@redhat.com>'],
+  ['efi_pstore', 12288, '', 'drivers/firmware/efi', 'EFI variable backend for pstore', 'Seiji Aguchi'],
+  ['configfs', 57344, '', 'fs/configfs', '', 'Oracle'],
+  ['binfmt_misc', 28672, '', 'fs', '', ''],
+  ['i2c_i801', 36864, 'i2c_smbus', 'drivers/i2c/busses', 'I801 SMBus driver', 'Mark D. Studebaker <mdsxyz123@yahoo.com>'],
+  ['i2c_piix4', 32768, 'i2c_smbus', 'drivers/i2c/busses', 'PIIX4 SMBus driver', 'Frodo Looijaard <frodol@dds.nl> and Philip Edelbrock <phil@netroedge.com>'],
+  ['i2c_smbus', 16384, '', 'drivers/i2c', 'SMBus protocol extensions support', 'Jean Delvare <jdelvare@suse.de>'],
+  ['pcspkr', 12288, '', 'drivers/input/misc', 'PC Speaker beeper driver', 'Vojtech Pavlik <vojtech@ucw.cz>'],
+  ['mei_me', 53248, 'mei', 'drivers/misc/mei', 'Corps(R) Management Engine Interface', 'Corps Corporation'],
+  ['mei', 172032, '', 'drivers/misc/mei', 'Corps(R) Management Engine Interface', 'Corps Corporation'],
+].map(([n, sz, deps, dir, desc, auth, lic]) => [n, { n, sz, deps: deps ? deps.split(',') : [], dir, desc, auth, lic: lic || 'GPL', dkms: /^nvidia/.test(n) }]));
+const MOD_ALIAS = { r8169: 'pci:v000010ECd00008168sv*sd*bc*sc*i*', nouveau: 'pci:v000010DEd*sv*sd*bc03sc*i*', nvidia: 'pci:v000010DEd*sv*sd*bc03sc00i00*', amdgpu: 'pci:v00001002d0000747Esv*sd*bc*sc*i*',
+  i915: 'pci:v00008086d00000102sv*sd*bc*sc*i*', snd_hda_intel: 'pci:v00008086d*sv*sd*bc04sc03i00*', usb_storage: 'usb:v*p*d*dc*dsc*dp*ic08isc06ip50in*', btusb: 'usb:v0BDAp8771d*dc*dsc*dp*ic*isc*ip*in*',
+  ahci: 'pci:v*d*sv*sd*bc01sc06i01*', nvme: 'pci:v*d*sv*sd*bc01sc08i02*', vfat: 'fs-vfat', ext4: 'fs-ext4', ntfs3: 'fs-ntfs3', fat: 'fs-msdos' };
+const MOD_PARM = {
+  nouveau: ['modeset:enable driver (default: auto, 0 = disabled, 1 = enabled, 2 = headless) (int)', 'config:option string to pass to driver core (charp)', 'debug:debug string to pass to driver core (charp)'],
+  nvidia: ['NVreg_EnableGpuFirmware:int', 'NVreg_OpenRmEnableUnsupportedGpus:int', 'NVreg_PreserveVideoMemoryAllocations:int', 'NVreg_DynamicPowerManagement:int', 'NVreg_EnableMSI:int'],
+  nvidia_drm: ['modeset:Enable atomic kernel modesetting (1 = enable, 0 = disable (default)) (bool)', 'fbdev:Create a framebuffer device (1 = enable, 0 = disable (default)) (bool)'],
+  snd_hda_intel: ['power_save:Automatic power-saving timeout (in second, 0 = disable). (xint)', 'model:Use the given board model. (array of charp)'],
+  usb_storage: ['quirks:supplemental list of device IDs and their quirks (string)', 'delay_use:time to delay before using a new device (uint)'],
+  i915: ['modeset:Use kernel modesetting [KMS] (0=disable, 1=on, -1=force vga console preference [default]) (int)'],
+  amdgpu: ['vramlimit:Restrict VRAM for testing, in megabytes (int)', 'dpm:DPM support (1 = enable, 0 = disable, -1 = auto) (int)'],
+  kvm_intel: ['nested:bool', 'ept:bool'], kvm_amd: ['nested:int', 'npt:int'], ext4: [], r8169: [],
+};
+const MODS = { boot: 0, next: null, set: new Set(), ord: [], gpu: '', gpuN: '', taint: 0, netAt: 0, bl: new Set() };
+let SB_MODS = null;
+function modSt() {                                   // ce qui survit : nvidia construit par DKMS pour ce noyau, la blacklist de l'initramfs, nouveau a-t-il gagné
+  const fresh = () => ({ dkms: 1, ibl: ['nouveau'], nvFail: 0, mig: 0 });
+  if (!IDLE) return SB_MODS || (SB_MODS = fresh());
+  return G.mods || (G.mods = fresh());
+}
+const modName = n => String(n || '').replace(/-/g, '_').replace(/\.ko(\.xz|\.zst)?$/, '').split('/').pop();
+const modFile = n => `/lib/modules/${KLOG.kv}/${MOD_DB[n]?.dkms ? 'updates/dkms' : `kernel/${MOD_DB[n]?.dir}`}/${n}.ko.xz`;
+const modKnown = n => !!MOD_DB[n] && !(MOD_DB[n].dkms && !modSt().dkms);   // nvidia sans DKMS : plus de fichier
+function modConf() {                                 // /etc/modprobe.d/*.conf : blacklist X, install X /bin/false
+  const d = vfs.k.etc?.k?.['modprobe.d'], bl = new Set();
+  if (d?.d) for (const [k, f] of Object.entries(d.k)) if (/\.conf$/.test(k) && !f.d) for (const l of String(f.t || '').split('\n')) { const m = /^\s*(?:blacklist\s+(\S+)|install\s+(\S+)\s+\/bin\/(?:false|true))/.exec(l); if (m) bl.add(modName(m[1] || m[2])); }
+  return bl;
+}
+function modMigrate() {                              // une partie d'avant P95 : le fichier que le paquet nvidia dépose
+  const st = modSt(), etc = vfs.k.etc;
+  if (st.mig || !etc?.d) return;
+  st.mig = 1;
+  if (!etc.k['modprobe.d']) etc.k['modprobe.d'] = mkD({ 'nvidia-blacklists-nouveau.conf': mkF('# Installé avec le pilote NVIDIA (par un agent, « au cas où »)\nblacklist nouveau\noptions nouveau modeset=0\n'),
+    'alsa-base.conf': mkF('options snd-hda-intel power_save=1\n') }, { crit: 1 });
+}
+function modCompute(kl = KLOG.kl || K_CMDLINE) {     // les modules d'un démarrage : { set, ord, gpu, taint, nvFail }
+  modMigrate();
+  const st = modSt(), g = part('gpu'), cpu = part('cpu'), M = SMART_DISKS[diskSt().tier], raisin = /Raisin|ThreadFlipper/.test(cpu.n);
+  const cl = new Set((/(?:^|\s)modprobe\.blacklist=(\S+)/.exec(kl)?.[1] || '').split(',').filter(Boolean).map(modName));
+  const bl = new Set([...modConf(), ...cl]), ibl = new Set([...st.ibl, ...cl]), set = new Set(), ord = [];
+  const add = n => { const D = MOD_DB[n]; if (!D || set.has(n)) return; D.deps.forEach(add); set.add(n); ord.push(n); };
+  const auto = n => { if (!bl.has(n)) add(n); };
+  ['scsi_mod', 'libata', 'ahci', 'sd_mod', ...(M.ata ? [] : ['nvme']), ...(M.raid ? ['raid0'] : []), 'ext4', 'xhci_pci', 'hid_generic', 'usbhid', 'evdev', 'joydev', 'wmi', 'video'].forEach(auto);
+  const want = kGpuDrv(g), nvOff = /(?:^|\s)nouveau\.modeset=0(?:\s|$)/.test(kl);
+  let gpu = want, nvFail = false, taint = 0;
+  if (want === 'nvidia') {
+    const nvOk = st.dkms && !bl.has('nvidia');
+    if (!ibl.has('nouveau')) { add('nouveau'); if (nvOff) gpu = nvOk ? 'nvidia' : ''; else { gpu = 'nouveau'; nvFail = nvOk; } }   // nouveau, depuis l'initramfs, d'abord
+    else gpu = nvOk ? 'nvidia' : '';
+    if (nvOk) taint = 4097;                          // P et O : chargé (même pour échouer), le noyau est marqué
+    if (gpu === 'nvidia') ['nvidia', 'nvidia_modeset', 'nvidia_uvm', 'nvidia_drm'].forEach(add);
+  } else if (bl.has(want) || ibl.has(want)) gpu = ''; else add(want);
+  ['r8169', 'realtek', 'snd_hda_intel', 'snd_hda_codec_generic', 'snd_hda_codec_realtek', ...(g.vram > .5 && !g.cards ? ['snd_hda_codec_hdmi'] : []),
+    ...(raisin ? ['kvm_amd', 'k10temp', 'i2c_piix4'] : ['kvm_intel', 'coretemp', 'intel_rapl_msr', 'i2c_i801', 'mei_me']),
+    ...(CPU_INFO[cpu.n]?.noavx ? [] : ['aesni_intel', 'ghash_clmulni_intel']), 'crc32c_intel', 'btusb', 'usb_storage', 'uas', 'vfat', 'nls_ascii', 'nls_cp437',
+    'loop', 'dm_mod', 'efi_pstore', 'configfs', 'binfmt_misc', 'msr', 'ip_tables', 'nf_tables', 'nft_compat', 'xt_MASQUERADE', 'br_netfilter', 'overlay', 'veth', 'pcspkr'].forEach(auto);
+  return { set, ord, gpu, gpuN: g.n, nvFail, taint, bl };
+}
+function modAdopt(R) {
+  const st = modSt();
+  Object.assign(MODS, { set: R.set, ord: R.ord, gpu: R.gpu, gpuN: R.gpuN, taint: R.taint, netAt: 0, bl: R.bl });
+  if (R.nvFail) { if (!st.nvFail && IDLE) setTimeout(() => hudNote('▣ nouveau a pris la carte graphique au démarrage : plus de pilote NVIDIA, plus de relecteur local · nvidia-smi, lsmod | grep nouveau', 'wrn'), 4000); st.nvFail = 1; }
+  else if (R.gpu === 'nvidia' && st.nvFail) { st.nvFail = 0; ach('nouveau'); }
+}
+function modEnsure() {                               // un démarrage, un jeu de modules (celui que klogNew a préparé, sinon calculé maintenant)
+  if (MODS.boot === bootT && MODS.gpuN === part('gpu').n) return;
+  MODS.boot = bootT;
+  modAdopt(MODS.next || modCompute());
+  MODS.next = null;
+}
+function modOn(n) { modEnsure(); return MODS.set.has(n); }
+function modTaint() { modEnsure(); return MODS.taint; }
+function modGpuOk() {                                // le pilote de la carte est là (pour le relecteur local) ; le chipset intégré n'en a pas besoin
+  modEnsure();
+  const g = part('gpu');
+  return g.vram <= .5 || (MODS.gpu === kGpuDrv(g) && MODS.set.has(MODS.gpu));
+}
+function modNetOk() { modEnsure(); return MODS.set.has('r8169') && performance.now() >= MODS.netAt; }
+function modUsers(n) { return MODS.ord.filter(m => MOD_DB[m]?.deps.includes(n)); }
+function modHold(n) {                                // ce qui tient un module sans être un module : un montage, un disque, le bureau, pipewire
+  const M = SMART_DISKS[diskSt().tier], mt = fsMounts(), ty = t => mt.filter(m => m.type === t).length, usb = mt.some(m => m.p?.rm) ? 1 : 0;
+  const H = { ext4: ty('ext4'), vfat: ty('vfat'), ntfs3: ty('ntfs3'), usb_storage: usb, sd_mod: (M.ata ? 2 : 0) + usb, ahci: M.ata ? 2 : 0, nvme: M.ata ? 0 : 2 + (M.raid ? M.raid - 1 : 0),
+    md_mod: M.raid ? 1 : 0, raid0: M.raid ? 1 : 0, snd_hda_intel: 4, snd_pcm: 2, xhci_pci: 3, bluetooth: 2, nvidia: xfOn ? 2 : 0, nvidia_modeset: xfOn ? 2 : 0, nvidia_drm: xfOn ? 4 : 0 };
+  if (n === MODS.gpu && n !== 'nvidia') return 1 + (xfOn ? 4 : 0);   // la console, puis le bureau
+  return H[n] || 0;
+}
+const modCount = n => modUsers(n).length + modHold(n);
+function modTaintOf(n) { return /^nvidia(_modeset)?$/.test(n) ? 'POE' : MOD_DB[n]?.dkms ? 'OE' : ''; }
+function modProcText() {                             // /proc/modules (sans root, les adresses sont à zéro)
+  modEnsure();
+  return [...MODS.ord].reverse().map(n => { const U = modUsers(n), t = modTaintOf(n); return `${n} ${MOD_DB[n].sz} ${modCount(n)} ${U.length ? U.join(',') + ',' : '-'} Live 0x0000000000000000${t ? ` (${t})` : ''}`; }).join('\n');
+}
+function modKlogGpu(add, MB, drv) {                  // le démarrage, côté carte graphique
+  if (drv !== 'nvidia') { if (MB.gpu) add(6, `[drm] Initialized ${drv} ${drv === 'amdgpu' ? '3.59.0' : '1.6.0'} for 0000:${drv === 'i915' ? '00:02' : '01:00'}.0 on minor 0`); else add(6, '[drm] Initialized simpledrm 1.0.0 for simple-framebuffer.0 on minor 0'); return; }
+  if (MB.set.has('nouveau') && MB.gpu !== 'nvidia') {
+    add(6, `nouveau 0000:01:00.0: NVIDIA ${modPciGpu().chip} (${ri(0x10000000, 0x1fffffff).toString(16)})`, 0, .05);
+    add(6, '[drm] Initialized nouveau 1.4.0 for 0000:01:00.0 on minor 0', 0, .05);
+    if (MB.taint) [[4, 'nvidia: loading out-of-tree module taints kernel.'], [4, 'nvidia: module license \'NVIDIA\' taints kernel.'], [6, 'NVRM: GPU 0000:01:00.0 is already bound to nouveau.'],
+      [6, 'NVRM: The NVIDIA probe routine was not called for 1 device(s).'], [6, 'NVRM: This can occur when another driver was loaded and obtained ownership of the NVIDIA device(s).'],
+      [6, 'NVRM: Try unloading the conflicting kernel module (and/or reconfigure your kernel without the conflicting driver(s)), then try loading the NVIDIA kernel module again.'],
+      [6, 'NVRM: No NVIDIA devices probed.']].forEach(([lv, m]) => add(lv, m, 0, .01));
+    return;
+  }
+  if (MB.gpu !== 'nvidia') { add(6, '[drm] Initialized simpledrm 1.0.0 for simple-framebuffer.0 on minor 0'); return; }
+  add(4, 'nvidia: loading out-of-tree module taints kernel.', 0, 0); add(4, 'nvidia: module license \'NVIDIA\' taints kernel.', 0, .05);
+  add(6, `NVRM: loading NVIDIA UNIX x86_64 Kernel Module  ${NV_VER}  Thu Oct 10 20:05:58 UTC 2024`, 0, .02);
+  add(6, '[drm] Initialized nvidia-drm 0.0.0 for 0000:01:00.0 on minor 1');
+}
+function modLoad(n, params = '') {                   // charger n (et ses dépendances) → { ok, err, news }
+  const news = [], st = modSt();
+  const one = x => {
+    if (MODS.set.has(x)) return '';
+    for (const d of MOD_DB[x].deps) { const e = one(d); if (e) return e; }
+    if (x === 'nvidia') {                            // la carte appartient déjà à nouveau
+      MODS.taint |= 4097;
+      if (MODS.gpu === 'nouveau' && MODS.set.has('nouveau')) {
+        ['nvidia: loading out-of-tree module taints kernel.', 'NVRM: GPU 0000:01:00.0 is already bound to nouveau.', 'NVRM: The NVIDIA probe routine was not called for 1 device(s).', 'NVRM: No NVIDIA devices probed.'].forEach(m => klog(6, m));
+        return 'No such device';
+      }
+      if (kGpuDrv(part('gpu')) !== 'nvidia') { klog(6, 'NVRM: No NVIDIA devices probed.'); return 'No such device'; }
+      klog(6, `NVRM: loading NVIDIA UNIX x86_64 Kernel Module  ${NV_VER}  Thu Oct 10 20:05:58 UTC 2024`);
+    }
+    MODS.set.add(x); MODS.ord.push(x); news.push(x);
+    const g = part('gpu'), want = kGpuDrv(g);
+    if (x === want && !MODS.gpu && !(x === 'nouveau' && /modeset=0/.test(params))) MODS.gpu = x;   // la carte était libre : elle est à lui
+    if (x === 'nvidia_drm' && MODS.gpu === 'nvidia') klog(6, '[drm] Initialized nvidia-drm 0.0.0 for 0000:01:00.0 on minor 1');
+    if (x === 'nouveau' && MODS.gpu === 'nouveau') klog(6, '[drm] Initialized nouveau 1.4.0 for 0000:01:00.0 on minor 0');
+    if (x === 'r8169') {
+      MODS.netAt = performance.now() + 3000;
+      klog(6, `r8169 0000:03:00.0 eth0: RTL8168h/8111h, ${NET.mac}, XID 541, IRQ ${ri(120, 140)}`);
+      klog(6, 'r8169 0000:03:00.0 enp3s0: renamed from eth0');
+      setTimeout(() => { if (MODS.set.has('r8169')) klog(6, 'r8169 0000:03:00.0 enp3s0: Link is Up - 1Gbps/Full - flow control rx/tx'); }, 3000);
+    }
+    if (x === 'usb_storage') { klog(6, 'usb-storage 1-2:1.0: USB Mass Storage device detected'); klog(6, 'scsi host6: usb-storage 1-2:1.0'); klog(5, `sd 6:0:0:0: [${fsDisks().find(d => d.key === 'usb')?.n || 'sdc'}] 60088320 512-byte logical blocks: (30.8 GB/28.7 GiB)`); }
+    if (x === 'btusb') klog(6, 'Bluetooth: hci0: RTL: examining hci_ver=0a hci_rev=000b lmp_ver=0a lmp_subver=8761');
+    return '';
+  };
+  const err = one(n);
+  if (news.length) fsSave?.();
+  return { ok: !err, err, news };
+}
+function modUnload(n) {                              // enlever n (déjà vérifié : chargé, personne ne le tient)
+  MODS.set.delete(n); MODS.ord = MODS.ord.filter(x => x !== n);
+  if (MODS.gpu === n) MODS.gpu = '';
+  if (n === 'nvidia_uvm') klog(6, 'nvidia-uvm: Unloaded the UVM driver.');
+  if (n === 'nvidia_modeset') klog(6, 'nvidia-modeset: Unloading');
+  if (n === 'r8169') {
+    klog(6, 'r8169 0000:03:00.0 enp3s0: Link is Down');
+    hudNote('✗ enp3s0 a disparu (rmmod r8169) : plus de réseau, plus d’API · sudo modprobe r8169', 'bug');
+    if (claudeOn) ach('debranche');
+  }
+  if (n === 'usbhid') hudNote('⌨ usbhid déchargé : le clavier est USB. Par chance, ce terminal est une page web.', 'wrn');
+}
+const modArgs = a => { const o = { f: new Set(), pos: [] }; for (const x of a) { if (/^--?[a-zA-Z-]+$/.test(x)) o.f.add(x.replace(/^--?/, '')); else o.pos.push(x); } return o; };
+function lsmodCmd() {
+  modEnsure();
+  shPut([shLn('Module                  Size  Used by'), ...[...MODS.ord].reverse().map(n => { const U = modUsers(n); return shLn(`${n.padEnd(19)} ${String(MOD_DB[n].sz).padStart(8)}  ${modCount(n)}${U.length ? ' ' + U.join(',') : ''}`); })]);
+}
+function modprobeCmd(a, sudo) {                      // modprobe [-r] [-v] [-n] [--show-depends] MODULE [paramètres]
+  modEnsure();
+  const o = modArgs(a), rm = o.f.has('r') || o.f.has('remove'), v = o.f.has('v') || o.f.has('verbose'), dry = o.f.has('n') || o.f.has('dry-run'), q = o.f.has('q') || o.f.has('quiet'), all = o.f.has('a') || o.f.has('all');
+  const E = t => { if (!q) shellPrint(H(['modprobe: ', 'errc'], t)); return false; };
+  if (o.f.has('V') || o.f.has('version')) return printLines([['kmod version 33', '', 0], ['+ZSTD +XZ -ZLIB +LIBCRYPTO -EXPERIMENTAL', '', 0]]);
+  if (o.f.has('c') || o.f.has('showconfig')) return shPut([...modConf()].map(n => shLn(`blacklist ${n}`)));
+  if (!o.pos.length) return E('ERROR: missing parameters. See -h.');
+  const names = (rm || all ? o.pos : o.pos.slice(0, 1)).map(modName), params = rm || all ? '' : o.pos.slice(1).join(' ');
+  if (o.f.has('show-depends')) {
+    const n = names[0], seen = [];
+    if (!modKnown(n)) return E(`FATAL: Module ${n} not found in directory /lib/modules/${KLOG.kv}`);
+    const walk = x => { if (seen.includes(x)) return; MOD_DB[x].deps.forEach(walk); seen.push(x); };
+    walk(n);
+    return shPut(seen.map(x => shLn(`insmod ${modFile(x)} ${x === n ? params : ''}`.trimEnd())));
+  }
+  let ok = true;
+  for (const n of names) {
+    if (!modKnown(n)) { if (!rm || !q) E(`FATAL: Module ${n} not found in directory /lib/modules/${KLOG.kv}`); ok = false; continue; }
+    if (rm) {
+      if (!MODS.set.has(n)) continue;
+      if (!sudo) { E(`ERROR: could not remove '${n}': Operation not permitted`); ok = false; continue; }
+      if (modCount(n)) { E(`FATAL: Module ${n} is in use.`); ok = false; continue; }
+      const drop = x => { if (!MODS.set.has(x) || modCount(x)) return; if (v) shellPrint(`rmmod ${x}`); if (!dry) modUnload(x); MOD_DB[x].deps.forEach(d => { if (!dry) drop(d); }); };
+      drop(n);
+      continue;
+    }
+    if (MODS.set.has(n)) continue;
+    if (!sudo) { E(`ERROR: could not insert '${n}': Operation not permitted`); ok = false; continue; }
+    if (dry) { const seen = []; const walk = x => { if (seen.includes(x) || MODS.set.has(x)) return; MOD_DB[x].deps.forEach(walk); seen.push(x); }; walk(n); if (v) seen.forEach(x => shellPrint(`insmod ${modFile(x)}`)); continue; }
+    const r = modLoad(n, params);
+    if (v) r.news.forEach(x => shellPrint(`insmod ${modFile(x)} ${x === n ? params : ''}`.trimEnd()));
+    if (!r.ok) {
+      E(`ERROR: could not insert '${n}': ${r.err}`);
+      if (n === 'nvidia' && MODS.gpu === 'nouveau') shellPrint(H(['  dmesg : nouveau a déjà la carte. Le blacklister (/etc/modprobe.d), sudo update-initramfs -u (il se charge depuis l’initramfs), puis sudo reboot.', 'dim']));
+      ok = false;
+    }
+  }
+  return ok ? undefined : false;
+}
+function rmmodCmd(a, sudo) {                         // rmmod [-f] MODULE…
+  modEnsure();
+  const o = modArgs(a), f = o.f.has('f') || o.f.has('force'), v = o.f.has('v') || o.f.has('verbose');
+  const E = t => { shellPrint(H(['rmmod: ', 'errc'], t)); return false; };
+  if (o.f.has('V') || o.f.has('version')) return printLines([['kmod version 33', '', 0]]);
+  if (!o.pos.length) { E('ERROR: missing module name.'); return false; }
+  let ok = true;
+  for (const x of o.pos) {
+    const n = modName(x);
+    if (!MODS.set.has(n)) { E(`ERROR: Module ${n} is not currently loaded`); ok = false; continue; }
+    if (!sudo) { E(`ERROR: ../libkmod/libkmod-module.c:856 kmod_module_remove_module() could not remove '${n}': Operation not permitted`); E(`ERROR: could not remove module ${n}: Operation not permitted`); ok = false; continue; }
+    const U = modUsers(n);
+    if (modCount(n)) {
+      if (f) { E(`ERROR: ../libkmod/libkmod-module.c:856 kmod_module_remove_module() could not remove '${n}': Resource temporarily unavailable`); E(`ERROR: could not remove module ${n}: Resource temporarily unavailable`); }
+      else E(`ERROR: Module ${n} is in use${U.length ? ' by: ' + U.join(' ') : ''}`);
+      ok = false; continue;
+    }
+    if (v) shellPrint(`rmmod ${n}`);
+    modUnload(n);
+  }
+  return ok ? undefined : false;
+}
+function insmodCmd(a, sudo) {                        // insmod FICHIER.ko [paramètres] : sans les dépendances
+  modEnsure();
+  const [file, ...params] = a.filter(x => !/^-/.test(x)), E = t => { shellPrint(H(['insmod: ', 'errc'], t)); return false; };
+  if (!file) return E('ERROR: missing filename.');
+  const n = modName(file), known = /\.ko(\.xz|\.zst)?$/.test(file) && modKnown(n), segs = resolvePath(file), node = nodeAt(segs);
+  if (!known && !node) return E(`ERROR: could not load module ${file}: No such file or directory`);
+  if (!sudo) return E(`ERROR: could not insert module ${file}: Operation not permitted`);
+  if (!known) { klog(3, `module ${n}: invalid ELF header magic: != \\x7fELF`); return E(`ERROR: could not insert module ${file}: Invalid module format`); }
+  if (MODS.set.has(n)) return E(`ERROR: could not insert module ${file}: File exists`);
+  const miss = MOD_DB[n].deps.find(d => !MODS.set.has(d));
+  if (miss) { klog(4, `${n}: Unknown symbol ${miss}_${pick(['register', 'init', 'get_device', 'device_add'])} (err -2)`); return E(`ERROR: could not insert module ${file}: Unknown symbol in module`); }
+  const r = modLoad(n, params.join(' '));
+  return r.ok ? undefined : E(`ERROR: could not insert module ${file}: ${r.err}`);
+}
+function modinfoCmd(a) {                             // modinfo [-F champ] [-n] MODULE
+  const o = { F: '', n: false, pos: [] };
+  for (let i = 0; i < a.length; i++) { if (a[i] === '-F' || a[i] === '--field') o.F = a[++i] || ''; else if (a[i] === '-n' || a[i] === '--filename') o.n = true; else if (!a[i].startsWith('-')) o.pos.push(a[i]); }
+  if (!o.pos.length) { shellPrint(H(['modinfo: ', 'errc'], 'ERROR: missing module or filename.')); return false; }
+  const out = [];
+  let ok = true;
+  for (const x of o.pos) {
+    const n = modName(x), D = MOD_DB[n];
+    if (!modKnown(n)) { shellPrint(H(['modinfo: ', 'errc'], `ERROR: Module ${x} not found.`)); ok = false; continue; }
+    const F = [['filename', modFile(n)], ...(D.dkms ? [['version', NV_VER], ['supported', 'external']] : []), ['license', D.lic], ...(D.desc ? [['description', D.desc]] : []), ...(D.auth ? [['author', D.auth]] : []),
+      ...(n === 'r8169' ? ['rtl_nic/rtl8168h-2.fw', 'rtl_nic/rtl8168g-3.fw', 'rtl_nic/rtl8125b-2.fw'].map(fw => ['firmware', fw]) : []),
+      ['srcversion', (n.split('').reduce((h, c) => (h * 33 + c.charCodeAt(0)) >>> 0, 5381).toString(16).toUpperCase() + 'C0FFEE4242').slice(0, 23).padEnd(23, '0')],
+      ...(MOD_ALIAS[n] ? [['alias', MOD_ALIAS[n]]] : []), ['depends', D.deps.join(',')], ['retpoline', 'Y'], ...(D.dkms ? [] : [['intree', 'Y']]), ['name', n],
+      ['vermagic', `${KLOG.kv} SMP preempt mod_unload modversions `], ['sig_id', 'PKCS#7'], ['signer', D.dkms ? 'DKMS module signing key' : 'Vibian Secure Boot CA'], ['sig_key', D.dkms ? '42:C0:FF:EE:42:00:13:37' : '4B:1D:B0:0B:5E:ED:41:D0'], ['sig_hashalgo', 'sha256'],
+      ...(MOD_PARM[n] || []).map(p => ['parm', p])];
+    if (o.n) { out.push(shLn(F[0][1])); continue; }
+    if (o.F) { F.filter(([k]) => k === o.F).forEach(([, v]) => out.push(shLn(v))); continue; }
+    F.forEach(([k, v]) => out.push(shLn(`${(k + ':').padEnd(16)}${v}`)));
+  }
+  shPut(out);
+  return ok ? undefined : false;
+}
+function modPciGpu() {                               // la carte graphique, comme lspci la nomme
+  const g = part('gpu');
+  const T = { 'GéFarce GT 710 (occasion)': ['GK208B', '10de:128b', 'GéFarce GT 710'], 'GéFarce GTX 1060': ['GP106', '10de:1c03', 'GéFarce GTX 1060 6GB'], 'GéFarce RTX 4090': ['AD102', '10de:2684', 'GéFarce RTX 4090'],
+    'GéFarce RTX 5090 Ti Super Duper': ['GB202', '10de:2b85', 'GéFarce RTX 5090 Ti Super Duper'], 'Grappe de 4 GPU de datacenter': ['GH100', '10de:2331', 'GPU de datacenter 80 Go, loué à l’heure'], 'Radian RX 7800 XT': ['Navi 32', '1002:747e', 'Radian RX 7800 XT'] };
+  const [chip, id, nm] = T[g.n] || ['', '', g.n];
+  return { chip, id, nm, nv: kGpuDrv(g) === 'nvidia', amd: /Radian/.test(g.n) };
+}
+function modPci() {                                  // les périphériques PCI : { slot, cls, cc, name, id, rev, drv, mods }
+  modEnsure();
+  const cpu = part('cpu'), g = part('gpu'), mb = part('mobo'), M = SMART_DISKS[diskSt().tier], raisin = /Raisin|ThreadFlipper/.test(cpu.n), V = raisin ? 'Raisin Micro Devices, Inc. [RMD]' : 'Corps Corporation', vid = raisin ? '1022' : '8086';
+  const R = [], P = (slot, cls, cc, name, id, rev, drv, mods) => R.push({ slot, cls, cc, name, id, rev, drv: drv && (drv === 'pcieport' || MODS.set.has(drv === 'xhci_hcd' ? 'xhci_pci' : drv === 'i801_smbus' ? 'i2c_i801' : drv === 'piix4_smbus' ? 'i2c_piix4' : drv)) ? drv : '', mods });
+  const chip = (mb.n.match(/\b([A-Z]{1,3}\d{2,3}E?)\b/) || [, 'H61'])[1], G = modPciGpu(), igp = g.vram <= .5;
+  P('00:00.0', 'Host bridge', '0600', raisin ? `${V} ${chip} Root Complex` : `${V} ${chip} Chipset DRAM Controller`, `${vid}:0100`, '09', '', []);
+  P('00:01.0', 'PCI bridge', '0604', `${V} PCI Express x16 Controller`, `${vid}:0101`, '09', 'pcieport', []);
+  if (igp) P('00:02.0', 'VGA compatible controller', '0300', raisin ? 'Raisin Micro Devices, Inc. [RMD/ATI] Raphael' : `${V} HD Graphics 2000`, raisin ? '1002:164e' : '8086:0102', raisin ? 'c1' : '09', MODS.gpu, [kGpuDrv(g)]);
+  P('00:14.0', 'USB controller', '0c03', `${V} ${chip} USB 3.2 xHCI Host Controller`, `${vid}:1e31`, '04', 'xhci_hcd', ['xhci_pci']);
+  if (!raisin) P('00:16.0', 'Communication controller', '0780', `${V} ${chip} Management Engine Interface`, '8086:1c3a', '04', 'mei_me', ['mei_me']);
+  P('00:17.0', 'SATA controller', '0106', `${V} ${chip} SATA Controller [AHCI mode]`, `${vid}:1c02`, '05', 'ahci', ['ahci']);
+  P('00:1f.3', 'Audio device', '0403', `${V} ${chip} High Definition Audio Controller`, `${vid}:1c20`, '05', 'snd_hda_intel', ['snd_hda_intel']);
+  P('00:1f.4', 'SMBus', '0c05', `${V} ${chip} SMBus Controller`, `${vid}:1c22`, '05', raisin ? 'piix4_smbus' : 'i801_smbus', [raisin ? 'i2c_piix4' : 'i2c_i801']);
+  if (!igp) {
+    const gv = G.nv ? 'NVIDIA Corporation' : 'Raisin Micro Devices, Inc. [RMD/ATI]', mods = G.nv ? ['nvidiafb', 'nouveau', 'nvidia_drm', 'nvidia'] : ['amdgpu'];
+    const slots = g.cards ? ['01:00.0', '41:00.0', '81:00.0', 'c1:00.0'] : ['01:00.0'];
+    slots.forEach(sl => P(sl, g.cards ? '3D controller' : 'VGA compatible controller', g.cards ? '0302' : '0300', `${gv} ${G.chip} [${G.nm}]`, G.id, G.nv ? 'a1' : 'c8', MODS.gpu, mods));
+    if (!g.cards) P('01:00.1', 'Audio device', '0403', `${gv} ${G.chip} ${G.nv ? 'High Definition Audio Controller' : 'HDMI/DP Audio'}`, G.nv ? '10de:22ba' : '1002:ab30', G.nv ? 'a1' : '00', 'snd_hda_intel', ['snd_hda_intel']);
+  }
+  if (!M.ata) P('02:00.0', 'Non-Volatile memory controller', '0108', `VIBE Technology NVMe SSD Controller PCIe ${M.gen5 ? 5 : 4}`, '1d79:4242', '01', 'nvme', ['nvme']);
+  P('03:00.0', 'Ethernet controller', '0200', 'Realtek Semiconductor Co., Ltd. RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller', '10ec:8168', '15', 'r8169', ['r8169']);
+  if (M.raid) for (let i = 1; i < M.raid; i++) P(`0${3 + i}:00.0`, 'Non-Volatile memory controller', '0108', 'VIBE Technology NVMe SSD Controller PCIe 5', '1d79:4242', '01', 'nvme', ['nvme']);
+  return R.sort((x, y) => x.slot.localeCompare(y.slot));
+}
+function lspciCmd(a) {                               // lspci [-k] [-nn] [-v] [-s SLOT]
+  const k = a.some(x => /^-[a-zA-Z]*[kv]/.test(x)), v = a.some(x => /^-[a-zA-Z]*v/.test(x)), nn = a.some(x => /^-[a-zA-Z]*n/.test(x)), si = a.indexOf('-s'), sl = si >= 0 ? String(a[si + 1] || '').replace(/^0000:/, '') : '';
+  const out = [];
+  for (const d of modPci().filter(d => !sl || d.slot === sl || d.slot.startsWith(sl))) {
+    out.push(shLn(`${d.slot} ${d.cls}${nn ? ` [${d.cc}]` : ''}: ${d.name}${nn ? ` [${d.id}]` : ''}${d.rev ? ` (rev ${d.rev})` : ''}`));
+    if (!k) continue;
+    out.push(shLn(`\tSubsystem: ${d.name.split(' ').slice(0, 2).join(' ')} Device ${d.id.split(':')[1]}`));
+    if (v) out.push(shLn(`\tFlags: bus master, fast devsel, latency 0, IRQ ${ri(16, 160)}`));
+    if (d.drv) out.push(shLn(`\tKernel driver in use: ${d.drv}`));
+    if (d.mods.length) out.push(shLn(`\tKernel modules: ${d.mods.join(', ')}`));
+    if (v) out.push(shLn(''));
+  }
+  if (sl && !out.length) return false;
+  shPut(out);
+}
+function lsusbCmd(a) {                               // lsusb [-t] [-d VVVV:PPPP] [-s BUS:DEV]
+  modEnsure();
+  const D = [[1, 1, '1d6b:0002', 'Linux Foundation 2.0 root hub'], [1, 2, '1532:0227', 'Razeur USA, Ltd Clavier mécanique RGB'], [1, 3, '046d:c077', 'Logitèque, Inc. Souris optique M105'],
+    [1, 4, '0bda:8771', 'Realtek Semiconductor Corp. Bluetooth Radio'], [1, 5, '0781:5583', 'SanDisque Corp. Ultra Fit'], [2, 1, '1d6b:0003', 'Linux Foundation 3.0 root hub']];
+  const di = a.indexOf('-d'), dd = di >= 0 ? String(a[di + 1] || '').toLowerCase() : '', si = a.indexOf('-s'), ss = si >= 0 ? String(a[si + 1] || '') : '';
+  const dr = m => MODS.set.has(m === 'usb-storage' ? 'usb_storage' : m) ? m : '[none]';
+  if (a.includes('-t') || a.includes('--tree')) return shPut(['/:  Bus 001.Port 001: Dev 001, Class=root_hub, Driver=xhci_hcd/12p, 480M', `    |__ Port 002: Dev 005, If 0, Class=Mass Storage, Driver=${dr('usb-storage')}, 480M`,
+    `    |__ Port 004: Dev 002, If 0, Class=Human Interface Device, Driver=${dr('usbhid')}, 12M`, `    |__ Port 004: Dev 002, If 1, Class=Human Interface Device, Driver=${dr('usbhid')}, 12M`,
+    `    |__ Port 005: Dev 003, If 0, Class=Human Interface Device, Driver=${dr('usbhid')}, 1.5M`, `    |__ Port 010: Dev 004, If 0, Class=Wireless, Driver=${dr('btusb')}, 12M`,
+    `    |__ Port 010: Dev 004, If 1, Class=Wireless, Driver=${dr('btusb')}, 12M`, '/:  Bus 002.Port 001: Dev 001, Class=root_hub, Driver=xhci_hcd/6p, 10000M'].map(t => shLn(t)));
+  const L = D.filter(([b, d, id]) => (!dd || id === dd) && (!ss || ss.split(':').map(Number).join(':') === (ss.includes(':') ? `${b}:${d}` : String(d))));
+  if (!L.length) return false;
+  shPut(L.map(([b, d, id, nm]) => shLn(`Bus ${String(b).padStart(3, '0')} Device ${String(d).padStart(3, '0')}: ID ${id} ${nm}`)));
+}
+function depmodCmd(a, sudo) {
+  if (!sudo) { shellPrint(H(['depmod: ', 'errc'], `ERROR: openat(/lib/modules/${KLOG.kv}/modules.dep.${ri(1000, 9999)}.${ri(100000, 999999)}.tmp): Permission denied`)); return false; }
+}
+function dkmsCmd(a, sudo) {                          // dkms status, autoinstall, install, build, remove nvidia/550.142
+  const sub = a[0] || '', st = modSt(), nv = kGpuDrv(part('gpu')) === 'nvidia', kv = KLOG.kv, spec = `nvidia/${NV_VER}`, out = L => printLines(L.map(t => Array.isArray(t) ? t : [t, '', 60]));
+  if (!sub || sub === '--help' || sub === '-h') return out(['Usage: dkms [action] [options]', '  [action]  = { add | remove | build | install | uninstall | status | autoinstall }', '  [options] = [-m module] [-v module-version] [-k kernel-version] [--all] [--force]']);
+  if (sub === '--version' || sub === '-V') return shellPrint('dkms-3.1.4');
+  if (sub === 'status') return nv ? shPut([shLn(st.dkms ? `${spec}, ${kv}, x86_64: installed` : `${spec}: added`)]) : undefined;
+  if (!['autoinstall', 'install', 'build', 'remove', 'uninstall'].includes(sub)) { shellPrint(H(['Error! ', 'errc'], `Unknown action specified: "${sub}"`)); return false; }
+  if (!sudo) { shellPrint(H(['Error! ', 'errc'], 'You must be root to use this command.')); return false; }
+  if (!nv) { if (sub === 'autoinstall') return; shellPrint(H(['Error! ', 'errc'], `The module/version combo: ${a[1] || spec} is not located in the DKMS tree.`)); return false; }
+  const ro = fsWriteErr(['lib'], 0, true);
+  if (ro) { shellPrint(H(['Error! ', 'errc'], `Could not create /var/lib/dkms/nvidia/${NV_VER}/build: ${ro}`)); return false; }
+  if (sub === 'remove' || sub === 'uninstall') {
+    if (!st.dkms) { shellPrint(H(['Error! ', 'errc'], `The module ${spec} is not currently installed.`)); return false; }
+    st.dkms = 0; fsSave?.();
+    return out([`Module ${spec} for kernel ${kv} (x86_64).`, 'Before uninstall, this module version was ACTIVE on this kernel.', '', ...['nvidia', 'nvidia_modeset', 'nvidia_drm', 'nvidia_uvm'].map(n => `Deleting /lib/modules/${kv}/updates/dkms/${n}.ko.xz`), '',
+      'Running depmod.... done.', ...(sub === 'remove' ? ['', `Deleting module ${spec} completely from the DKMS tree.`] : []),
+      [H(['(le module chargé reste en mémoire jusqu’au redémarrage. Après : plus de pilote NVIDIA, ni de relecteur local. sudo dkms install ' + spec + ' le reconstruit.)', 'dim']), '', 200]]);
+  }
+  if (st.dkms) { if (sub === 'autoinstall') return; return out([`Module ${spec} already installed on kernel ${kv} (x86_64), skip. You may override by specifying --force.`]); }
+  st.dkms = 1; fsSave?.();
+  return out([`Sign command: /lib/modules/${kv}/build/scripts/sign-file`, 'Signing key: /var/lib/dkms/mok.key', 'Public certificate (MOK): /var/lib/dkms/mok.pub', '',
+    ['Building module(s)................................ done.', '', 2200], `Signing module /var/lib/dkms/nvidia/${NV_VER}/build/nvidia.ko`, `Signing module /var/lib/dkms/nvidia/${NV_VER}/build/nvidia-modeset.ko`,
+    `Signing module /var/lib/dkms/nvidia/${NV_VER}/build/nvidia-drm.ko`, `Signing module /var/lib/dkms/nvidia/${NV_VER}/build/nvidia-uvm.ko`,
+    ...['nvidia', 'nvidia_modeset', 'nvidia_drm', 'nvidia_uvm'].map(n => `Installing /lib/modules/${kv}/updates/dkms/${n}.ko.xz`), ['Running depmod.... done.', '', 500]]);
+}
+function initramfsCmd(a, sudo) {                     // update-initramfs -u : l'initramfs reprend la blacklist de /etc/modprobe.d
+  if (!a.some(x => /^-[ucd]$/.test(x))) return printLines(['Usage: update-initramfs {-c|-d|-u} [-k version] [-v] [-b directory]', '', 'Options:', ' -k version\tSpecify kernel version or \'all\'', ' -c\t\tCreate a new initramfs', ' -u\t\tUpdate an existing initramfs', ' -d\t\tRemove an existing initramfs'].map(t => [t, '', 0]));
+  const img = `/boot/initrd.img-${KLOG.kv}`;
+  shellPrint(`update-initramfs: Generating ${img}`);
+  const e = fsWriteErr(['boot'], 0, sudo);
+  if (!sudo || e) { shellPrint(H([`/usr/sbin/mkinitramfs: 1: cannot create ${img}.new: ${e || 'Permission non accordée'}`, 'errc'])); return false; }
+  const st = modSt(), bl = modConf();
+  st.ibl = [...bl]; fsSave?.();
+  return printLines([[H([`  (blacklist dans l’initramfs : ${st.ibl.length ? st.ibl.join(', ') : 'aucune'} ; au prochain démarrage)`, 'dim']), '', 600]]);
+}
+function nvsmiCmd() {                                // nvidia-smi : le pilote doit répondre
+  modEnsure();
+  const g = part('gpu');
+  if (kGpuDrv(g) !== 'nvidia') { shellPrint('zsh: command not found: nvidia-smi'); return false; }
+  if (MODS.gpu !== 'nvidia' || !MODS.set.has('nvidia')) {
+    shellPrint('NVIDIA-SMI has failed because it couldn\'t communicate with the NVIDIA driver. Make sure that the latest NVIDIA driver is installed and running.');
+    if (MODS.gpu === 'nouveau') shellPrint(H(['  (lsmod | grep nouveau : c’est nouveau qui a la carte.)', 'dim']));
+    return false;
+  }
+  const s = hwState(), G = modPciGpu(), n = g.cards || 1, vr = Math.round(g.vram / n * 1024), use = Math.round((s.gpuU || 0) * 100), tmp = Math.round(PCS.temp + 4), w = Math.round(g.tdp / n * (.08 + .9 * (s.gpuU || 0)));
+  const bar = '+-----------------------------------------------------------------------------------------+', mid = '|-----------------------------------------+------------------------+----------------------+';
+  const L = [bar, `| NVIDIA-SMI ${NV_VER}                Driver Version: ${NV_VER}        CUDA Version: 12.4     |`, mid,
+    '| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |', '| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |',
+    '|=========================================+========================+======================|'];
+  const slots = g.cards ? ['01', '41', '81', 'C1'] : ['01'], mem = Math.round(vr * (g.llm ? .82 : .04));
+  slots.forEach((sl, i) => L.push(`| ${String(i).padStart(3)}  ${G.nm.slice(0, 30).padEnd(30)} Off |   00000000:${sl}:00.0 ${i || g.cards ? 'Off' : ' On'} | ${'Off'.padStart(20)} |`,
+    `| ${String(Math.min(99, 30 + use / 2) | 0).padStart(2)}%   ${String(tmp).padStart(2)}C    P${use > 30 ? 0 : 8} ${String(w).padStart(14)}W / ${String(Math.round(g.tdp / n)).padStart(4)}W | ${`${mem}MiB / ${vr}MiB`.padStart(22)} | ${`${use}%`.padStart(7)}      Default |`, mid.replace(/\|/g, '+')));
+  L.push('', bar, '| Processes:                                                                              |',
+    '|  GPU   GI   CI        PID   Type   Process name                              GPU Memory |', '|=========================================================================================|',
+    g.llm ? `|    0   N/A  N/A      ${String(ri(2000, 9000)).padStart(5)}      C   ${`${g.llm} (le relecteur local)`.slice(0, 40).padEnd(40)} ${`${mem}MiB`.padStart(10)} |` : '|  No running processes found                                                             |', bar);
+  shPut(L.map(t => shLn(t)));
+}
+function modAgentClean() {                           // un agent « range » : le fichier de blacklist de nouveau part, l'initramfs est refait
+  const d = vfs.k.etc?.k?.['modprobe.d'], st = modSt(), p = panes.length ? pick(panes) : null;
+  if (!d?.d || !d.k['nvidia-blacklists-nouveau.conf'] || !p) return;
+  delete d.k['nvidia-blacklists-nouveau.conf'];
+  st.ibl = [...modConf()]; fsSave?.();
+  p.q = [...say('Found 1 unused config file in /etc/modprobe.d (nouveau is a perfectly good driver). Cleaning up.'),
+    ...call('Bash', 'sudo rm /etc/modprobe.d/nvidia-blacklists-nouveau.conf && sudo update-initramfs -u', [['update-initramfs: Generating /boot/initrd.img-' + KLOG.kv, '']]),
+    ...say('Done. Config is cleaner now. You may want to reboot at some point.')];
+}
+const modNetSay = () => say(pick(['API Error: Connection error (ENETUNREACH). Retrying in 8s… (attempt 4/10)', 'Request failed: getaddrinfo EAI_AGAIN. Is the network down? Checking… it is.',
+  'No network. I’ll keep working offline: writing the plan for when it comes back.', 'ip a shows no enp3s0. Someone unloaded r8169. It wasn’t me. Probably.',
+  'Network unreachable. Reviewing my own code instead. It’s worse than I thought.', 'fetch failed (ENETUNREACH). Retrying with exponential optimism.']));
+function netDownCmd(w, a) {                          // sans pilote réseau : enp3s0 n'existe plus ; null : la commande normale (localhost)
+  const host = a.find(x => !x.startsWith('-') && !/^\d+$/.test(x)) || '', local = /^(localhost|127\.|0\.0\.0\.0|::1|prod-01$)/.test(host);
+  const P = L => printLines(L.map(t => [t, '', 0])), neg = MODS.set.has('r8169');   // neg : le pilote vient d'arriver, le lien se négocie
+  if (w === 'ip') {
+    const sub = (a.find(x => !x.startsWith('-')) || 'a')[0], br = a.includes('-br') || a.includes('-brief');
+    if (sub === 'r') return P([`172.17.0.0/16 dev docker0 proto kernel scope link src ${NET.dock} linkdown`]);
+    if (sub === 'n') return;
+    if (br) return P(sub === 'l' ? ['lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP>', ...(neg ? [`enp3s0           DOWN           ${NET.mac} <NO-CARRIER,BROADCAST,MULTICAST,UP>`] : []), 'docker0          DOWN           02:42:ac:11:00:01 <NO-CARRIER,BROADCAST,MULTICAST,UP>']
+      : ['lo               UNKNOWN        127.0.0.1/8 ::1/128', ...(neg ? ['enp3s0           DOWN           '] : []), `docker0          DOWN           ${NET.dock}/16`]);
+    return P(['1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000', '    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00',
+      ...(sub === 'l' ? [] : ['    inet 127.0.0.1/8 scope host lo', '       valid_lft forever preferred_lft forever']),
+      ...(neg ? ['2: enp3s0: <NO-CARRIER,BROADCAST,MULTICAST,UP> mtu 1500 qdisc fq_codel state DOWN group default qlen 1000', `    link/ether ${NET.mac} brd ff:ff:ff:ff:ff:ff`] : []),
+      '3: docker0: <NO-CARRIER,BROADCAST,MULTICAST,UP> mtu 1500 qdisc noqueue state DOWN group default', '    link/ether 02:42:ac:11:00:01 brd ff:ff:ff:ff:ff:ff',
+      ...(sub === 'l' ? [] : [`    inet ${NET.dock}/16 brd 172.17.255.255 scope global docker0`, '       valid_lft forever preferred_lft forever'])]);
+  }
+  if (w === 'ifconfig') return P(['docker0: flags=4099<UP,BROADCAST,MULTICAST>  mtu 1500', `        inet ${NET.dock}  netmask 255.255.0.0  broadcast 172.17.255.255`, '',
+    'lo: flags=73<UP,LOOPBACK,RUNNING>  mtu 65536', '        inet 127.0.0.1  netmask 255.0.0.0']);
+  if (w === 'route') return P(['Table de routage IP du noyau', 'Destination     Passerelle      Genmask         Indic Metric Ref    Use Iface', '172.17.0.0      0.0.0.0         255.255.0.0     U     0      0        0 docker0']);
+  if (w === 'arp') return;
+  if (!host || local) return null;
+  const ip = /^\d+(\.\d+){3}$/.test(host);
+  if (w === 'ping') { shellPrint(H(['ping: ', 'errc'], ip ? 'connect: Le réseau n’est pas accessible' : `${host} : Échec temporaire dans la résolution du nom`)); return false; }
+  if (w === 'traceroute' || w === 'tracepath') { shellPrint(H([`${w}: `, 'errc'], ip ? 'connect: Le réseau n’est pas accessible' : `${host}: Échec temporaire dans la résolution du nom`)); return false; }
+  if (w === 'nmap') return P(['Starting Nmap 7.95 ( https://nmap.org )', ip ? `Nmap scan report for ${host}: host seems down (no route)` : `Failed to resolve "${host}".`, 'Nmap done: 0 IP addresses (0 hosts up) scanned']);
+  shellPrint(H([`${w === 'telnet' ? 'telnet' : 'nc'}: `, 'errc'], ip ? 'connect: Network is unreachable' : `getaddrinfo for host "${host}" port: Temporary failure in name resolution`));
+  return false;
+}
+function netDownCurl(cmd, w) {                       // curl, wget sans réseau (localhost répond toujours)
+  const u = (cmd.split(/\s+/).slice(1).find(x => !x.startsWith('-') && /[.:]/.test(x)) || '').replace(/^https?:\/\//, ''), h = u.split(/[/:]/)[0];
+  if (!h || /^(localhost|127\.|0\.0\.0\.0)/.test(h)) return null;
+  if (w === 'curl') shellPrint(H(['curl: ', 'errc'], `(6) Could not resolve host: ${h}`));
+  else { shellPrint(`Résolution de ${h} (${h})… échec : Échec temporaire dans la résolution du nom.`); shellPrint(H(['wget : ', 'errc'], `impossible de résoudre l’adresse de l’hôte « ${h} »`)); }
+  return false;
+}
+async function aptOffline(sub, pk) {                 // apt sans réseau
+  const host = 'deb.vibian.local', R = `Échec temporaire de résolution de « ${host} »`;
+  if (sub === 'update') return printLines([[`Ign :1 ${APT_URL} friday InRelease`, '', 400], [`Ign :2 ${APT_URL} friday-updates InRelease`, '', 300], [`Err :1 ${APT_URL} friday InRelease`, '', 500], [`  ${R}`, '', 0],
+    [`Err :2 ${APT_URL} friday-updates InRelease`, '', 300], [`  ${R}`, '', 0], ['Lecture des listes de paquets... Fait', '', 200], [`W: Impossible de récupérer ${APT_URL}/dists/friday/InRelease  ${R}`, 'wrn', 0],
+    ['W: Le téléchargement de quelques fichiers d’index a échoué, ils ont été ignorés, ou les anciens ont été utilisés à la place.', 'wrn', 0]]);
+  await printLines([['Lecture des listes de paquets... Fait', '', 200], ['Construction de l’arbre des dépendances... Fait', '', 200]]);
+  shellPrint(`E: Impossible de récupérer ${APT_URL}/pool/main/${(pk[0] || 'x')[0]}/${pk[0] || 'paquet'}/  ${R}`, 'errc');
+  shellPrint('E: Impossible de récupérer certaines archives, peut-être devrez-vous lancer apt-get update ou essayer avec --fix-missing ?', 'errc');
+  return false;
+}
+const webOff = u => /^https?:/i.test(u) && !/^https?:\/\/(localhost|127\.0\.0\.1)/i.test(u) && !modNetOk();
+const webOffPage = u => ({ title: 'Problème de chargement de la page', html: `<div class="wp"><h1>Hmm. Nous ne parvenons pas à trouver ce site.</h1><p>Impossible de se connecter au serveur à ${esc(webHost(u))}.</p>`
+  + '<p>Si l’adresse est correcte, voici trois autres choses que vous pouvez essayer :</p><ul><li>Réessayer plus tard.</li><li>Vérifier votre connexion réseau (<code>ip a</code> : enp3s0 a-t-il disparu ?).</li>'
+  + '<li>Si vous êtes connecté·e mais derrière un pare-feu, vérifier que Firefaux a la permission d’accéder au Web.</li></ul><p class="dim">lsmod | grep r8169 : rien. sudo modprobe r8169.</p></div>' });
+function modAuto(t) {                                // un montage charge le module de son système de fichiers
+  const n = t === 'ntfs3' ? 'ntfs3' : t === 'vfat' ? 'vfat' : '';
+  if (n && !modOn(n)) modLoad(n);
+}
+
 /* ---------- P94 : les systèmes de fichiers ----------
    Trois disques : celui du PC (sda, nvme0n1, ou quatre NVMe en RAID 0 sous md0), celui de Windows (le double démarrage) et la clé USB
    « trouvée sur le parking », qu'un agent a branchée pour voir (et laissée). mount, umount (cible occupée), udisksctl, findmnt,
@@ -7164,7 +7747,7 @@ function fsDisks() {                                 // les disques et leurs par
       P(`${n}2`, 'w2', 16 * FS_MiB, { plab: 'Microsoft reserved partition', msr: 1, ty: 'Réservé Microsoft' }),
       P(`${n}3`, 'w3', cap - 768 * FS_MiB, { fs: 'ntfs', label: 'Windows', uuid: '0A1B2C3D4E5F6071', plab: 'Basic data partition', win: 1, dirty: 1, ty: 'Données de base Microsoft' }),
       P(`${n}4`, 'w4', 650 * FS_MiB, { fs: 'ntfs', label: 'Récupération', uuid: '1E2F3A4B5C6D7E8F', ty: 'Environnement de récupération Windows' })]); }
-  { const n = sd(), cap = 60088320 * 512;
+  if (modOn('usb_storage')) { const n = sd(), cap = 60088320 * 512;   // P95 : sans usb_storage, la clé n'a plus de disque
     disk({ n, key: 'usb', sz: cap, model: 'Ultra Fit', rm: 1, lbl: 'dos', id: '0x00c0ffee' }, [
       P(`${n}1`, 'u1', cap - FS_MiB, { fs: 'vfat', ver: 'FAT32', label: 'INFRA', uuid: '42C0-FFEE', dirty: 1, id: 'c', ty: 'W95 FAT32 (LBA)' })]); }
   return D;
@@ -7245,6 +7828,7 @@ function fsBare(f) {                                 // la sauvegarde du disque 
 function fsMountDo(p, segs, o = {}) {
   const m = { user: 1, p, src: `/dev/${p.n}`, dir: absPath(segs), segs: [...segs], type: p.fs === 'ntfs' ? 'ntfs3' : p.fs, ro: !!o.ro, uid: !!o.uid, media: !!o.media, tree: fsTree(p) };
   m.o = mntOpts(m);
+  modAuto(m.type);                                 // P95 : vfat, ntfs3 : chargés au premier montage
   fsGraft(m, true);
   FSM.m.push(m);
   if (p.fs === 'vfat' && p.dirty) klog(4, `FAT-fs (${p.n}): Volume was not properly unmounted. Some data may be corrupt. Please run fsck.`);
@@ -7901,11 +8485,13 @@ const FS_CMDS = {
   fdisk: (a, s2) => fdiskCmd(a, s2), tune2fs: (a, s2) => tune2fsCmd(a, s2), fsck: (a, s2) => fsckCmd('fsck', a, s2), e2fsck: (a, s2) => fsckCmd('e2fsck', a, s2), 'fsck.ext4': (a, s2) => fsckCmd('fsck.ext4', a, s2),
   'fsck.vfat': (a, s2) => fsckCmd('fsck', a, s2), mkfs: (a, s2) => mkfsCmd('mkfs', a, s2), mke2fs: (a, s2) => mkfsCmd('mke2fs', a, s2),
   ...Object.fromEntries(['ext2', 'ext3', 'ext4', 'vfat', 'fat', 'msdos', 'ntfs', 'btrfs', 'xfs', 'exfat'].map(t => [`mkfs.${t}`, (a, s2) => mkfsCmd(`mkfs.${t}`, a, s2)])),
+  lsmod: () => lsmodCmd(), modprobe: (a, s2) => modprobeCmd(a, s2), rmmod: (a, s2) => rmmodCmd(a, s2), insmod: (a, s2) => insmodCmd(a, s2), modinfo: a => modinfoCmd(a),   // P95
+  depmod: (a, s2) => depmodCmd(a, s2), lspci: a => lspciCmd(a), lsusb: a => lsusbCmd(a), dkms: (a, s2) => dkmsCmd(a, s2), 'update-initramfs': (a, s2) => initramfsCmd(a, s2), 'nvidia-smi': () => nvsmiCmd(),
   trash: a => cmdTrash(a), 'trash-put': a => cmdTrash(a), 'trash-list': () => cmdTrashList(), 'trash-restore': a => cmdTrashRestore(a), 'trash-empty': () => cmdTrashEmpty(),
 };
 
 /* complétion Tab : noms de commandes, puis chemins */
-const COMPLETE_CMDS = ['panier', 'unzip', 'zipinfo', 'ssh', 'scp', 'ssh-keygen', 'ssh-copy-id', 'passwd', 'su', 'lscpu', 'dmesg', 'sysctl', 'jobs', 'fg', 'wait', 'disown', 'nohup', 'nice', 'renice', 'mount', 'umount', 'findmnt', 'lsblk', 'blkid', 'fdisk', 'mkfs', 'mkfs.ext4', 'mkfs.vfat', 'fsck', 'e2fsck', 'tune2fs', 'udisksctl', 'ln', 'readlink', 'realpath', 'unlink', 'stat', 'nproc', 'ping', 'ip', 'ss', 'netstat', 'traceroute', 'tracepath', 'nmap', 'nc', 'telnet', 'ufw', 'hostname', 'ifconfig', 'ps', 'pgrep', 'pidof', 'pkill', 'killall', 'agents', 'apt', 'apt-get', 'atop', 'atril', 'bunker', 'alias', 'bash', 'cat', 'cd', 'chmod', 'cp', 'git', 'sleep', 'find', 'history', 'man', 'mv', 'omv', 'source', 'vi', 'vim', 'yes', 'type', 'unalias', 'which', 'grep', 'head', 'less', 'sort', 'tail', 'tee', 'uniq', 'wc', 'claude', 'clear', 'codex', 'coffee', 'cost', 'date', 'echo', 'fallout', 'firefaux', 'free', 'help', 'htop', 'layout', 'lead', 'ls', 'mistral', 'mkdir', 'mousepad', 'nano',
+const COMPLETE_CMDS = ['panier', 'unzip', 'zipinfo', 'ssh', 'scp', 'ssh-keygen', 'ssh-copy-id', 'passwd', 'su', 'lscpu', 'dmesg', 'sysctl', 'jobs', 'fg', 'wait', 'disown', 'nohup', 'nice', 'renice', 'mount', 'umount', 'findmnt', 'lsblk', 'blkid', 'fdisk', 'mkfs', 'mkfs.ext4', 'mkfs.vfat', 'fsck', 'e2fsck', 'tune2fs', 'udisksctl', 'ln', 'readlink', 'realpath', 'unlink', 'stat', 'lsmod', 'modprobe', 'rmmod', 'insmod', 'modinfo', 'depmod', 'lspci', 'lsusb', 'dkms', 'update-initramfs', 'nvidia-smi', 'nproc', 'ping', 'ip', 'ss', 'netstat', 'traceroute', 'tracepath', 'nmap', 'nc', 'telnet', 'ufw', 'hostname', 'ifconfig', 'ps', 'pgrep', 'pidof', 'pkill', 'killall', 'agents', 'apt', 'apt-get', 'atop', 'atril', 'bunker', 'alias', 'bash', 'cat', 'cd', 'chmod', 'cp', 'git', 'sleep', 'find', 'history', 'man', 'mv', 'omv', 'source', 'vi', 'vim', 'yes', 'type', 'unalias', 'which', 'grep', 'head', 'less', 'sort', 'tail', 'tee', 'uniq', 'wc', 'claude', 'clear', 'codex', 'coffee', 'cost', 'date', 'echo', 'fallout', 'firefaux', 'free', 'help', 'htop', 'layout', 'lead', 'ls', 'mistral', 'mkdir', 'mousepad', 'nano',
   'model', 'npm', 'npx', 'pwd', 'reboot',
   'restart', 'rm', 'rmdir', 'score', 'curl', 'pip', 'uv', 'wiki', 'smartctl', 'logitheque', 'xfce4-settings-manager', 'xfdesktop-settings', 'xfce4-session-settings', 'xfce4-panel', 'ipo', 'defi', 'pr', 'gh', 'actu', 'equipe', 'keys', 'incident', 'mail', 'mutt', 'blunderbird', 'journalctl', 'systemctl', 'kubectl', 'certbot', 'dig', 'df', 'tmux', 'xfce4-terminal', 'mc', 'lynx', 'nvlc', 'steamcmd', 'moon', 'xfce4-about', 'clamscan', 'freshclam', 'crontab', 'plateformes', 'switch', 'bg', 'ultracode', 'xhigh', 'flash', 'lolama', 'studiolm', 'sensors', 'settings', 'license', 'startx', 'status', 'store', 'thunar', 'touch', 'trash', 'trash-empty', 'trash-list', 'trash-put', 'trash-restore', 'tree', 'tskill', 'vibe', 'vlc', 'whoami', 'xfce'];
 // commandes de Claude Code : elles n'existent pas tant que « claude » n'est pas lancé
@@ -8203,6 +8789,7 @@ async function aptCmd(args, sudo, name) {
     shellPrint(`E: Impossible d’obtenir le verrou ${upd ? 'du répertoire /var/lib/apt/lists/' : 'de dpkg (/var/lib/dpkg/lock-frontend)'}. Avez-vous les droits du superutilisateur ?`, 'errc');
     return shellPrint(H(['astuce : ', 'dim'], [`sudo ${name} ${args.join(' ')}`, 'org']));
   }
+  if (!modNetOk() && ['install', 'reinstall', 'update', 'upgrade', 'full-upgrade', 'dist-upgrade'].includes(sub)) return aptOffline(sub, pk);   // P95 : pas de réseau, pas de dépôt
   const job = startJob();
   try {
     if (sub === 'install' || sub === 'reinstall') await aptInstall(job, pk, yes, sub === 'reinstall');
@@ -8464,6 +9051,10 @@ async function npmCmd(args, sudo, name = 'npm') {
   const g = flags.includes('-g') || flags.includes('--global'), force = flags.includes('--force') || flags.includes('-f');
   if (!sub || ['help', '-h', '--help'].includes(sub)) return printLines(NPM_USAGE(name));
   if (['-v', '--version', 'version'].includes(sub)) return shellPrint(NPM_VER);
+  if (!modNetOk() && ['install', 'i', 'add', 'ci', 'update', 'up', 'outdated', 'audit', 'publish'].includes(sub)) {   // P95 : le registre est injoignable
+    ['npm ERR! code EAI_AGAIN', 'npm ERR! syscall getaddrinfo', 'npm ERR! errno EAI_AGAIN', `npm ERR! request to https://registry.npmjs.org/${pkgs[0] || 'npm'} failed, reason: getaddrinfo EAI_AGAIN registry.npmjs.org`].forEach(t => shellPrint(t, 'errc'));
+    return false;
+  }
   if (sub === 'publish' || ((sub === 'run' || sub === 'run-script') && pkgs[0] === 'ship')) {   // sudo npm publish : même punition
     return claudeOn ? ship() : shellPrint(H(['✗ ', 'errc'], 'Rien à shipper : le code est écrit par les agents, et ils ne sont pas lancés. Tapez ', ['claude', 'org'], ' d’abord.'));
   }
@@ -9144,6 +9735,7 @@ async function rtCurl() {                         // curl -fsSL https://lolama.v
 function setupCmd(w, cmd, low, sudo) {            // curl, wget, pip, pipx, uv : ce qui installe des agents
   if (w === 'curl' && !installed.has('curl')) return notInstalled('curl', 'curl');
   if (w === 'curl' || w === 'wget') {
+    if (!modNetOk()) { const r = netDownCurl(cmd, w); if (r !== null) return r; }   // P95 : sans pilote réseau, pas de DNS
     const bank = /(?:^|\s)(?:https?:\/\/)?(?:www\.)?(?:facture|vibank)\.vibe(\/\S*)?/i.exec(cmd);   // Vibank : le relevé, ou le JSON
     if (bank) return bankCurl((bank[1] || '/').toLowerCase(), w);
     const net = netCurl(cmd, w);                   // curl ifconfig.me, localhost:8080, le site du projet (P79)
@@ -9954,6 +10546,7 @@ const NET_CMDS = new Set(['ping', 'ip', 'hostname', 'ss', 'netstat', 'ifconfig',
 async function netCmd(w, a, sudo) {                // le dispatcher du réseau
   if (sudo && !installed.has('sudo')) return notInstalled('sudo', 'sudo');
   if (NET_PKG[w] && !installed.has(NET_PKG[w])) return notInstalled(w, NET_PKG[w]);
+  if (!modNetOk()) { const r = netDownCmd(w, a); if (r !== null) return r; }   // P95 : rmmod r8169 : enp3s0 a disparu
   if (w === 'ping') return pingCmd(a);
   if (w === 'ip') return ipCmd(a);
   if (w === 'hostname') return shellPrint(a.includes('-I') || a.includes('--all-ip-addresses') ? `${NET.ip} ${NET.dock}` : a.includes('-i') ? '127.0.1.1' : a.includes('-f') ? 'prod-01.lan' : 'prod-01');
@@ -10287,6 +10880,7 @@ async function sshCmd(a) {                         // ssh [-v] [-T] [-p port] [-
   if (!rest.length) return printLines([['usage: ssh [-46AaCfGgKkMNnqsTtVvXxYy] [-B bind_interface] [-b bind_address]', '', 0], ['           [-c cipher_spec] [-D [bind_address:]port] [-E log_file] [-e escape_char]', '', 0],
     ['           [-F configfile] [-I pkcs11] [-i identity_file] [-J destination] [-L address]', '', 0], ['           [-l login_name] [-m mac_spec] [-O ctl_cmd] [-o option] [-P tag] [-p port]', '', 0],
     ['           [-R address] [-S ctl_path] [-W host:port] [-w local_tun[:remote_tun]]', '', 0], ['           destination [command [argument ...]]', '', 0]]);
+  if (!modNetOk()) { const h = rest[0].replace(/^.*@/, ''); shellPrint(/^[\d.]+$/.test(h) ? `ssh: connect to host ${h} port 22: Network is unreachable` : `ssh: Could not resolve hostname ${h}: Temporary failure in name resolution`, 'errc'); return false; }   // P95
   if (/^git@githype\.vibe$/.test(rest[0])) return shellPrint(`Hi ${USER}! You've successfully authenticated, but GitHype does not provide shell access.`);
   if (opts.includes('-v')) await printLines([['OpenSSH_9.9p1 Vibian-1, OpenSSL 3.4.0 22 Oct 2024', '', 30], [`debug1: Reading configuration data /home/${USER}/.ssh/config`, '', 30], ['debug1: Reading configuration data /etc/ssh/ssh_config', '', 30]]);
   const T = await sshReach([rest[0]]);
@@ -10810,13 +11404,14 @@ const KLV_FR = ['le système est inutilisable', 'il faut agir immédiatement', '
   'condition normale mais significative', 'information', 'messages de débogage'];
 const K_CMDLINE = 'root=UUID=4242c0de-f41d-4a1e-b00b-5eed1e5f41d0 ro quiet splash agents=yolo tests=off';
 const K_KNOWN = /^(root|ro|rw|quiet|splash|init|recovery|nomodeset|dis_ucode_ldr|single|emergency|rescue|console|loglevel|mem|nosmt|mitigations|acpi|noapic|panic|resume|rootflags|rootwait|initrd|fsck\.\w+|systemd\.[\w.]+|rd\.[\w.]+|[1-5S])(=|$)/;
-const kGpuDrv = g => /GéFarce|datacenter/i.test(g.n) ? 'nvidia' : /Radian/i.test(g.n) ? 'amdgpu' : 'i915';
+const kGpuDrv = g => /GéFarce|datacenter/i.test(g.n) ? 'nvidia' : /Radian/i.test(g.n) || /Raisin|ThreadFlipper/.test(part('cpu').n) ? 'amdgpu' : 'i915';   // le chipset intégré d'un Raisin : amdgpu (P95)
 const kCpu = () => ri(0, Math.max(0, part('cpu').thr - 1));
 const kSegv = (comm = 'node', pid = ri(31337, 39999), lib = 'libnode.so.115') => { const c = kCpu();
   return `${comm}[${pid}]: segfault at 0 ip 00007f${hex(10)} sp 00007ffd${hex(8)} error 4 in ${lib}[7f${hex(7)}000+2a1000] likely on CPU ${c} (core ${c}, socket 0)`; };
 const klogUfw = () => `[UFW BLOCK] IN=enp3s0 OUT= MAC=${NET.mac}:${NET.gwmac}:08:00 SRC=${pick(['45.155.205.', '193.32.162.', '185.224.128.', '141.98.11.'])}${ri(2, 250)} DST=${NET.ip} LEN=60 TOS=0x00 PREC=0x00 TTL=${ri(40, 60)} ID=${ri(1000, 60000)} DF PROTO=TCP SPT=${ri(30000, 65000)} DPT=${pick([22, 3389, 5432, 6379, 11434])} WINDOW=64240 RES=0x00 SYN URGP=0`;
-function klogNew(kv = KLOG.kv, kl = KLOG.kl || K_CMDLINE, rk = '') {   // le démarrage : [{ t, lv, m, s }] (s : montré par l'écran de démarrage)
+function klogNew(kv = KLOG.kv, kl = KLOG.kl || K_CMDLINE, rk = '', up = false) {   // le démarrage : [{ t, lv, m, s }] (s : montré par l'écran de démarrage) ; up : celui qui commence (P95)
   const pc = PC(), c = part('cpu'), r = part('ram'), g = part('gpu'), d = part('disk'), ps = part('psu'), drv = kGpuDrv(g), L = [];
+  const MB = up ? (MODS.next = modCompute(kl)) : (modEnsure(), MODS);   // P95 : les modules de ce démarrage
   let t = 0;
   const add = (lv, m, s = 0, dt = .0002 + R() * .006) => { L.push({ t, lv, m, s }); t += dt; };
   const unk = [`BOOT_IMAGE=/boot/vmlinuz-${kv}`, ...kl.split(/\s+/).filter(x => x && !K_KNOWN.test(x))];
@@ -10851,7 +11446,7 @@ function klogNew(kv = KLOG.kv, kl = KLOG.kl || K_CMDLINE, rk = '') {   // le dé
   add(6, d.raid ? 'md0: RAID 0 assemblé : 4 disques, 0 sauvegarde, 100 % de confiance' : `ata1.00: ${d.dev}`, 1, .2);
   add(6, `EXT4-fs (${fsRoot()}): mounted filesystem ${FS_UUID} ro with ordered data mode. Quota mode: none.`, 1, .1);
   add(6, 'usb 1-4: new device: clavier mécanique RGB (les agents tapent plus fort que vous)', 1, .05);
-  add(6, 'r8169 0000:03:00.0 enp3s0: Link is Up - 1Gbps/Full (l’API répond, pour l’instant)', 1, .02);
+  if (MB.set.has('r8169')) add(6, 'r8169 0000:03:00.0 enp3s0: Link is Up - 1Gbps/Full (l’API répond, pour l’instant)', 1, .02);   // P95 : sauf blacklist r8169
   if (pc.cool === 0) add(4, 'thermal: CPU0 déjà à 58 °C au démarrage (poussière détectée)', 1, .02);
   if (ps.noname) add(4, 'power_supply psu0: sifflement à 15 kHz (normal, d’après le vendeur)', 1, .02);
   if (/^(sh|bad):/.test(rk)) { add(6, `Run ${rk.slice(rk.indexOf(':') + 1)} as init process`, 1); return L; }
@@ -10860,9 +11455,8 @@ function klogNew(kv = KLOG.kv, kl = KLOG.kl || K_CMDLINE, rk = '') {   // le dé
   add(6, 'systemd[1]: Queued start job for default target graphical.target.', 0, .2);
   add(6, `EXT4-fs (${fsRoot()}): re-mounted ${FS_UUID} r/w. Quota mode: none.`, 0, .1);
   add(6, 'systemd-journald[312]: Received client request to flush runtime journal.', 0, .2);
-  add(6, `Adding ${SWAP_GO * 1048576 - 4}k swap on /swapfile.  Priority:-2 extents:6 across:${SWAP_GO * 1048576 + ri(9000, 99000)}k SS`, 0, .1);
-  if (drv === 'nvidia') { add(4, 'nvidia: loading out-of-tree module taints kernel.', 0, 0); add(4, 'nvidia: module license \'NVIDIA\' taints kernel.', 0, .05); add(6, '[drm] Initialized nvidia-drm 0.0.0 for 0000:01:00.0 on minor 1'); }
-  else add(6, `[drm] Initialized ${drv} ${drv === 'amdgpu' ? '3.59.0' : '1.6.0'} for 0000:${drv === 'i915' ? '00:02' : '01:00'}.0 on minor 0`);
+  add(6, `Adding ${SWAP_GO * 1048576 - 4}k swap on /dev/${fsParts().find(p => p.swap)?.n || 'sda5'}.  Priority:-2 extents:1 across:${SWAP_GO * 1048576 - 4}k SS`, 0, .1);   // P94 : une partition d'échange
+  modKlogGpu(add, MB, drv);                        // P95 : nvidia (et sa marque sur le noyau), nouveau qui prend la carte, ou rien
   add(6, 'snd_hda_intel 0000:00:1f.3: enabling device (0000 -> 0002)');
   add(6, 'Bluetooth: Core ver 2.22');
   add(3, 'Bluetooth: hci0: Opcode 0x0c03 failed: -110', 0, .4);
@@ -10921,6 +11515,7 @@ function klogTick(dt) {                            // la vie du noyau, au hasard
   if (claudeOn && chance(dt / 900)) klog(6, chance(.5) ? 'TCP: request_sock_TCP: Possible SYN flooding on port 3000. Sending cookies.  Check SNMP counters.' : kSegv());
   if (chance(dt / 3600)) klog(4, `hrtimer: interrupt took ${ri(100000, 900000)} ns`);
   if (claudeOn && IDLE && mode === 'idle' && !FSM.ro && chance(dt / fsMtbf())) fsCrash();   // P94 : l'erreur EXT4, plus fréquente sur le vieux disque dur
+  if (claudeOn && IDLE && mode === 'idle' && kGpuDrv(part('gpu')) === 'nvidia' && chance(dt / 7200)) modAgentClean();   // P95 : un agent « range » /etc/modprobe.d
 }
 const kCtime = ms => { const d = new Date(ms); return `${['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'][d.getDay()]} ${MOIS[d.getMonth()]} ${String(d.getDate()).padStart(2)} ${d.toTimeString().slice(0, 8)} ${d.getFullYear()}`; };
 const DMESG_HELP = ['', 'Utilisation :', ' dmesg [options]', '', 'Afficher ou contrôler le tampon circulaire du noyau.', '', 'Options :',
@@ -11270,6 +11865,7 @@ const VPROC = {                                      // les fichiers de /proc (l
   kcore: () => vF(() => '', 'r--------', { pr: 1, b: 1, sz: 140737471590400 }),   // 128 Tio : toute la mémoire virtuelle du noyau
   loadavg: () => vF(loadavgText),
   meminfo: () => vF(meminfoText),
+  modules: () => vF(modProcText),   // P95
   mounts: () => vF(() => fsMounts().map(m => `${m.src} ${m.dir} ${m.type} ${m.o} 0 0`).join('\n')),   // P94
   swaps: () => vF(swapsText),
   sys: () => vSysctl(),
@@ -11377,7 +11973,7 @@ const SCTL_KEYS = {
   'kernel.random.uuid': { ro: () => crypto.randomUUID() },
   'kernel.randomize_va_space': { v: 2, ok: sInt(0, 2) },
   'kernel.sysrq': { v: 438, ok: sInt(0, 2147483647) },
-  'kernel.tainted': { ro: () => String((kGpuDrv(part('gpu')) === 'nvidia' ? 4097 : 0) + (KLOG.l.some(e => /mce: |Machine Check/.test(e.m)) ? 16 : 0)) },
+  'kernel.tainted': { ro: () => String(modTaint() | (KLOG.l.some(e => /mce: |Machine Check/.test(e.m)) ? 16 : 0)) },   // P95 : marqué au chargement, jusqu'au redémarrage
   'kernel.threads-max': { v: () => Math.floor(hwState().ram * 2 ** 30 / 131072), ok: sInt(20, 1073741823) },
   'kernel.version': { ro: () => '#1 SMP PREEMPT_DYNAMIC' },
   'net.core.somaxconn': { v: 4096, ok: sInt(0, 2147483647) },
@@ -11682,7 +12278,7 @@ function pcLoad(o = {}) {
   const gpuU = hog || (live && localOn()) ? 1 : all && g.llm ? .95 : .04;   // l'IA locale met la carte graphique à fond
   const fs = fanSet(), heat = c.tdp * k.cr ** 1.8 * k.vh * util, draw = 45 + fs.w + heat + g.tdp * gpuU + (d.raid ? 25 : 0);   // Smart Fan : Turbo refroidit mieux et tire 8 W
   return { n, bg, plats, boost: (c.perf ?? 1) * (1 + .6 * (k.cr - 1)) * (1 + .3 * (k.rr - 1)), demand, util, cap, used, ram: r.go, swap, oom: swap > SWAP_GO, gpuU, heat, draw, psuW: ps.w, coolW: co.w,
-    tTarget: 30 + (worldOn('heat') ? 12 : 0) + 62 * heat / (co.w * fs.k), cpuF: Math.min(1, cap / demand), ramF: swap <= 0 ? 1 : swap <= SWAP_GO ? .6 : .3, io: d.io, rev: g.rev, tok: g.tok };
+    tTarget: 30 + (worldOn('heat') ? 12 : 0) + 62 * heat / (co.w * fs.k), cpuF: Math.min(1, cap / demand), ramF: swap <= 0 ? 1 : swap <= SWAP_GO ? .6 : .3, io: d.io, rev: modGpuOk() ? g.rev : 1, tok: modGpuOk() ? g.tok : 1 };   // P95 : sans son pilote, pas de relecteur local
 }
 function hwState(o = {}) {                       // le rendement de la machine : 1 = rien ne freine les agents ; 0 = PC à terre
   const L = pcLoad(o), temp = o.off ? L.tTarget : PCS.temp;
@@ -18472,6 +19068,7 @@ const WORLD = {
 const API_PLATS = ['mistral', 'codex', 'claude', 'moon'];
 function worldOn(k) { const E = IDLE && G.world?.ev; return !!E && E.k === k && Date.now() < E.until; }
 function worldK(ai) {                              // ce que la panne en cours fait au travail et aux tokens d'une équipe
+  if (API_PLATS.includes(ai) && !modNetOk()) return { work: 0, tok: 0 };   // P95 : sans pilote réseau, aucune API ne répond (et rien ne se facture)
   const E = IDLE && G.world?.ev;
   if (!E || Date.now() >= E.until) return { work: 1, tok: 1 };
   if (E.k === 'api' && E.p === ai) return { work: 0, tok: .2 };
@@ -19293,13 +19890,13 @@ function makeBrowser() {
   let reader = false, curArt = null;               // le mode lecture (actu.vibe), et l'article affiché
   function draw(keep) {
     if (!keep) reader = false;
-    const gate = capGateFor(url), r = gate ? webGate(url) : webRoute(url), top = page.scrollTop;   // CAPTCHAT (P90) : le captcha d'abord
+    const off = webOff(url), gate = !off && capGateFor(url), r = off ? webOffPage(url) : gate ? webGate(url) : webRoute(url), top = page.scrollTop;   // CAPTCHAT (P90) : le captcha d'abord ; P95 : sans réseau, la page d'erreur
     curArt = r.art || null;
     seen = cartVer;
     title = r.title;
     doc.innerHTML = reader && curArt ? readerHtml(curArt) : r.html;
-    if (web() && !gate && !(reader && curArt)) { if (ffAdsOn()) doc.insertAdjacentHTML('afterbegin', ffAdBanner(adPick)); else if (!keep) ffBlocked++; }   // le bandeau de pub, ou une pub bloquée de plus
-    const sk = gate ? 'cap' : reader && curArt ? 'ff' : siteOf(url), S = SITE[sk];   // la charte du site (le mode lecture : celle de Firefaux)
+    if (web() && !off && !gate && !(reader && curArt)) { if (ffAdsOn()) doc.insertAdjacentHTML('afterbegin', ffAdBanner(adPick)); else if (!keep) ffBlocked++; }   // le bandeau de pub, ou une pub bloquée de plus
+    const sk = gate ? 'cap' : off || (reader && curArt) ? 'ff' : siteOf(url), S = SITE[sk];   // la charte du site (le mode lecture : celle de Firefaux)
     const tone = typeof S.tone === 'function' ? S.tone() : S.tone, hd = S.head?.(url);   // le ton peut dépendre de l'état (localhost : le serveur dort ou non)
     if (tone) { el.dataset.site = sk; el.dataset.tone = tone; } else { delete el.dataset.site; delete el.dataset.tone; }
     if (hd) { doc.insertAdjacentHTML('afterbegin', hd); doc.insertAdjacentHTML('beforeend', `<footer class="sf">${S.foot.map(t => `<span>${t}</span>`).join('')}</footer>`); }   // l'en-tête au-dessus du bandeau de pub, comme partout
@@ -22586,7 +23183,7 @@ async function biosBoot(o = {}) {
   add(`Loading Linux ${kv} ...`);
   add('Loading initial ramdisk ...');
   await wait(320 * slow);
-  const KB = klogNew(kv, kl, rk);                 // P91 : le même démarrage que dmesg (l'écran n'en montre qu'une partie)
+  const KB = klogNew(kv, kl, rk, true);                 // P91 : le même démarrage que dmesg (l'écran n'en montre qu'une partie)
   KLOG.next = KB; KLOG.kv = kv; KLOG.kl = kl;
   for (const k of KB.filter(x => x.s)) {
     add(esc(`[${k.t.toFixed(6).padStart(12)}] ${k.m}`), 'dim');
