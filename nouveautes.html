@@ -137,9 +137,9 @@ footer p + p { margin-top: .5em; }
   </nav>
 
   <div class="stats" role="list" aria-label="En chiffres">
-    <div role="listitem"><b>113</b><span>mises à jour</span></div>
-    <div role="listitem"><b>272 h 53</b><span>du premier au dernier commit</span></div>
-    <div role="listitem"><b>6 492 → 21 666</b><span>lignes dans index.html</span></div>
+    <div role="listitem"><b>114</b><span>mises à jour</span></div>
+    <div role="listitem"><b>273 h 52</b><span>du premier au dernier commit</span></div>
+    <div role="listitem"><b>6 492 → 22 262</b><span>lignes dans index.html</span></div>
     <div role="listitem"><b>0</b><span>ligne relue (stable)</span></div>
   </div>
   <p class="legend"><b class="p">+</b> ajouté · <b class="t">~</b> modifié · <b class="m">−</b> retiré</p>
@@ -147,6 +147,7 @@ footer p + p { margin-top: .5em; }
   <nav class="toc" aria-labelledby="toc-t">
     <h2 id="toc-t">Sommaire</h2>
     <ol>
+      <li><span class="n">#114</span><time datetime="2026-11-03T21:19">21 h 19</time><a href="#procsys">/proc et /sys : tout est fichier</a></li>
       <li><span class="n">#113</span><time datetime="2026-11-03T20:20">20 h 20</time><a href="#dmesg">dmesg : le journal du noyau</a></li>
       <li><span class="n">#112</span><time datetime="2026-11-03T00:10">00 h 10</time><a href="#captchat">CAPTCHAT : les sites de Firefaux veulent savoir si vous êtes un agent</a></li>
       <li><span class="n">#111</span><time datetime="2026-11-02T23:11">23 h 11</time><a href="#commandes-troll">Les commandes client troll : négocier, confier à un agent, l’avenant</a></li>
@@ -263,8 +264,23 @@ footer p + p { margin-top: .5em; }
     </ol>
   </nav>
 
-  <article class="maj latest" id="dmesg" aria-labelledby="t113">
-    <p class="meta"><span class="n">#113</span><span class="new">dernière</span><span class="v">alpha 0.113</span><time datetime="2026-11-03T20:20">03 nov. 2026 · 20 h 20</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/e286e3b">e286e3b</a><span>21 458 → 21 666 lignes</span></p>
+  <article class="maj latest" id="procsys" aria-labelledby="t114">
+    <p class="meta"><span class="n">#114</span><span class="new">dernière</span><span class="v">alpha 0.114</span><time datetime="2026-11-03T21:19">03 nov. 2026 · 21 h 19</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/1476a6f">1476a6f</a><span>21 666 → 22 262 lignes</span></p>
+    <h2 id="t114"><a href="#procsys">/proc et /sys : tout est fichier</a></h2>
+    <ul>
+      <li>/proc s’anime : la mémoire (les chiffres de free), le processeur installé (un bloc par thread), la charge, l’uptime, les interruptions (le clavier compte vos touches). Et un dossier par processus : son état, sa ligne de commande, ses fichiers ouverts. /proc/self, c’est le processus qui lit.</li>
+      <li>Les droits du vrai : l’environnement d’un processus est à lui et à root. Celui d’un agent est à vous… et contient la clé d’API (un succès). Ses fichiers ouverts : .env, évidemment.</li>
+      <li>sysctl lit et écrit les réglages du noyau (en root). Un agent a laissé /etc/sysctl.d/99-agents.conf : swappiness à 100, « pour que le swap serve à quelque chose ». kernel.dmesg_restrict, kernel.panic (0 : le PC reste figé après un kernel panic), drop_caches, oom_score_adj : l’OOM killer épargne l’agent protégé.</li>
+      <li>/sys : les capteurs, la batterie de la souris sans fil, la carte réseau, la luminosité (l’écran s’assombrit). Et /proc/sysrq-trigger, les touches magiques du noyau : h, s, m, f… et c, le kernel panic sur commande.</li>
+    </ul>
+    <blockquote>« « AI_API_KEY=sk-live-… » Sous Linux, tout est fichier. Les secrets des agents aussi, à côté de leur ligne de commande. »<cite>l’agent, 21 h 19</cite></blockquote>
+    <div class="shots">
+      <figure><a href="assets/screen-procsys.png" title="Voir en grand"><img src="assets/screen-procsys.png" width="900" height="540" loading="lazy" alt="Le terminal : head /proc/PID/status d’un agent (vibe, son parent, son UID), cat /proc/PID/environ (la clé d’API au milieu de l’environnement), ls -l /proc/PID/fd (ses fichiers ouverts, .env compris), sysctl vm.swappiness (100, la faute à un agent), sudo sysctl -w kernel.panic=0."></a><figcaption>/proc : l’environnement d’un agent, la clé comprise.</figcaption></figure>
+    </div>
+  </article>
+
+  <article class="maj" id="dmesg" aria-labelledby="t113">
+    <p class="meta"><span class="n">#113</span><span class="v">alpha 0.113</span><time datetime="2026-11-03T20:20">03 nov. 2026 · 20 h 20</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/e286e3b">e286e3b</a><span>21 458 → 21 666 lignes</span></p>
     <h2 id="t113"><a href="#dmesg">dmesg : le journal du noyau</a></h2>
     <ul>
       <li>dmesg lit le journal du noyau. Sur Vibian, comme sur Debian, il est réservé à root : sans sudo, « Operation not permitted ».</li>
