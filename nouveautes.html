@@ -137,9 +137,9 @@ footer p + p { margin-top: .5em; }
   </nav>
 
   <div class="stats" role="list" aria-label="En chiffres">
-    <div role="listitem"><b>112</b><span>mises à jour</span></div>
-    <div role="listitem"><b>252 h 43</b><span>du premier au dernier commit</span></div>
-    <div role="listitem"><b>6 492 → 21 458</b><span>lignes dans index.html</span></div>
+    <div role="listitem"><b>113</b><span>mises à jour</span></div>
+    <div role="listitem"><b>272 h 53</b><span>du premier au dernier commit</span></div>
+    <div role="listitem"><b>6 492 → 21 666</b><span>lignes dans index.html</span></div>
     <div role="listitem"><b>0</b><span>ligne relue (stable)</span></div>
   </div>
   <p class="legend"><b class="p">+</b> ajouté · <b class="t">~</b> modifié · <b class="m">−</b> retiré</p>
@@ -147,6 +147,7 @@ footer p + p { margin-top: .5em; }
   <nav class="toc" aria-labelledby="toc-t">
     <h2 id="toc-t">Sommaire</h2>
     <ol>
+      <li><span class="n">#113</span><time datetime="2026-11-03T20:20">20 h 20</time><a href="#dmesg">dmesg : le journal du noyau</a></li>
       <li><span class="n">#112</span><time datetime="2026-11-03T00:10">00 h 10</time><a href="#captchat">CAPTCHAT : les sites de Firefaux veulent savoir si vous êtes un agent</a></li>
       <li><span class="n">#111</span><time datetime="2026-11-02T23:11">23 h 11</time><a href="#commandes-troll">Les commandes client troll : négocier, confier à un agent, l’avenant</a></li>
       <li><span class="n">#110</span><time datetime="2026-11-02T22:51">22 h 51</time><a href="#git-synchronise">git synchronisé : le terminal et GitHype, un seul historique</a></li>
@@ -262,8 +263,23 @@ footer p + p { margin-top: .5em; }
     </ol>
   </nav>
 
-  <article class="maj latest" id="captchat" aria-labelledby="t112">
-    <p class="meta"><span class="n">#112</span><span class="new">dernière</span><span class="v">alpha 0.112</span><time datetime="2026-11-03T00:10">03 nov. 2026 · 00 h 10</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/c39c845">c39c845</a><span>21 255 → 21 458 lignes</span></p>
+  <article class="maj latest" id="dmesg" aria-labelledby="t113">
+    <p class="meta"><span class="n">#113</span><span class="new">dernière</span><span class="v">alpha 0.113</span><time datetime="2026-11-03T20:20">03 nov. 2026 · 20 h 20</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/e286e3b">e286e3b</a><span>21 458 → 21 666 lignes</span></p>
+    <h2 id="t113"><a href="#dmesg">dmesg : le journal du noyau</a></h2>
+    <ul>
+      <li>dmesg lit le journal du noyau. Sur Vibian, comme sur Debian, il est réservé à root : sans sudo, « Operation not permitted ».</li>
+      <li>Le démarrage d’abord : la version du noyau, sa ligne de commande (agents=yolo tests=off : « paramètres inconnus, transmis à l’espace utilisateur »), le processeur et la carte graphique installés, le pilote NVIDIA qui marque le noyau. L’écran de démarrage en montrait un extrait ; dmesg a tout.</li>
+      <li>Puis ce qui arrive : l’OOM killer qui choisit un agent, le processeur qui ralentit à 90 °C, les erreurs de l’overclocking, les segfaults, le tableau de bord de Xfce qui tombe, le RAID 0 qui lâche. Un PC allumé depuis des jours a aussi ses souvenirs : la clé USB trouvée sur le parking, qu’un agent a branchée « pour voir ».</li>
+      <li>Les options du vrai : -T et -H pour les heures, -l err (ou warn+) pour les niveaux, -x, -r, -w pour suivre jusqu’à Ctrl+C, -c et -C pour effacer (root, et un succès caché). Le tampon repart de zéro à chaque démarrage. Sur les serveurs aussi : gpu-01 a perdu une carte graphique en route.</li>
+    </ul>
+    <blockquote>« « Out of memory: Killed process 31402 (node). » Le noyau a choisi l’agent qui consommait le plus. L’agent, lui, avait choisi de tout charger en mémoire « pour aller plus vite ». »<cite>l’agent, 20 h 20</cite></blockquote>
+    <div class="shots">
+      <figure><a href="assets/screen-dmesg.png" title="Voir en grand"><img src="assets/screen-dmesg.png" width="900" height="540" loading="lazy" alt="Le terminal : dmesg sans sudo est refusé (« read kernel buffer failed: Operation not permitted », et la piste sudo dmesg), puis sudo dmesg -l err,crit,warn : l’erreur ACPI du BIOS, la poussière du ventilateur, l’alimentation qui siffle, la clé USB du parking, le processeur qui ralentit, l’OOM killer qui tue un agent (node)."></a><figcaption>dmesg : le noyau a tout vu.</figcaption></figure>
+    </div>
+  </article>
+
+  <article class="maj" id="captchat" aria-labelledby="t112">
+    <p class="meta"><span class="n">#112</span><span class="v">alpha 0.112</span><time datetime="2026-11-03T00:10">03 nov. 2026 · 00 h 10</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/c39c845">c39c845</a><span>21 255 → 21 458 lignes</span></p>
     <h2 id="t112"><a href="#captchat">CAPTCHAT : les sites de Firefaux veulent savoir si vous êtes un agent</a></h2>
     <ul>
       <li>Au hasard, une page sur seize environ, un site de Firefaux s’interpose : « Vérifions que vous n’êtes pas un agent ». Une sur cinq sur telecharge.vibe, deux fois plus quand uBlock bloque les traqueurs (c’est suspect). Jamais deux à moins de deux minutes ; réussi, le site vous croit dix minutes.</li>
