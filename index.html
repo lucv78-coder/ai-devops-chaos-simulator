@@ -2525,7 +2525,7 @@ const B = () => ri(2, 14);                       // delay between lines of a bur
 const H = (...parts) => ({ h: parts.map(p => Array.isArray(p) ? `<span class="${p[1]}">${esc(p[0])}</span>` : esc(p)).join('') });
 let capt = null, shIn = null, shErrs = 0;   // le shell : capt, la sortie d'une étape de tube (ou d'une redirection) gardée au lieu d'être affichée ; shIn, son entrée standard ; shErrs, les erreurs affichées (pour && et ||)
 
-const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.114', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
+const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.115', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
 /* réglages du joueur, gardés dans ce navigateur (la liste modulable SETTINGS est plus bas) */
 const PREFS_KEY = 'aidcs:prefs';
 const PREFS = (() => { try { const o = JSON.parse(localStorage.getItem(PREFS_KEY)); return o && typeof o === 'object' ? o : {}; } catch { return {}; } })();
@@ -3038,7 +3038,332 @@ function genEvent(p) {
 const num = n => Math.round(n).toLocaleString('en-US');
 const html = t => typeof t === 'object' ? t.h : esc(t);
 let ctxCur = null;                                 // plusieurs terminaux (P77) : le contexte de shell chargé dans les variables (voir ctxLoad)
-const sleep = ms => { const c = ctxCur && ctxYield(); return new Promise(r => setTimeout(() => { if (c) ctxWake(c); r(); }, ms)); };
+const sleep = ms => { const c = ctxCur && ctxYield(), g = c && (c.gen || 0);   // P93 : le réveil d'une tâche suspendue (Ctrl+Z) attend le SIGCONT
+  return new Promise(r => setTimeout(() => { const j = c && (c.job || c.fwd?.get(g)); if (j) return jobWake(j, r); if (c) ctxWake(c); r(); }, ms)); };
+/* ---------- le contrôle des tâches (P93) : cmd &, Ctrl+Z, jobs, fg, bg, %n, wait, disown, nohup, nice, renice ----------
+   Une tâche a son propre contexte de shell (termCtx, comme cron) : elle écrit dans la sortie de son terminal pendant qu'on tape la suite.
+   Ctrl+Z suspend la commande au premier plan : ses sleep() en cours passent à la tâche (T.fwd, par génération) et attendent le SIGCONT ;
+   le terminal reprend la main. fg la ramène (Ctrl+C, Ctrl+Z la retrouvent), bg la relance derrière, kill %1 lui parle. Les messages sont
+   ceux de zsh, en anglais comme zsh ([1] 31337, [1]  + done, zsh: suspended, zsh: you have running jobs.) ; ceux de nohup, nice et renice,
+   en français comme coreutils et util-linux. vim & (et top, htop, less…) se suspend aussitôt (tty output) ; sudo … & aussi, sans ticket
+   (tty input) : fg les ramène. Fermer un terminal envoie SIGHUP à ses tâches, sauf à celles de nohup et de disown (ou cmd &!), qui
+   continuent, adoptées par init. nice et renice : la colonne NI de ps et de htop ; un agent renicé à 19 travaille trois fois moins vite,
+   à -20 (root) plus vite. Un démarrage tue tout. */
+const JOBS = [], NICE = new Map(), NICE0 = { pipewire: -11, wireplumber: -11, miner: 19 };
+const JOB_TTY = new Set(['vim', 'vi', 'nvim', 'emacs', 'pico', 'nano', 'top', 'htop', 'atop', 'less', 'more', 'man', 'tmux', 'mail', 'mailx', 'mutt', 'mc', 'lynx', 'ssh']);
+let JOB_ID = 0, JOB_SEQ = 0;
+const jobsOf = T => JOBS.filter(j => j.T === T && !j.dis && j.st !== 'gone').sort((a, b) => a.n - b.n);   // la table des tâches d'un terminal
+const jobHost = () => ctxCur.host || ctxCur;         // le terminal (une tâche lancée depuis une tâche : celui de la première)
+const jobTty = T => T.n === 'zsh' ? 'pts/0' : `pts/${(T.k || 2) - 1}`;
+const jobPad = s => s + ' '.repeat(Math.max(9, s.length) - s.length + 2);   // « done       », « terminated  » : la largeur de zsh
+function jobMarks(T) {                             // + : la courante (la dernière suspendue, sinon la dernière lancée) ; - : la précédente
+  const by = jobsOf(T).sort((a, b) => (b.st === 'stop') - (a.st === 'stop') || b.seq - a.seq);
+  return { cur: by[0], prev: by[1] };
+}
+function jobLine(j, st, l) { const m = jobMarks(j.T); return `[${j.n}]  ${j === m.cur ? '+' : j === m.prev ? '-' : ' '} ${l ? j.pid + ' ' : ''}${jobPad(st)}${j.cmd}`; }
+const jobState = j => j.st === 'run' ? 'running' : j.why || 'suspended';
+const shText = list => list.map((x, i) => (i ? x.sep + ' ' : '') + x.pipe.map(st => [...st.w, st.inp != null && `< ${st.inp}`, st.out != null && `${st.app ? '>>' : '>'} ${st.out}`,
+  st.quiet && '2>/dev/null', st.err && `${st.err.app ? '2>>' : '2>'} ${st.err.path}`, st.both && '2>&1'].filter(Boolean).join(' ')).join(' | ')).join(' ');
+function jobSay(T, t, cls = '') {                  // une ligne de zsh dans le terminal de la tâche, tout de suite (setopt notify)
+  if (T.dead || TERMS[T.n] !== T) return;
+  const out = T === ctxCur ? shellOut : T.out;
+  out.appendChild(lnEl(t, cls));
+  trim(out, 500);
+  out.scrollTop = out.scrollHeight;
+  if (T !== TERMS[liveTerm]) termAct(T);
+}
+function jobNew(T, cmd) {
+  const used = new Set(jobsOf(T).map(j => j.n));
+  let n = 1;
+  while (used.has(n)) n++;
+  const pc = cmd.split(/\s*(?:\|\||&&|\||;|2>&1|&>|\d?>>?|<)\s*/)[0].replace(/^(nohup\s+|nice\s+(-n\s*[+-]?\d+\s+|--?\d+\s+|--adjustment=[+-]?\d+\s+)?)+/, '').trim() || cmd;
+  const j = { id: ++JOB_ID, n, T, C: null, cmd, pc, pid: (MON.nextPid += ri(2, 9)), st: 'run', why: '', seq: ++JOB_SEQ, nice: ctxCur.nice || 0, conts: [], dis: 0, hup: 0 };
+  JOBS.push(j);
+  MON.procs.set('job-' + j.id, { pid: j.pid, f: 1, t0: Date.now(), time: 0 });
+  return j;
+}
+function jobStart(list, g) {                       // cmd & : la tâche part dans son contexte, le terminal reste à vous
+  const T = jobHost(), text = shText(list), ws = list[0].pipe[0].w.map(x => shUnq(x).toLowerCase()), sudo = ws[0] === 'sudo', w = sudo ? ws[1] : ws[0];
+  const j = jobNew(T, text), quiet = g.dis || shDepth > 0 || cronCtx;   // cmd &!, un script, cron : pas dans la table des tâches
+  if (quiet) j.dis = 1;
+  else shellPrint(`[${j.n}] ${j.pid}`);
+  const solo = list.length === 1 && list[0].pipe.length === 1;
+  if (solo && JOB_TTY.has(w) && !/(^|\s)(-h|--help|-v|--version)(\s|$)/.test(text)) j.why = 'suspended (tty output)';   // il veut l'écran
+  else if (solo && sudo && installed.has('sudo') && !SUDO_FREE && !(T.sudoUntil > Date.now())) j.why = 'suspended (tty input)';   // le mot de passe
+  if (j.why) { j.st = 'stop'; j.tty = 1; if (!quiet) shellPrint(jobLine(j, j.why)); return true; }
+  const C = j.C = termCtx(T.n, 0, T === ctxCur ? shellOut : T.out, [...cwd]);
+  Object.assign(C, { host: T, job: j, oldpwd, hist: history_, sudoUntil: T.sudoUntil, nice: j.nice });
+  const sub = list.map((x, i) => ({ ...x, sep: i ? x.sep : '', bg: null }));
+  j.P = new Promise(r => setTimeout(r, 0)).then(() => { ctxLoad(C); return shRun({ list: sub }); }).finally(() => { if (ctxCur === C) ctxLive(); });
+  j.P.then(r => jobEnd(j, r !== false), () => jobEnd(j, false));
+  return true;
+}
+function jobFg(T, v) {                             // une commande tapée, au premier plan : Ctrl+Z peut la détacher du terminal
+  const p = runCommand(v);
+  return new Promise(res => { T.run = { v, p, go: res }; p.then(res, res).finally(() => { if (T.run?.p === p) T.run = null; }); });
+}
+function jobTstp() {                               // Ctrl+Z : la commande au premier plan devient une tâche suspendue, le terminal reprend la main
+  const T = TERMS[liveTerm];
+  if (!T || T.pw?.res || vimS || ctxCur !== T) return false;
+  if (T.fgJob) { jobStop(T.fgJob, 20); return true; }
+  const R = T.run;
+  if (!R || !dumping) return false;               // rien d'interruptible ne tourne (Ctrl+C non plus n'y pourrait rien)
+  const j = jobNew(T, R.v.trim().replace(/\s+/g, ' ')), g = T.gen || 0;
+  const C = j.C = termCtx(T.n, 0, shellOut, [...cwd]);
+  Object.assign(C, { host: T, job: j, oldpwd, hist: history_, capt, shIn, dumping, shDepth, cronCtx, sudoUntil: T.sudoUntil, nice: T.nice || 0 });
+  (T.fwd ||= new Map()).set(g, j);                 // les sleep() en cours (cette génération) se réveilleront dans la tâche
+  Object.assign(j, { gen: g, z: 1, nice: T.nice || 0 });
+  T.gen = g + 1;
+  capt = null; shIn = null; dumping = null; shDepth = 0; cronCtx = false;
+  jobStop(j, 20, true);
+  T.run = null;
+  R.go();
+  j.P = R.p;
+  j.P.then(r => jobEnd(j, r !== false), () => jobEnd(j, false));
+  return true;
+}
+function jobStop(j, sig = 19, fgNow = false) {
+  if (j.st !== 'run') return;
+  j.st = 'stop';
+  j.seq = ++JOB_SEQ;
+  j.why = { 19: 'suspended (signal)', 21: 'suspended (tty input)', 22: 'suspended (tty output)' }[sig] || 'suspended';
+  const T = j.T;
+  if (fgNow || T.fgJob === j) {
+    if (T.fgJob === j) T.fgJob = null;
+    if (sig === 20) jobSay(T, '^Z', 'wrn');
+    jobSay(T, `zsh: ${jobPad(j.why)}${j.cmd}`);
+    j.fgGo?.();
+  } else if (!j.dis) jobSay(T, jobLine(j, j.why));
+}
+function jobCont(j, say) {
+  if (j.st !== 'stop') return;
+  j.seq = ++JOB_SEQ;
+  if (j.tty) { if (say && !j.dis) { jobSay(j.T, jobLine(j, 'continued')); jobSay(j.T, jobLine(j, j.why)); } return; }   // il veut l'écran : aussitôt resuspendu
+  j.st = 'run';
+  j.why = '';
+  if (say && !j.dis) jobSay(j.T, jobLine(j, 'continued'));
+  j.conts.splice(0).forEach(f => f());
+}
+function jobWake(j, r) { const go = () => { if (j.C) ctxWake(j.C); r(); }; if (j.st === 'stop') j.conts.push(go); else go(); }
+function jobKill(j, sig, quiet) {                  // la tâche meurt : elle se tait, ses boucles s'arrêtent (job.abort), zsh le dit
+  if (j.st === 'gone') return;
+  const T = j.T, fg = T.fgJob === j, what = SIG_ZSH[sig] || `signal ${sig}`, line = jobLine(j, what);
+  j.st = 'gone';
+  const i = JOBS.indexOf(j);
+  if (i >= 0) JOBS.splice(i, 1);
+  if (j.C) { const d = j.C === ctxCur ? dumping : j.C.dumping; if (d) d.abort = true; j.C.mute = 1; }
+  j.conts.splice(0).forEach(f => f());
+  if (fg) { T.fgJob = null; if (!quiet) jobSay(T, sig === 2 ? '^C' : `zsh: ${jobPad(what)}${j.cmd}`, sig === 2 ? 'wrn' : ''); j.fgGo?.(); }
+  else if (!quiet && !j.dis) jobSay(T, line);
+}
+function jobSig(j, sig) {                          // kill %1, kill PID, pkill, Ctrl+C pendant fg
+  if (!j || j.st === 'gone' || [0, 17, 23, 28].includes(sig)) return;
+  if (sig === 18) return jobCont(j, true);
+  if (SIG_STOP.has(sig)) return jobStop(j, sig);
+  if (sig === 1 && j.hup) return;                  // nohup : SIGHUP ignoré
+  jobKill(j, sig);
+}
+function jobEnd(j, ok) {
+  if (j.T.fwd?.get(j.gen) === j) j.T.fwd.delete(j.gen);
+  if (j.st === 'gone') return;
+  const T = j.T, fg = T.fgJob === j, line = jobLine(j, ok ? 'done' : 'exit 1');
+  j.st = 'gone';
+  j.ok = ok;
+  const i = JOBS.indexOf(j);
+  if (i >= 0) JOBS.splice(i, 1);
+  if (fg) { T.fgJob = null; j.fgGo?.(); }
+  else if (!j.dis) jobSay(T, line);
+}
+function jobFind(T, s) {                           // %1, %%, %+, %-, %sleep, %?motif → { j } ou { e }
+  const js = jobsOf(T), m = jobMarks(T);
+  if (s === undefined || ['%', '%%', '%+', '+'].includes(s)) return m.cur ? { j: m.cur } : { e: 'no current job' };
+  if (s === '%-' || s === '-') return m.prev ? { j: m.prev } : { e: 'no previous job' };
+  const x = s.replace(/^%/, '');
+  if (/^\d+$/.test(x)) { const j = js.find(q => q.n === +x); return j ? { j } : { e: `%${x}: no such job` }; }
+  const j = x.startsWith('?') ? js.find(q => q.cmd.includes(x.slice(1))) : js.find(q => q.cmd.startsWith(x));
+  return j ? { j } : { e: `job not found: ${x}` };
+}
+async function fgCmd(who, a) {                     // fg [%n], %n, bg [%n]
+  const T = ctxCur, E = m => { shellPrint(H([`${who}: `, 'errc'], m)); return false; };
+  if (T.host || cronCtx || TERMS[T.n] !== T) return E('no job control in this shell.');
+  if (who === 'bg') {
+    let ok = true;
+    for (const x of a.length ? a : [undefined]) {
+      const r = jobFind(T, x);
+      if (r.e) { ok = E(r.e); continue; }
+      if (r.j.st === 'run') { ok = E('job already in background'); continue; }
+      if (!r.j.tty) shellPrint(jobLine(r.j, 'continued'));
+      jobCont(r.j, !!r.j.tty);
+    }
+    return ok ? undefined : false;
+  }
+  const r = jobFind(T, a[0]);
+  if (r.e) return E(r.e);
+  const j = r.j;
+  shellPrint(jobLine(j, j.st === 'stop' ? 'continued' : 'running'));
+  j.seq = ++JOB_SEQ;
+  if (j.tty) { j.st = 'gone'; JOBS.splice(JOBS.indexOf(j), 1); return runCommand(j.cmd, true); }   // vim & puis fg : vim s'ouvre ; sudo … & : le mot de passe
+  if (j.z) ach('ctrlz');
+  T.fgJob = j;
+  const w = new Promise(res => { j.fgGo = res; });
+  jobCont(j);
+  await w;                                        // la fin, Ctrl+Z ou Ctrl+C
+  j.fgGo = null;
+  ctxLoad(T);
+  return j.st === 'gone' && j.ok === false ? false : undefined;
+}
+function jobsCmd(a) {                              // jobs [-l] [-p] [-r] [-s] [%n…]
+  const T = jobHost(), opt = new Set(a.filter(x => /^-./.test(x)).flatMap(x => [...x.slice(1)]));
+  const bad = [...opt].find(c => !'lprsdZ'.includes(c));
+  if (bad) return shellPrint(H(['jobs: ', 'errc'], `bad option: -${bad}`));
+  let js = jobsOf(T);
+  const specs = a.filter(x => !/^-./.test(x));
+  if (specs.length) {
+    js = [];
+    for (const x of specs) { const r = jobFind(T, x); if (r.e) { shellPrint(H(['jobs: ', 'errc'], r.e)); return false; } js.push(r.j); }
+  }
+  js.filter(j => !(opt.has('r') && j.st !== 'run') && !(opt.has('s') && j.st !== 'stop'))
+    .forEach(j => shellPrint(jobLine(j, jobState(j), opt.has('l') || opt.has('p'))));
+}
+async function waitCmd(a) {                        // wait [%n|PID…] : jusqu'à la fin des tâches (Ctrl+C pour ne plus attendre)
+  const T = jobHost(), js = [], E = m => { shellPrint(H(['wait: ', 'errc'], m)); return false; };
+  for (const x of a) {
+    if (/^%/.test(x)) { const r = jobFind(T, x); if (r.e) return E(r.e); js.push(r.j); continue; }
+    const j = JOBS.find(q => q.pid === +x && q.T === T);
+    if (!j) return E(`pid ${x} is not a child of this shell`);
+    js.push(j);
+  }
+  if (!a.length) js.push(...jobsOf(T).filter(j => j.st === 'run'));
+  const J = startJob();
+  try { while (!J.abort && js.some(j => j.st === 'run')) await sleep(100); } finally { endJob(J); }
+  return J.abort ? false : undefined;
+}
+function disownCmd(a) {                            // disown [%n…] : la tâche quitte la table, elle survivra au terminal
+  const T = jobHost(), specs = a.filter(x => !/^-./.test(x));
+  let js = [];
+  if (a.includes('-a')) js = jobsOf(T);
+  else for (const x of specs.length ? specs : [undefined]) { const r = jobFind(T, x); if (r.e) { shellPrint(H(['disown: ', 'errc'], r.e)); return false; } js.push(r.j); }
+  for (const j of js) {
+    if (j.st === 'stop') shellPrint(`disown: warning: job is suspended, use \`kill -CONT -${j.pid}' to resume`, 'wrn');
+    j.dis = 1;
+  }
+}
+function jobExitWarn(T) {                          // exit avec des tâches : zsh prévient une fois ; le deuxième exit, aussitôt, les SIGHUP
+  if (T.host) return true;
+  const js = jobsOf(T);
+  if (!js.length || T.exitWarn === history_.length - 1) return false;
+  T.exitWarn = history_.length;
+  shellPrint(`zsh: you have ${js.some(j => j.st === 'stop') ? 'suspended' : 'running'} jobs.`);
+  return true;
+}
+function jobHup(T) {                               // le terminal ferme : SIGHUP à ses tâches ; nohup et disown y survivent (init les adopte)
+  const r = { killed: 0, kept: 0 };
+  for (const j of JOBS.filter(q => q.T === T && q.st !== 'gone')) {
+    if (j.dis || (j.hup && !j.tty)) { if (j.st === 'stop' && !j.dis) jobCont(j); if (j.st === 'run') r.kept++; continue; }
+    jobKill(j, 1, true);
+    r.killed++;
+  }
+  return r;
+}
+function jobsReset() {                             // un démarrage, une session qui tombe : plus aucune tâche, plus aucune priorité
+  for (const j of JOBS.splice(0)) {
+    if (j.C) { const d = j.C === ctxCur ? dumping : j.C.dumping; if (d) d.abort = true; j.C.mute = 1; }
+    j.st = 'gone';
+    j.conts.splice(0).forEach(f => f());
+    if (j.T.fgJob === j) { j.T.fgJob = null; j.fgGo?.(); }
+  }
+  NICE.clear();
+}
+const jobCpu = j => j.st !== 'run' ? 0 : /^(sudo\s+)?yes\b/.test(j.pc) ? 99 : /^(sudo\s+)?(npm|npx|node|cargo|go|make|python3?|pytest|vite|rustc|tsc)\b/.test(j.pc) ? 30
+  : /^(sudo\s+)?(sleep|wait|tail|ping)\b/.test(j.pc) ? 0 : .4;
+function procNice(p) { if (p.job) return JOBS.find(j => j.id === p.job)?.nice || 0; return NICE.has(p.pid) ? NICE.get(p.pid) : NICE0[p.k] || 0; }
+function niceSet(p, v) { if (p.job) { const j = JOBS.find(q => q.id === p.job); if (j) j.nice = v; } else NICE.set(p.pid, v); }
+const niceF = n => n >= 0 ? 1 - n * .035 : 1 - n * .03;   // 19 : un tiers du rythme ; -20 : 1,6 fois
+const agNice = p => NICE.size ? niceF(NICE.get(MON.procs.get(agentKey(p))?.pid) || 0) : 1;
+const NICE_HELP = ['Utilisation : nice [OPTION] [COMMANDE [ARG]...]', 'Exécuter COMMANDE avec une priorité ajustée, ce qui affecte l’ordonnancement des processus.',
+  'Sans COMMANDE, afficher la priorité actuelle. La priorité va de -20 (la plus favorable au processus)', 'à 19 (la moins favorable au processus).', '',
+  '  -n, --adjustment=N   ajouter l’entier N à la priorité (10 par défaut)', '      --help        afficher l’aide et quitter', '      --version     afficher des informations de version et quitter'];
+const NOHUP_HELP = ['Utilisation : nohup COMMANDE [ARG]...', '        ou : nohup OPTION', 'Exécuter la COMMANDE en ignorant les signaux de déconnexion (SIGHUP).', '',
+  'Si l’entrée standard est un terminal, la rediriger depuis un fichier illisible.', 'Si la sortie standard est un terminal, ajouter la sortie à « nohup.out » si possible,',
+  'sinon à « $HOME/nohup.out ».', 'Si la sortie d’erreur standard est un terminal, la rediriger vers la sortie standard.'];
+const RENICE_HELP = ['', 'Utilisation :', ' renice [-n|--priority] <priorité> [-p|--pid] <pid>...', ' renice [-n|--priority] <priorité>  -g|--pgrp <pgid>...',
+  ' renice [-n|--priority] <priorité>  -u|--user <utilisateur>...', '', 'Modifier la priorité des processus en cours d’exécution.', '', 'Options :',
+  ' -n, --priority <num>   indiquer la valeur de priorité', ' -g, --pgrp             interpréter les arguments comme ID de groupe de processus',
+  ' -p, --pid              interpréter les arguments comme ID de processus (par défaut)', ' -u, --user             interpréter les arguments comme nom ou ID d’utilisateur',
+  ' -h, --help             afficher cette aide', ' -V, --version          afficher la version'];
+async function niceCmd(a, root) {                  // nice : la priorité actuelle ; nice -n N cmd : la commande, plus gentille (négatif : root)
+  const cur = ctxCur.nice || 0, x = a[0] || '';
+  if (x === '--help') return printLines(NICE_HELP.map(t => [t, '', 0]));
+  if (x === '--version') return shellPrint('nice (GNU coreutils) 9.5');
+  let adj = '10', i = 0;
+  if (x === '-n' || x === '--adjustment') { adj = a[1] ?? ''; i = 2; }
+  else if (/^--adjustment=/.test(x)) { adj = x.slice(13); i = 1; }
+  else if (/^-n.+/.test(x)) { adj = x.slice(2); i = 1; }
+  else if (/^--?\d+$/.test(x)) { adj = x.startsWith('--') ? '-' + x.slice(2) : x.slice(1); i = 1; }   // l'ancienne syntaxe : nice -5, nice --5
+  else if (/^-./.test(x)) { shellPrint(H(['nice: ', 'errc'], `option invalide -- « ${x.slice(1)} »`)); shellPrint('Saisissez « nice --help » pour plus d’informations.'); return false; }
+  if (!/^[+-]?\d+$/.test(adj)) { shellPrint(H(['nice: ', 'errc'], `ajustement de priorité non valable : « ${adj} »`)); return false; }
+  const rest = a.slice(i);
+  if (!rest.length) {
+    if (i) { shellPrint(H(['nice: ', 'errc'], 'une commande doit être indiquée avec un ajustement')); shellPrint('Saisissez « nice --help » pour plus d’informations.'); return false; }
+    return shellPrint(String(cur));
+  }
+  let v = Math.max(-20, Math.min(19, cur + parseInt(adj, 10)));
+  if (v < cur && !root) { shellPrint('nice: impossible de définir la priorité: Permission non accordée', 'wrn'); v = cur; }   // et la commande part quand même
+  const C = ctxCur, old = C.nice;
+  C.nice = v;
+  if (C.job) C.job.nice = v;
+  try { return await runCommand((root ? 'sudo ' : '') + rest.join(' '), true); } finally { C.nice = old; }
+}
+async function nohupCmd(a, root) {                 // nohup cmd : SIGHUP ignoré ; la sortie, si elle allait au terminal, dans nohup.out
+  if (a[0] === '--help') return printLines(NOHUP_HELP.map(t => [t, '', 0]));
+  if (a[0] === '--version') return shellPrint('nohup (GNU coreutils) 9.5');
+  if (!a.length) { shellPrint(H(['nohup: ', 'errc'], 'opérande manquant')); shellPrint('Saisissez « nohup --help » pour plus d’informations.'); return false; }
+  const C = ctxCur, line = (root ? 'sudo ' : '') + a.join(' ');
+  if (C.job) C.job.hup = 1;
+  if (capt?.keep) { shellPrint('nohup: les entrées sont ignorées'); return runCommand(line, true); }   // la sortie part déjà ailleurs
+  const here = root || owner(resolvePath('nohup.out')) !== 'root', path = here ? 'nohup.out' : '~/nohup.out';
+  shellPrint(`nohup: les entrées sont ignorées et la sortie est ajoutée à '${here ? 'nohup.out' : absPath([...HOME, 'nohup.out'])}'`);
+  const K = { keep: [], quiet: false, both: true, errs: null }, c0 = capt;
+  capt = K;
+  let r;
+  try { r = await runCommand(line, true); } finally { capt = c0; }
+  shWrite(path, shLines(K.keep), true, root, 'nohup');
+  return r;
+}
+function reniceCmd(a, root) {                      // renice [-n] N [-p] PID… | -g PGID | -u utilisateur : sans root, on ne fait que descendre
+  const E = m => shellPrint(H(['renice: ', 'errc'], m));
+  if (!a.length) { E('pas assez d’arguments'); shellPrint('Exécutez « renice --help » pour obtenir des renseignements complémentaires.'); return false; }
+  if (a[0] === '-h' || a[0] === '--help') return printLines(RENICE_HELP.map(t => [t, '', 0]));
+  if (a[0] === '-V' || a[0] === '--version') return shellPrint('renice de util-linux 2.40.4');
+  const i = a[0] === '-n' || a[0] === '--priority' ? 1 : 0, pr = a[i] ?? '';
+  if (!/^[+-]?\d+$/.test(pr)) { E(`priorité « ${pr} » non valable`); return false; }
+  const v = Math.max(-20, Math.min(19, parseInt(pr, 10))), rows = psRows();
+  let kind = 'p', ok = true, note = '', any = false;
+  for (const x of a.slice(i + 1)) {
+    if (x === '-p' || x === '--pid') { kind = 'p'; continue; }
+    if (x === '-g' || x === '--pgrp') { kind = 'g'; continue; }
+    if (x === '-u' || x === '--user') { kind = 'u'; continue; }
+    any = true;
+    const label = { p: 'identifiant de processus', g: 'identifiant de groupe de processus', u: 'identifiant d’utilisateur' }[kind];
+    let T, id = x;
+    if (kind === 'u') { const u = x === '1000' ? USER : x === '0' ? 'root' : x; T = rows.filter(p => p.u === u && p.pgid !== 0); id = u === USER ? 1000 : u === 'root' ? 0 : x; }
+    else if (!/^\d+$/.test(x)) { E(`identifiant non valable : ${x}`); ok = false; continue; }
+    else T = rows.filter(p => (kind === 'g' ? p.pgid : p.pid) === +x && (p.pgid !== 0 || kind === 'p'));
+    if (!T.length) { E(`échec de l’obtention de la priorité pour ${id} (${label}): Aucun processus de ce type`); ok = false; continue; }
+    const old = procNice(T[0]);
+    if (!root && T.some(p => p.u !== USER)) { E(`échec de la définition de la priorité pour ${id} (${label}): Opération non permise`); ok = false; continue; }
+    if (!root && T.some(p => v < procNice(p))) { E(`échec de la définition de la priorité pour ${id} (${label}): Permission non accordée`); ok = false; continue; }
+    T.forEach(p => niceSet(p, v));
+    shellPrint(`${id} (${label}) ancienne priorité ${old}, nouvelle priorité ${v}`);
+    const ag = T.find(p => /^(ag\d|lead)/.test(p.k));
+    if (ag && v > old) note = H([`(${ag.k === 'lead' ? 'l’orchestrateur' : 'l’agent'} cède le processeur aux autres : il travaillera ${v >= 5 && ag.k !== 'lead' ? (1 / niceF(v)).toFixed(1).replace('.', ',') + ' fois' : 'un peu'} moins vite. Pour lui rendre sa place, il faudra `, 'dim'],
+      [`sudo renice -n ${old} -p ${ag.pid}`, 'org'], [' : sans root, une priorité ne remonte jamais.)', 'dim']);
+    else if (ag && v < old) note = H(['(l’agent passe devant tout le monde : il travaille plus vite, et le reste de la machine attend son tour.)', 'dim']);
+  }
+  if (!any) { E('pas assez d’arguments'); return false; }
+  if (note) shellPrint(note);
+  return ok ? undefined : false;
+}
 
 const ROLES = ['Backend API · TypeScript', 'Authentification · OAuth', 'Front React · Vite', 'Base de données · Postgres',
   'Files de jobs · Go', 'Infra · Kubernetes & Terraform', 'Moteur · Rust', 'Tests · E2E & charge'];
@@ -3422,6 +3747,8 @@ const ACH = [
   { id: 'dmesgc', g: '⌫', n: 'Pas vu, pas pris', d: 'Effacer le journal du noyau (dmesg -C). Le noyau oublie. Les agents, eux, avaient déjà tout lu.', p: 3.1, h: 1 },
   { id: 'environ', g: 'env', n: 'Tout est fichier', d: 'Lire la clé d’API dans /proc/PID/environ d’un agent. Sous Linux, tout est fichier ; les secrets des agents aussi.', p: 6.2 },
   { id: 'sysrqc', g: '↯', n: 'Crash sur commande', d: 'Écrire « c » dans /proc/sysrq-trigger. Le noyau a obéi : kernel panic, sans poser de question.', p: 1.9, h: 1 },
+  { id: 'ctrlz', g: '⏸', n: 'Suspendu', d: 'Ctrl+Z sur une commande, puis fg pour la reprendre. Le contrôle des tâches, inventé pour csh, toujours là.', p: 4.4 },
+  { id: 'nohup', g: '☎', n: 'Ne quittez pas', d: 'Fermer un terminal sans tuer la tâche qui tournait dedans : nohup, ou disown. SIGHUP est passé à côté.', p: 2.3, h: 1 },
   { id: 'all', g: '★', n: '100 %', d: 'Débloquer tous les autres succès.', p: .1 },
 ];
 const ACH_ON = IDLE && !SANDBOX, ACH_BY = Object.fromEntries(ACH.map(a => [a.id, a]));
@@ -4012,7 +4339,7 @@ function prefill(p) {
 function step(p, now, dt) {
   if (p.typing) {
     const t = p.typing;
-    t.i = Math.min(t.text.length, t.i + 380 * pace() * dt / 1000);
+    t.i = Math.min(t.text.length, t.i + 380 * pace() * agNice(p) * dt / 1000);
     t.el.textContent = t.text.slice(0, Math.ceil(t.i));
     if (t.i >= t.text.length) { p.typing = null; p.next = now + ri(30, 140) / pace(); }
     return;
@@ -4029,7 +4356,7 @@ function step(p, now, dt) {
     }
     const L = p.q.shift();
     emit(p, L, false);
-    p.next += L.d / (chaos ? 2.2 : pace() * (mi ? p.mspeed : 1));
+    p.next += L.d / (chaos ? 2.2 : pace() * (mi ? p.mspeed : 1) * agNice(p));   // P93 : renice
     if (p.typing) break;
   }
 }
@@ -4234,6 +4561,11 @@ function termClose(n, force = false) {             // exit, Ctrl+B puis &, la cr
     if (view === n) { lastView = ''; view = ''; switchTab(to); }
     if (liveTerm === n) return false;
   }
+  const hup = jobHup(T);                           // P93 : SIGHUP aux tâches de fond (nohup, disown : elles continuent)
+  if (hup.killed || hup.kept) {
+    toast(`SIGHUP : ${hup.killed ? `${plural(hup.killed, 'tâche')} de fond ${hup.killed > 1 ? 'tuées' : 'tuée'} avec le terminal` : 'aucune tâche tuée'}${hup.kept ? ` ; ${hup.kept} ${hup.kept > 1 ? 'continuent' : 'continue'} (nohup, disown), adoptée${hup.kept > 1 ? 's' : ''} par init` : ''}.`, 3200);
+    if (hup.kept) ach('nohup');
+  }
   if (T.dumping) T.dumping.abort = true;           // la fermeture tue ce qui y tournait encore
   T.dead = true;
   tabs.splice(tabs.indexOf(n), 1);
@@ -4260,6 +4592,7 @@ function tmuxCmd(a) {                              // tmux, depuis l'intérieur 
 const lnEl = (t, cls = '') => { const el = document.createElement('div'); el.className = 'ln' + (cls ? ' ' + cls : ''); el.innerHTML = html(t); return el; };
 const isErrLn = el => el.classList.contains('errc') || (el.firstChild?.nodeType === 1 && el.firstChild.classList.contains('errc'));   // « zsh: », « E: », « ls: » en rouge : stderr
 function shellPut(el) {
+  if (ctxCur.mute) return el;                       // P93 : une tâche tuée ne dit plus rien
   const err = isErrLn(el);
   if (err) shErrs++;
   if (capt) {
@@ -4267,7 +4600,7 @@ function shellPut(el) {
     else if (capt.keep) { capt.keep.push(el); return el; }   // la sortie part dans le tube (ou le fichier)
   }
   shellOut.appendChild(el);
-  if (ctxCur !== TERMS[liveTerm]) termAct(ctxCur);   // un terminal en arrière-plan : son onglet le signale
+  { const h = ctxCur.host || ctxCur; if (h !== TERMS[liveTerm]) termAct(h); }   // un terminal en arrière-plan (ou une de ses tâches) : son onglet le signale
   trim(shellOut, 500);
   shellOut.scrollTop = shellOut.scrollHeight;
   return el;
@@ -4280,7 +4613,7 @@ async function printLines(lines) {
 /* ---------- le shell : tubes (|), redirections (> >> < 2> 2>&1 &>), enchaînements (; && ||), et les outils de texte ----------
    Une étape de tube s'exécute comme une commande tapée (runCommand), sa sortie gardée en lignes : l'étape suivante la reçoit en
    entrée standard (shIn). Les erreurs restent à l'écran. Une commande réussit si elle n'affiche pas d'erreur (et grep, s'il trouve). */
-const SH_OPS = ['2>&1', '2>>', '&>', '2>', '>>', '||', '&&', '>', '<', '|', ';'];
+const SH_OPS = ['2>&1', '>&2', '2>>', '&>', '2>', '>>', '||', '&&', '>', '<', '|', ';', '&!', '&|', '&'];   // & : en fond ; &! (&|) : en fond, détachée (P93)
 const SH_RAW = new Set(['curl', 'wget', 'irm', 'iwr', 'vibe', 'claude', 'codex', 'mistral', 'moon', 'local']);   // elles lisent la ligne entière (curl … | bash, les demandes aux agents)
 let shTtyS = null;
 const shTty = (w, text) => ((shTtyS ||= new Set([...Object.keys(PROGS), ...BROWSERS, 'vim', 'vi', 'emacs', 'pico', 'tmux', 'xfce', 'xfce4', 'startx', 'startxfce4', 'top',
@@ -4327,10 +4660,17 @@ function shPlan(cmd) {                              // null : la ligne part tell
       continue;
     }
     if (t.op === '2>&1') { st.both = true; continue; }
+    if (t.op === '>&2') continue;                   // echo … >&2 : vers l'erreur standard, qui reste à l'écran (P93 : & est devenu un opérateur)
     if (!st.w.length && st.out == null) return { err: near(t.op) };
     pipe.push(st);
     fresh();
-    if (t.op !== '|') { list.push({ sep, pipe }); pipe = []; sep = t.op; }
+    if (t.op !== '|') {
+      list.push({ sep, pipe }); pipe = []; sep = t.op;
+      if (t.op[0] === '&' && t.op !== '&&') {      // a && b & : toute la liste ET/OU part en fond (P93)
+        const g = { dis: t.op !== '&' };
+        for (let k = list.length - 1; k >= 0; k--) { list[k].bg = g; if (!['&&', '||'].includes(list[k].sep)) break; }
+      }
+    }
   }
   if (st.w.length || st.out != null) pipe.push(st);
   else if (pipe.length) return { err: near() };     // ls | (rien)
@@ -4341,7 +4681,17 @@ function shPlan(cmd) {                              // null : la ligne part tell
 async function shRun(P) {
   if (P.err) { shellPrint(H(['zsh: ', 'errc'], P.err)); return false; }
   let ok = true;
-  for (const { sep, pipe } of P.list) {
+  for (let i = 0; i < P.list.length; i++) {
+    const { sep, pipe, bg } = P.list[i];
+    if (bg) {                                       // cmd & : une tâche de fond (P93), et la suite tout de suite
+      let k = i;
+      while (k + 1 < P.list.length && P.list[k + 1].bg === bg) k++;
+      const sub = P.list.slice(i, k + 1);
+      i = k;
+      if (mode !== 'idle') break;
+      ok = jobStart(sub, bg);
+      continue;
+    }
     if ((sep === '&&' && !ok) || (sep === '||' && ok)) continue;
     if (mode !== 'idle') break;                     // un ship, un reboot : la suite attendra
     ok = await shPipe(pipe);
@@ -5479,6 +5829,20 @@ const MAN = {
     ['/proc/loadavg, uptime, interrupts', 'la charge, le temps depuis le démarrage, les interruptions'], ['/proc/sys', 'les réglages du noyau (sysctl)'],
     ['/proc/sysrq-trigger', 'les touches magiques du noyau, en écriture pour root (h : l’aide, dans dmesg)']],
     'Rien de tout cela n’est sur le disque : le noyau l’invente à chaque lecture. Les secrets des agents, eux, sont bien réels.', 'sysctl(8), ps(1), dmesg(1)'],
+  nohup: ['nohup COMMANDE [ARG]…', [['(sans option)', 'lance la commande en ignorant SIGHUP : elle survit à la fermeture du terminal'],
+    ['nohup.out', 'sa sortie, si elle allait au terminal (ou ~/nohup.out, si le dossier n’est pas à vous)']],
+    'Avec & : nohup ./long.sh &. Fermez le terminal, la commande continue, adoptée par init. Après coup : disown.', 'nice(1), kill(1), signal(7)'],
+  nice: ['nice [-n AJUSTEMENT] [COMMANDE [ARG]…]', [['(sans argument)', 'la priorité actuelle : de -20 (la plus haute) à 19 (la plus basse)'],
+    ['-n N', 'lancer la commande avec N de plus (10 par défaut) ; négatif : root seulement']],
+    'Un processus gentil (nice) laisse passer les autres. Un agent, jamais de lui-même.', 'renice(1), ps(1), htop(1)'],
+  renice: ['renice [-n] PRIORITÉ [-p] PID… · renice PRIORITÉ -g PGID · renice PRIORITÉ -u UTILISATEUR', [['-n PRIORITÉ', 'la nouvelle priorité, de -20 à 19'],
+    ['-p, -g, -u', 'des processus (par défaut), un groupe, tous les processus d’un utilisateur']],
+    'Sans root, une priorité ne fait que baisser (le nombre monte) : renice 19 sur un agent, et il faudra sudo pour revenir.', 'nice(1), ps(1), htop(1)'],
+  jobs: ['cmd & · jobs [-l] · fg [%n] · bg [%n] · wait [%n] · disown [%n] · kill %n', [['cmd &', 'lancer la commande en fond : [1] PID, puis [1]  + done à la fin'],
+    ['Ctrl+Z', 'suspendre la commande au premier plan'], ['jobs', 'les tâches du terminal (+ : la courante, - : la précédente) ; -l avec les PID'],
+    ['fg, %1', 'ramener une tâche au premier plan'], ['bg', 'relancer une tâche suspendue, en fond'], ['wait', 'attendre la fin des tâches'],
+    ['disown, cmd &!', 'détacher une tâche : elle survivra au terminal'], ['kill %1', 'un signal à la tâche (kill -STOP %1, kill -CONT %1)']],
+    'Les commandes internes de zsh (man zshbuiltins). Fermer le terminal envoie SIGHUP à ses tâches, sauf à celles de nohup et de disown.', 'nohup(1), kill(1), ps(1)'],
 };
 const MAN_D = { ls: 'lister le contenu d’un dossier', cd: 'changer de dossier', cat: 'afficher un fichier (ou l’entrée standard)', grep: 'chercher un motif dans des fichiers, ou dans un tube',
   head: 'le début d’un fichier', tail: 'la fin d’un fichier', wc: 'compter les lignes, les mots, les octets', sort: 'trier des lignes', uniq: 'dédoublonner des lignes voisines',
@@ -5489,7 +5853,8 @@ const MAN_D = { ls: 'lister le contenu d’un dossier', cd: 'changer de dossier'
   history: 'l’historique des commandes', alias: 'définir ou afficher des alias', unalias: 'retirer des alias', source: 'relire un fichier de configuration du shell (ses alias)',
   type: 'dire ce qu’est une commande : alias, primitive, programme', which: 'le chemin d’une commande', sudo: 'lancer une commande en tant que root', man: 'l’interface du manuel de référence',
   echo: 'afficher une ligne de texte', dmesg: 'afficher ou effacer le journal du noyau (son tampon circulaire)', sysctl: 'lire ou modifier les réglages du noyau (/proc/sys)',
-  proc: 'le pseudo-système de fichiers des processus et du noyau' };   // la ligne NOM des pages écrites ; pour les autres commandes, c'est l'aide qui parle
+  proc: 'le pseudo-système de fichiers des processus et du noyau', nohup: 'lancer une commande insensible aux déconnexions (SIGHUP)',
+  nice: 'lancer un programme avec une priorité modifiée', renice: 'modifier la priorité des processus en cours', jobs: 'le contrôle des tâches de zsh : &, Ctrl+Z, fg, bg' };   // la ligne NOM des pages écrites ; pour les autres commandes, c'est l'aide qui parle
 function manIndex() {                               // la description de chaque commande, tirée de l'aide : l'étiquette orange, puis le texte
   const manIdx = new Map();
   const known = new Set([...COMPLETE_CMDS, ...Object.keys(FS_CMDS), ...Object.keys(TEXT_CMDS), ...Object.keys(TOYS), ...Object.keys(MAN)]);
@@ -5797,6 +6162,7 @@ const PRE_HELP_LINES = () => [
   [H(['  ssh staging      ', 'org'], 'ssh staging (./deploy.sh : le prochain ship deux fois moins risqué), gpu-01, client · ssh-keygen, ssh-copy-id, scp · exit pour revenir'), '', 20],
   [H(['  sudo · passwd    ', 'org'], 'sudo <commande> : votre mot de passe (le premier sudo le fait choisir ; pas un vrai !), 15 minutes par terminal · sudo -k, -l · passwd le change'), '', 20],
   [H(['  ps aux · kill PID ', 'org'], 'les vrais : ps, pgrep, kill -l, kill -- -PGID (un groupe), pkill, killall (et sudo kill, avec son bug)'), '', 20],
+  [H(['  cmd & · jobs · fg ', 'org'], 'les tâches : cmd & (en fond), Ctrl+Z (suspendre), jobs, fg, bg %1, kill %1, wait, disown, nohup cmd &, nice, renice'), '', 20],
   [H(['  ping · ip a · ss  ', 'org'], 'le réseau : ping, ip a, ip r, ss -tulpn, traceroute, nmap, nc -zv, sudo ufw status, curl ifconfig.me'), '', 20],
   [H(['  xfce · startx     ', 'org'], 'bureau Xfce : fenêtres, menu, fichiers (thunar), éditeur (mousepad), PDF (atril), navigateur (firefaux), succès (steam), musique (vlc)'), '', 20],
   [H(['  settings          ', 'org'], 'réglages : couleurs, taille, graphismes, nom d’utilisateur'), '', 20],
@@ -5826,6 +6192,7 @@ const HELP_LINES = () => !claudeOn ? PRE_HELP_LINES() : [
   [H(['  htop · atop      ', 'org'], 'voir la machine souffrir · q pour quitter'), '', 20],
   [H(['  dmesg            ', 'org'], 'ce qu’en dit le noyau : l’OOM killer, les segfaults, la surchauffe (sudo dmesg -T)'), '', 20],
   [H(['  sysctl · /proc   ', 'org'], 'tout est fichier : cat /proc/PID/environ (les secrets d’un agent), sudo sysctl -a'), '', 20],
+  [H(['  & · Ctrl+Z · fg  ', 'org'], 'en fond (sleep 30 &), suspendue (Ctrl+Z), reprise (fg) ; nohup survit au terminal, renice 19 ralentit un agent'), '', 20],
   [H(['  reboot           ', 'org'], 'redémarrer (les agents repartent) · DEL pendant le POST : le BIOS, l’overclocking'), '', 20],
   ...(IDLE ? [[H(['  store · B        ', 'org'], 'agents, orchestrateur, modèles, skills, plateformes, matériel · la barre shippe toute seule'), '', 20],
     [H(['  panier           ', 'org'], 'le panier de matériel (matos.vibe) : panier ajouter gpu, panier vider, panier commander · panier 1clic : l’achat en 1 clic'), '', 20],
@@ -6132,7 +6499,7 @@ function buildFS() {
     sys: mkD({ class: mkD(), firmware: mkD(), kernel: mkD() }, { crit: 1, deep: 1 }),
     tmp: mkD({ 'agent-7-scratch': mkD({ 'plan.md': mkF('1. Tout réécrire en Rust\n2. ???\n3. Profit') }), 'vibe-coding.lock': mkF('') }, { mt: ago(0, 1) }),
     usr: mkD({
-      bin: mkD(bins(['atop', 'atril', 'cargo', 'curl', 'docker', 'git', 'go', 'htop', 'kubectl', 'make', 'mousepad', 'nano', 'node', 'npm', 'npx', 'psql', 'python3', 'ssh',
+      bin: mkD(bins(['atop', 'atril', 'cargo', 'curl', 'docker', 'git', 'go', 'htop', 'kubectl', 'make', 'mousepad', 'nano', 'nice', 'node', 'nohup', 'npm', 'npx', 'psql', 'python3', 'renice', 'ssh',
         'steam', 'sudo', 'terraform', 'thunar', 'tree', 'vim']), { crit: 1, deep: 1 }),
       include: mkD({ 'stdio.h': mkF('', { code: 1 }) }),
       lib: mkD({ node_modules: mkD({ npm: mkD() }), python3: mkD(), systemd: mkD() }, { crit: 1, deep: 1 }),
@@ -6686,7 +7053,7 @@ const FS_CMDS = {
 };
 
 /* complétion Tab : noms de commandes, puis chemins */
-const COMPLETE_CMDS = ['panier', 'unzip', 'zipinfo', 'ssh', 'scp', 'ssh-keygen', 'ssh-copy-id', 'passwd', 'su', 'lscpu', 'dmesg', 'sysctl', 'nproc', 'ping', 'ip', 'ss', 'netstat', 'traceroute', 'tracepath', 'nmap', 'nc', 'telnet', 'ufw', 'hostname', 'ifconfig', 'ps', 'pgrep', 'pidof', 'pkill', 'killall', 'agents', 'apt', 'apt-get', 'atop', 'atril', 'bunker', 'alias', 'bash', 'cat', 'cd', 'chmod', 'cp', 'git', 'sleep', 'find', 'history', 'man', 'mv', 'omv', 'source', 'vi', 'vim', 'yes', 'type', 'unalias', 'which', 'grep', 'head', 'less', 'sort', 'tail', 'tee', 'uniq', 'wc', 'claude', 'clear', 'codex', 'coffee', 'cost', 'date', 'echo', 'fallout', 'firefaux', 'free', 'help', 'htop', 'layout', 'lead', 'ls', 'mistral', 'mkdir', 'mousepad', 'nano',
+const COMPLETE_CMDS = ['panier', 'unzip', 'zipinfo', 'ssh', 'scp', 'ssh-keygen', 'ssh-copy-id', 'passwd', 'su', 'lscpu', 'dmesg', 'sysctl', 'jobs', 'fg', 'wait', 'disown', 'nohup', 'nice', 'renice', 'nproc', 'ping', 'ip', 'ss', 'netstat', 'traceroute', 'tracepath', 'nmap', 'nc', 'telnet', 'ufw', 'hostname', 'ifconfig', 'ps', 'pgrep', 'pidof', 'pkill', 'killall', 'agents', 'apt', 'apt-get', 'atop', 'atril', 'bunker', 'alias', 'bash', 'cat', 'cd', 'chmod', 'cp', 'git', 'sleep', 'find', 'history', 'man', 'mv', 'omv', 'source', 'vi', 'vim', 'yes', 'type', 'unalias', 'which', 'grep', 'head', 'less', 'sort', 'tail', 'tee', 'uniq', 'wc', 'claude', 'clear', 'codex', 'coffee', 'cost', 'date', 'echo', 'fallout', 'firefaux', 'free', 'help', 'htop', 'layout', 'lead', 'ls', 'mistral', 'mkdir', 'mousepad', 'nano',
   'model', 'npm', 'npx', 'pwd', 'reboot',
   'restart', 'rm', 'rmdir', 'score', 'curl', 'pip', 'uv', 'wiki', 'smartctl', 'logitheque', 'xfce4-settings-manager', 'xfdesktop-settings', 'xfce4-session-settings', 'xfce4-panel', 'ipo', 'defi', 'pr', 'gh', 'actu', 'equipe', 'keys', 'incident', 'mail', 'mutt', 'blunderbird', 'journalctl', 'systemctl', 'kubectl', 'certbot', 'dig', 'df', 'tmux', 'xfce4-terminal', 'mc', 'lynx', 'nvlc', 'steamcmd', 'moon', 'xfce4-about', 'clamscan', 'freshclam', 'crontab', 'plateformes', 'switch', 'bg', 'ultracode', 'xhigh', 'flash', 'lolama', 'studiolm', 'sensors', 'settings', 'license', 'startx', 'status', 'store', 'thunar', 'touch', 'trash', 'trash-empty', 'trash-list', 'trash-put', 'trash-restore', 'tree', 'tskill', 'vibe', 'vlc', 'whoami', 'xfce'];
 // commandes de Claude Code : elles n'existent pas tant que « claude » n'est pas lancé
@@ -7605,6 +7972,7 @@ async function runCommand(raw, inner = false) {   // inner : une étape de tube 
   if (['store', 'shop', 'boutique', 'magasin'].includes(head)) { openStore(); return; }
   if (head === 'fallout' || head === 'bunker') return ['off', 'exit', 'quit'].includes(rest[0]) ? (prefs.theme === 'abri' ? bunkerExit() : shellPrint('> VOUS N’ÊTES PAS DANS LE BUNKER.')) : bunkerEnter();
   if (['exit', 'logout', 'quit'].includes(head) && prefs.theme === 'abri') return bunkerExit();   // dans le bunker, exit remonte à la surface
+  if (['exit', 'logout'].includes(head) && ctxCur.n !== 'zsh' && jobExitWarn(ctxCur)) return false;   // P93 : « zsh: you have running jobs. »
   if (['exit', 'logout'].includes(head) && ctxCur.n !== 'zsh') { const n = ctxCur.n; setTimeout(() => termClose(n, true), 0); return shellPrint('logout', 'dim'); }   // le terminal de la commande (pas forcément celui qu'on regarde)
   if (head === 'tmux') return tmuxCmd(rest);
   if (head === 'ipo') return ipoCmd(rest);
@@ -7698,6 +8066,18 @@ async function runCommand(raw, inner = false) {   // inner : une étape de tube 
   { const dw = argv(cmd), dS = dw[0] === 'sudo', dR = dS ? dw.slice(1) : dw;   // le journal du noyau (P91)
     if (dR[0] === 'dmesg') { if (dS && !installed.has('sudo')) return notInstalled('sudo', 'sudo'); return dmesgCmd(dR.slice(1), dS); }
     if (dR[0] === 'sysctl') { if (dS && !installed.has('sudo')) return notInstalled('sudo', 'sudo'); return sysctlCmd(dR.slice(1), dS); } }   // P92
+  { const jw = argv(cmd), jS = jw[0] === 'sudo', jR = jS ? jw.slice(1) : jw, j0 = jR[0] || '';   // le contrôle des tâches (P93)
+    if (['nohup', 'nice', 'renice'].includes(j0) && jS && !installed.has('sudo')) return notInstalled('sudo', 'sudo');
+    if (j0 === 'nohup') return nohupCmd(jR.slice(1), jS);
+    if (j0 === 'nice') return niceCmd(jR.slice(1), jS);
+    if (j0 === 'renice') return reniceCmd(jR.slice(1), jS);
+    if (!jS) {
+      if (j0 === 'jobs') return jobsCmd(jR.slice(1));
+      if (j0 === 'fg' || /^%./.test(j0) || j0 === '%') return fgCmd('fg', j0 === 'fg' ? jR.slice(1) : [j0]);
+      if (j0 === 'bg' && (!jR[1] || /^%/.test(jR[1])) && (!IDLE || jobsOf(jobHost()).length)) return fgCmd('bg', jR.slice(1));   // bg <plateforme> reste aux plateformes
+      if (j0 === 'wait') return waitCmd(jR.slice(1));
+      if (j0 === 'disown') return disownCmd(jR.slice(1));
+    } }
   if (head === 'lscpu') return lscpuCmd(rest);                               // le processeur (P82)
   if (head === 'nproc') return nprocCmd(rest);
   if (['license', 'licence', 'copyright', 'about'].includes(head)) {   // mentions : auteur, parodie, licence
@@ -8083,6 +8463,7 @@ function psRows() {                                // les processus, avec leur p
     else if (/^ag\d/.test(k)) { ppid = lead || zsh; pgid = lead || p.pid; tty = 'pts/0'; }
     else if (/^c\d+-/.test(k)) { const a = agOf(k.slice(1).split('-')[0]); ppid = a?.pid || lead || 1; pgid = lead || ppid; tty = 'pts/0'; }
     else if (/^bg-\w+-\d+$/.test(k)) ppid = pgid = pid(k.replace(/-\d+$/, '')) || 1;
+    else if (p.job) { const j = JOBS.find(q => q.id === p.job), up = j && !j.T.dead && TERMS[j.T.n] === j.T; ppid = up ? termPid(j.T.n) : 1; tty = up ? jobTty(j.T) : '?'; sid = up ? termPid(j.T.n) : p.pid; }   // P93 : orpheline, init l'adopte
     else if (k === 'xfpanel' || k === 'xfdesktop') { ppid = xf || 1; pgid = xf || p.pid; }
     else if (/^ff(tab|pop)/.test(k)) ppid = pgid = ff || 1;
     else if (k === 'nginx-w') ppid = pgid = ngx || 1;
@@ -8103,6 +8484,7 @@ function psCmd(a) {                                // ps : celui du terminal ; p
   for (let i = 0; i < a.length; i++) {
     const x = a[i];
     if (x === '-e' || x === '-A' || x === '--everyone') sel = 'all';
+    else if (['-l', '-el', '-le'].includes(x)) { fmt = 'l'; if (x !== '-l') sel = 'all'; }
     else if (x === '-f' || x === '-ef' || x === '-fe') { fmt = 'f'; if (x !== '-f') sel = 'all'; }
     else if (x === '-j' || x === '-ej' || x === '-je' || x === '-ejH') { fmt = 'j'; if (x !== '-j') sel = 'all'; }
     else if (x === '-o' || x === '-eo' || x === '--format') { cols = (a[++i] || '').split(','); fmt = 'o'; if (x === '-eo') sel = 'all'; }
@@ -8111,25 +8493,27 @@ function psCmd(a) {                                // ps : celui du terminal ; p
     else if (x === '-C') { const n = a[++i] || ''; L = L.filter(p => p.comm === n); sel = 'none'; }
     else if (/^-/.test(x) && !/^-(H|w+|-forest|-sort.*)$/.test(x)) return shellPrint(H(['error: ', 'errc'], `option inconnue « ${x} » (ps aux, ps -ef, ps -ej, ps -eo pid,ppid,pgid,stat,cmd, ps -p PID, ps -u utilisateur)`));
   }
-  if (sel === 'tty') L = L.filter(p => p.tty === myTty && (p.k === 'zsh' || p.k === 'term-' + me || p === self || (me === 'zsh' && ['htop', 'atop', 'lead'].includes(p.k))));
+  if (sel === 'tty') L = L.filter(p => p.tty === myTty && (p.k === 'zsh' || p.k === 'term-' + me || p === self || p.job || (me === 'zsh' && ['htop', 'atop', 'lead'].includes(p.k))));
   L.sort((x, y) => x.pid - y.pid);
   const W = Math.max(60, gridOf(shellOut).cols || 120), mem = r => (r / HW.mem * 100).toFixed(1).replace('.', ','), cpu = c => Math.min(999, c).toFixed(1).replace('.', ',');
-  const st = p => p.s + (p.pid === p.sid ? 's' : '') + (p.thr > 1 ? 'l' : '') + (p.tty !== '?' && p.pgid === (p.tty === 'pts/0' ? (rows.find(q => q.k === 'lead')?.pid || p.pgid) : p.pgid) ? '+' : '');
+  const st = p => p.s + (procNice(p) > 0 ? 'N' : procNice(p) < 0 ? '<' : '') + (p.pid === p.sid ? 's' : '') + (p.thr > 1 ? 'l' : '') + (p.tty !== '?' && !p.job && p.pgid === (p.tty === 'pts/0' ? (rows.find(q => q.k === 'lead')?.pid || p.pgid) : p.pgid) ? '+' : '');
   const C = {
     pid: ['PID', 7, p => p.pid], ppid: ['PPID', 7, p => p.ppid], pgid: ['PGID', 7, p => p.pgid], sid: ['SID', 7, p => p.sid], user: ['USER', -9, p => p.u.slice(0, 8)],
     uid: ['UID', -9, p => p.u.slice(0, 8)], stat: ['STAT', -5, st], s: ['S', -2, p => p.s], tty: ['TT', -8, p => p.tty], '%cpu': ['%CPU', 5, p => cpu(p.cpu)], '%mem': ['%MEM', 5, p => mem(p.res)],
     rss: ['RSS', 8, p => Math.round(p.res * 1024)], vsz: ['VSZ', 9, p => Math.round(p.virt * 1024)], time: ['TIME', 9, p => psTime(p.time, !['u', 'bsd', 'bj'].includes(fmt))], comm: ['COMMAND', -16, p => p.comm],
     cmd: ['CMD', 0, p => p.c], args: ['COMMAND', 0, p => p.c], command: ['COMMAND', 0, p => p.c], nlwp: ['NLWP', 5, p => p.thr], lstart: ['STARTED', -6, p => psStart(p.t0)],
+    ni: ['NI', 3, p => procNice(p)], nice: ['NI', 3, p => procNice(p)], pri: ['PRI', 3, p => 80 + procNice(p)],
   };
   const spec = fmt === 'u' ? ['user', 'pid', '%cpu', '%mem', 'vsz', 'rss', 'tty', 'stat', 'lstart', 'time', 'command'] : fmt === 'f' ? ['uid', 'pid', 'ppid', 'c', 'lstart', 'tty', 'time', 'cmd']
     : fmt === 'j' ? ['pid', 'pgid', 'sid', 'tty', 'time', 'cmd'] : fmt === 'bj' ? ['ppid', 'pid', 'pgid', 'sid', 'tty', 'stat', 'uid', 'time', 'command'] : fmt === 'bsd' ? ['pid', 'tty', 'stat', 'time', 'command']
+    : fmt === 'l' ? ['s', 'uid', 'pid', 'ppid', 'c', 'pri', 'ni', 'tty', 'time', 'comm']
     : fmt === 'o' ? cols.map(c => c.trim().toLowerCase()).filter(Boolean) : ['pid', 'tty', 'time', 'comm'];
   C.c = ['C', 2, p => Math.min(99, Math.round(p.cpu))];
   const bad = spec.find(c => !C[c]);
-  if (bad) return shellPrint(H(['error: ', 'errc'], `colonne inconnue « ${bad} » (pid, ppid, pgid, sid, user, stat, tty, %cpu, %mem, rss, vsz, time, comm, cmd)`));
+  if (bad) return shellPrint(H(['error: ', 'errc'], `colonne inconnue « ${bad} » (pid, ppid, pgid, sid, user, stat, ni, tty, %cpu, %mem, rss, vsz, time, comm, cmd)`));
   const cell = (c, v) => { const [, w] = C[c]; v = String(v); return w > 0 ? v.padStart(w) : w < 0 ? v.padEnd(-w) : v; };
   const line = vals => { const t = spec.map((c, i) => cell(c, vals[i])).join(' ').trimEnd(); return t.length > W ? t.slice(0, W) : t; };
-  const head = c => c === 'tty' ? 'TTY' : c === 'lstart' ? (fmt === 'u' ? 'START' : fmt === 'f' ? 'STIME' : 'STARTED') : c === 'comm' && fmt === 'std' ? 'CMD' : C[c][0];
+  const head = c => c === 'tty' ? 'TTY' : c === 'lstart' ? (fmt === 'u' ? 'START' : fmt === 'f' ? 'STIME' : 'STARTED') : c === 'comm' && (fmt === 'std' || fmt === 'l') ? 'CMD' : C[c][0];
   shellPrint(line(spec.map(head)));
   L.forEach(p => shellPrint(line(spec.map(c => C[c][2](p)))));
 }
@@ -8166,7 +8550,7 @@ function killTargets(rows, n) {                    // n > 0 : un PID ; n < -1 : 
   return rows.filter(p => p.pid === n);
 }
 const fxNew = () => ({ notes: new Set(), zombies: [], thaw: new Set(), freeze: new Set(), cont: 0, stopAg: 0, logout: '', close: new Set(), lead: 0, agents: [], child: 0,
-  miner: 0, api: 0, xorg: 0, tabs: new Map(), ff: 0, svc: [], gone: [], reboot: 0, all: 0, bug: '' });
+  miner: 0, api: 0, xorg: 0, tabs: new Map(), ff: 0, svc: [], gone: [], reboot: 0, all: 0, bug: '', jobs: [] });
 function sigApply(T, sig, o, fx) {                 // envoie sig à ces processus, comme le noyau ; → ceux qu'on n'a pas le droit de viser
   const deny = [];
   for (const p of T) {
@@ -8175,6 +8559,7 @@ function sigApply(T, sig, o, fx) {                 // envoie sig à ces processu
     const st = MON.procs.get(p.k), k = p.k, shellK = k === 'zsh' ? 'zsh' : k.startsWith('term-') ? k.slice(5) : '';
     if (p.pid === 1) { if (sig === 2) fx.reboot = 1; else if (sig === 15) fx.notes.add('systemd[1]: Reexecuting.'); else if (sig === 1) fx.notes.add('systemd[1]: Reloading.'); continue; }   // init : SIGKILL ne lui parvient jamais
     if (p.s === 'Z') { fx.zombies.push(p); continue; }
+    if (p.job) { fx.jobs.push([p.job, sig]); continue; }   // une tâche de fond (P93)
     if (sig === 18) { if (st) st.stop = 0; if (shellK) fx.thaw.add(shellK); if (/^(ag\d|lead)/.test(k)) fx.cont = 1; continue; }
     if (SIG_STOP.has(sig)) { if (shellK) { if (sig === 19) fx.freeze.add(shellK); continue; } if (st) st.stop = 1; if (/^ag\d/.test(k)) fx.stopAg++; continue; }
     if (SIG_NOP.has(sig)) continue;
@@ -8208,6 +8593,7 @@ async function sessionDrop(why) {                  // la session ssh tombe : plu
   if (claudeOn) await stopAgents('kill', true);
   if (xfOn) xfExit(true);
   closeProgs();
+  jobsReset();                                     // P93 : les tâches de fond partent avec la session
   Object.keys(TERMS).forEach(n => { sigFreeze(n, false); TERMS[n].remote = null; });   // et les sessions ssh sortantes avec (P84)
   switchTab('zsh');
   ctxLive();
@@ -8220,6 +8606,7 @@ async function sessionDrop(why) {                  // la session ssh tombe : plu
 async function sigFx(fx, sig, o) {                 // les conséquences, une fois tous les signaux envoyés
   const lead = psRows().find(p => p.k === 'lead');
   fx.notes.forEach(t => shellPrint(t, 'dim'));
+  fx.jobs.forEach(([id, s]) => jobSig(JOBS.find(j => j.id === id), s));
   fx.zombies.forEach(p => shellPrint(H([`(${p.comm}, PID ${p.pid}, est un zombie : déjà mort, il attend que son parent, PID ${p.ppid}, le ramasse. C’est le parent qu’il faut tuer.)`, 'dim'])));
   fx.freeze.forEach(n => sigFreeze(n, true));
   fx.thaw.forEach(n => sigFreeze(n, false));
@@ -8327,7 +8714,7 @@ async function killReal(a, o) {                    // kill : zsh (o.ext faux) ou
   }
   let ok = true, named = '';
   for (const w of pids) {
-    if (/^%/.test(w) && !o.ext) { E(`${w}: no such job`); ok = false; continue; }
+    if (/^%/.test(w) && !o.ext) { const r = jobFind(jobHost(), w); if (r.e) { E(r.e); ok = false; } else jobSig(r.j, sig); continue; }   // P93 : une tâche
     if (!/^-?\d+$/.test(w)) { if (o.ext) E(`échec de l’analyse de l’argument : « ${w} »`); else E(`illegal pid: ${w}`); named = named || w; ok = false; continue; }
     const n = +w, T = killTargets(rows, n);
     if (!T.length) { kErr(o, n, 'ESRCH'); ok = false; continue; }
@@ -10764,6 +11151,7 @@ function procTemplates(load) {
   if (tabs.includes('htop')) add('htop', 'dev', 'htop', 1.2, 6, 13, 1);
   if (tabs.includes('atop')) add('atop', 'dev', `atop ${PROGS.atop.delay / 1000}`, .5, 9, 23, 1);   // lancé depuis votre terminal : à vous (kill, killall)
   tabs.filter(t => PROGS[t]?.term).forEach(t => add('term-' + t, 'dev', 'zsh', 0, 8, 18, 1));   // un zsh par terminal de plus
+  JOBS.forEach(j => { if (j.st !== 'gone') add('job-' + j.id, USER, j.pc, jobCpu(j), 3, 9, 1, { pid: j.pid, job: j.id, ...(j.st === 'stop' ? { s: 'T' } : {}) }); });   // P93
   if (xfOn) {                                    // session graphique : le serveur X et les morceaux de Xfce
     add('xorg', 'root', '/usr/lib/xorg/Xorg :0 vt7 -nolisten tcp -background none', 3.2, 184, 940, 5);
     add('xfwm4', 'dev', 'xfwm4 --compositor=on', .8, 61, 470, 4);
@@ -10944,8 +11332,8 @@ function makeHtop() {
   const C = {
     pid: { h: 'PID', w: 7, f: p => String(p.pid), srt: 'pid' },
     user: { h: 'USER', w: 9, left: 1, f: p => p.u.slice(0, 9) },
-    pri: { h: 'PRI', w: 3, f: () => '20' },
-    ni: { h: 'NI', w: 3, f: () => '0' },
+    pri: { h: 'PRI', w: 3, f: p => String(20 + procNice(p)) },
+    ni: { h: 'NI', w: 3, f: p => String(procNice(p)) },
     virt: { h: 'VIRT', w: 5, f: p => fmtM(p.virt) },
     res: { h: 'RES', w: 5, f: p => fmtM(p.res) },
     shr: { h: 'SHR', w: 5, f: p => fmtM(p.shr) },
@@ -11022,6 +11410,12 @@ function makeHtop() {
         : p.pid === 1 ? 'kill 1 ? Pour tout casser, il y a plus simple : rm -rf /usr.'
         : `kill ${p.pid} : SIGTERM envoyé… systemd l’a relancé aussitôt.`;
     } else if (n === '1') msg = 'htop 3.4.1 · ↑↓ sélectionner · P/M/T trier · F9 tuer · q quitter · Ctrl+B puis 0-9 : changer d’onglet';
+    else if (n === '7' || n === '8') {          // P93 : Nice - (plus prioritaire : root), Nice + (plus gentil)
+      const nm = p && procName(p.c);
+      msg = !p ? 'Aucun processus sélectionné.' : p.u !== USER ? `${nm} appartient à ${p.u} : Opération non permise (htop ne tourne pas en root).`
+        : n === '7' ? 'Nice - : une priorité plus haute, c’est pour root (sudo renice -n -5 -p PID).'
+        : procNice(p) >= 19 ? `${nm} est déjà au plus gentil (nice 19).` : (niceSet(p, procNice(p) + 1), `${nm} (PID ${p.pid}) : nice ${procNice(p)}.`);
+    }
     else msg = 'Option indisponible : un agent a « simplifié » htop cette nuit.';
     render(false);
   }
@@ -18929,7 +19323,7 @@ function submit(v) {                             // la commande part dans la fil
   let t0 = 0;
   T.busy++;
   termPr(T);
-  const run = async () => { if (T.frozen) await T.frozen; ctxLoad(T); t0 = performance.now(); return runCommand(v); };   // figé (SIGSTOP) : on attend le SIGCONT
+  const run = async () => { if (T.frozen) await T.frozen; ctxLoad(T); t0 = performance.now(); return jobFg(T, v); };   // jobFg : Ctrl+Z (P93)   // figé (SIGSTOP) : on attend le SIGCONT
   const done = () => {
     T.busy = Math.max(0, T.busy - 1);
     if (!T.busy && !T.dead && T !== TERMS[liveTerm] && performance.now() - t0 > 1000) ach('parallele');   // finie pendant qu'on était ailleurs
@@ -18957,6 +19351,8 @@ shellIn.addEventListener('keydown', e => {
   if (vimS && e.ctrlKey && e.key.toLowerCase() === 'c' && !dumping) { e.preventDefault(); shellPrint('Tapez :qa! puis Entrée pour abandonner les modifications et quitter Vim', 'wrn'); return; }
   if (rsKey(e)) return;                           // Ctrl+R : la recherche dans l'historique
   if (e.key === 'Escape') { e.preventDefault(); closeShell(); }
+  else if (e.ctrlKey && !e.altKey && e.key.toLowerCase() === 'z' && jobTstp()) e.preventDefault();   // P93 : Ctrl+Z suspend la commande au premier plan
+  else if (TERMS[liveTerm]?.fgJob && e.ctrlKey && e.key.toLowerCase() === 'c' && shellIn.selectionStart === shellIn.selectionEnd) { e.preventDefault(); jobSig(TERMS[liveTerm].fgJob, 2); }
   else if (dumping && e.ctrlKey && e.key.toLowerCase() === 'c' && shellIn.selectionStart === shellIn.selectionEnd) { e.preventDefault(); dumping.abort = true; }
   else if (e.key === 'Tab' && !e.shiftKey && shellIn.value.trim()) { e.preventDefault(); complete(); }   // champ vide : Tab sort du terminal
   else if (e.key === 'ArrowUp' && history_.length) { e.preventDefault(); hi = Math.max(0, hi - 1); shellIn.value = history_[hi]; }
@@ -19262,7 +19658,7 @@ async function restart(o = {}) {                // o.jeudi (J au game over) : la
     xfExit(true);                                // la session graphique n'a pas survécu au crash
     closeProgs();
     bootT = Date.now() - 4000;
-    MON.dead.clear(); MON.sigPause = false;   // un démarrage : les programmes tués reviennent
+    MON.dead.clear(); MON.sigPause = false; jobsReset();   // un démarrage : les programmes tués reviennent, les tâches sont parties
     MON.la = [.6, .3, .1];
   }
   if (!claudeOn) {                               // crash avant même « claude » : on revient au zsh du départ
@@ -21390,7 +21786,7 @@ async function biosBoot(o = {}) {
   removeEventListener('keydown', skipper, true);
   el.removeEventListener('pointerdown', skipper);
   bootT = Date.now() - ri(4000, 9000);
-  MON.dead.clear(); MON.sigPause = false;   // un démarrage : les programmes tués reviennent
+  MON.dead.clear(); MON.sigPause = false; jobsReset();   // un démarrage : les programmes tués reviennent, les tâches sont parties
   noAgents = na;
   o.then?.();
   el.classList.add('out');
