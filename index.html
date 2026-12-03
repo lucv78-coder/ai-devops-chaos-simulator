@@ -2525,7 +2525,7 @@ const B = () => ri(2, 14);                       // delay between lines of a bur
 const H = (...parts) => ({ h: parts.map(p => Array.isArray(p) ? `<span class="${p[1]}">${esc(p[0])}</span>` : esc(p)).join('') });
 let capt = null, shIn = null, shErrs = 0;   // le shell : capt, la sortie d'une étape de tube (ou d'une redirection) gardée au lieu d'être affichée ; shIn, son entrée standard ; shErrs, les erreurs affichées (pour && et ||)
 
-const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.115', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
+const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.116', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
 /* réglages du joueur, gardés dans ce navigateur (la liste modulable SETTINGS est plus bas) */
 const PREFS_KEY = 'aidcs:prefs';
 const PREFS = (() => { try { const o = JSON.parse(localStorage.getItem(PREFS_KEY)); return o && typeof o === 'object' ? o : {}; } catch { return {}; } })();
@@ -3748,6 +3748,9 @@ const ACH = [
   { id: 'environ', g: 'env', n: 'Tout est fichier', d: 'Lire la clé d’API dans /proc/PID/environ d’un agent. Sous Linux, tout est fichier ; les secrets des agents aussi.', p: 6.2 },
   { id: 'sysrqc', g: '↯', n: 'Crash sur commande', d: 'Écrire « c » dans /proc/sysrq-trigger. Le noyau a obéi : kernel panic, sans poser de question.', p: 1.9, h: 1 },
   { id: 'ctrlz', g: '⏸', n: 'Suspendu', d: 'Ctrl+Z sur une commande, puis fg pour la reprendre. Le contrôle des tâches, inventé pour csh, toujours là.', p: 4.4 },
+  { id: 'rofs', g: 'ro', n: 'Lecture seule', d: 'Une erreur EXT4 a remonté / en lecture seule ; un redémarrage, et fsck a tout réparé. Le noyau préfère ne plus rien écrire que mal écrire.', p: 1.9 },
+  { id: 'inodes', g: 'i#', n: 'Plein de vide', d: 'Plus un seul i-nœud libre, le disque presque vide : df -h dit oui, df -i dit non. node_modules y est pour beaucoup.', p: 1.1 },
+  { id: 'mkfs', g: '∅', n: 'Table rase', d: 'Formater la clé USB du parking, et avec elle la seule sauvegarde de prod (2019).', p: 1.4, h: 1 },
   { id: 'nohup', g: '☎', n: 'Ne quittez pas', d: 'Fermer un terminal sans tuer la tâche qui tournait dedans : nohup, ou disown. SIGHUP est passé à côté.', p: 2.3, h: 1 },
   { id: 'all', g: '★', n: '100 %', d: 'Débloquer tous les autres succès.', p: .1 },
 ];
@@ -4351,8 +4354,11 @@ function step(p, now, dt) {
   if (p.next < now - 250) p.next = now - 250;   // pas de rattrapage après un onglet masqué
   for (let n = 0; now >= p.next && n < 16; n++) {
     if (!p.q.length) {
-      if (!chaos && !mi && leadOn() && p.state === 'work' && --p.left <= 0) { finish(p, now); return; }   // chez Mistral, personne ne finit rien
-      p.q = chaos ? genChaos() : mi ? genMistral(p, now) : genEvent(p);
+      if (FSM.ro && !chaos && !mi && p.state === 'work' && chance(.8)) p.q = fsRoSay(p);   // P94 : / en lecture seule : l'agent n'écrit plus rien (et le dit)
+      else {
+        if (!chaos && !mi && leadOn() && p.state === 'work' && --p.left <= 0) { finish(p, now); return; }   // chez Mistral, personne ne finit rien
+        p.q = chaos ? genChaos() : mi ? genMistral(p, now) : genEvent(p);
+      }
     }
     const L = p.q.shift();
     emit(p, L, false);
@@ -4723,7 +4729,7 @@ const shPut = L => L.forEach(o => (o.el ? shellPut(o.el) : shellPrint(o.t)));
 const shLn = (t, cls = '') => { const el = lnEl(t, cls); return { t: el.textContent, el }; };
 function shWrite(path, lines, append, sudo, who = 'zsh') {   // écrire des lignes dans un fichier : vrai si c'est écrit
   if (winPath(path)) { shellPrint(winMsg(who, path)); return false; }
-  const segs = resolvePath(path), abs = absPath(segs);
+  const segs = fsReal(resolvePath(path)), abs = absPath(segs);   // P94 : écrire dans un lien symbolique, c'est écrire dans sa cible (quitte à la créer)
   if (['/dev/null', '/dev/zero'].includes(abs)) return true;
   if (['/dev/stdout', '/dev/stderr', '/dev/tty'].includes(abs)) { shPut(lines); return true; }
   if (segs[0] === 'proc' || segs[0] === 'sys') return vWrite(segs, lines, sudo, who, path);   // P92
@@ -4731,6 +4737,7 @@ function shWrite(path, lines, append, sudo, who = 'zsh') {   // écrire des lign
   if (!k || !dir?.d) { fsErr(who, who === 'zsh' ? `aucun fichier ou dossier de ce type : ${path}` : `${path} : Aucun fichier ou dossier de ce type`); return false; }
   if (badName(k)) { fsErr(who, `${path} : ${badName(k)}`); return false; }
   if (c?.d) { fsErr(who, who === 'zsh' ? `est un dossier : ${path}` : `${path} : est un dossier`); return false; }
+  { const e = fsWriteErr(segs, c ? 0 : 1, sudo); if (e) { fsErr(who, who === 'zsh' ? `${e[0].toLowerCase()}${e.slice(1)} : ${path}` : `${path} : ${e}`); fsHint(e); return false; } }   // P94
   if (!sudo && owner(segs) === 'root') {
     fsErr(who, who === 'zsh' ? `permission non accordée : ${path}` : `${path} : Permission non accordée`);
     if (who === 'zsh') shellPrint(H(['  La redirection appartient au shell, pas à sudo. Pour écrire chez root : ', 'dim'], [`… | sudo tee ${append ? '-a ' : ''}${path}`, 'org']));
@@ -4926,16 +4933,20 @@ function shCat(a, input) {                          // ls | cat, ls | cat -n
 }
 function shFind(a) {
   const paths = [];
-  let name = null, ci = false, type = '', maxd = 99;
+  let name = null, ci = false, type = '', maxd = 99, perm = '', inum = 0;
   for (let j = 0; j < a.length; j++) {
     const x = a[j];
     if (x === '-name' || x === '-iname') { name = a[++j] ?? ''; ci = x === '-iname'; }
     else if (x === '-type') type = a[++j] || '';
     else if (x === '-maxdepth') maxd = parseInt(a[++j], 10);
-    else if (x.startsWith('-')) { fsErr('find', `prédicat inconnu « ${x} » (ici : -name, -iname, -type f|d, -maxdepth N)`); return false; }
+    else if (x === '-perm') perm = a[++j] || '';          // P94 : -perm -4000 (setuid), /6000, 644
+    else if (x === '-inum') inum = +a[++j] || -1;         // P94 : les liens physiques d'un inode
+    else if (x.startsWith('-')) { fsErr('find', `prédicat inconnu « ${x} » (ici : -name, -iname, -type f|d|l, -perm, -inum, -maxdepth N)`); return false; }
     else paths.push(x);
   }
   if (!Number.isFinite(maxd) || maxd < 0) { fsErr('find', '-maxdepth attend un nombre'); return false; }
+  const pt = perm ? fsPermTest(perm) : null;
+  if (perm && !pt) { fsErr('find', `mode non valable « ${perm} »`); return false; }
   const re = name == null ? null : new RegExp('^' + name.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.') + '$', ci ? 'i' : '');
   const out = [];
   let more = 0;
@@ -4943,7 +4954,7 @@ function shFind(a) {
     const n = nodeAt(resolvePath(p));
     if (!n) { fsErr('find', `'${p}' : Aucun fichier ou dossier de ce type`); continue; }
     const go = (c, path, k, d) => {
-      if ((!type || (type === 'd') === !!c.d) && (!re || re.test(k))) { if (out.length < 300) out.push({ t: path }); else more++; }
+      if ((!type || (type === 'l' ? c.pl != null : type === 'd' ? !!c.d : !c.d && c.pl == null)) && (!re || re.test(k)) && (!pt || pt(c, path)) && (!inum || inoOf(c, resolvePath(path)) === inum)) { if (out.length < 300) out.push({ t: path }); else more++; }
       if (!c.d || d >= maxd) return;
       if (c.many) { if (!re && !type) out.push(shLn(H([`${path}/…  (${num(c.many)} entrées : find a abandonné, comme tout le monde)`, 'dim']))); return; }
       for (const s2 of Object.keys(c.k).sort(byName)) go(c.k[s2], (path === '/' ? '' : path.replace(/\/$/, '')) + '/' + s2, s2, d + 1);
@@ -5619,21 +5630,25 @@ async function sleepCmd(a) {                        // sleep N (30 s au plus ; C
   try { while (Date.now() < end && !J.abort) await sleep(Math.min(100, end - Date.now())); } finally { endJob(J); }
   return J.abort ? false : undefined;
 }
-function cmdChmod(a, sudo) {                        // chmod +x, -x, u+x, a+x, 755, 644…
+function cmdChmod(a, sudo) {                        // chmod +x, u+s, go-w, a=rX, 755, 4755, 1777… (P94 : tous les bits : setuid, setgid, sticky)
   const [m, ...files] = a.filter(x => !['-R', '-v', '--recursive'].includes(x));
   if (!m || !files.length) return fsErr('chmod', m ? `opérande manquant après « ${m} »` : 'opérande manquant');
-  let x;
-  if (/^[0-7]{3,4}$/.test(m)) x = (parseInt(m.at(-3), 8) & 1) === 1;
-  else { const k = m.match(/^[ugoa]*([+=-])([rwxX]+)$/); if (!k) return fsErr('chmod', `mode incorrect : « ${m} »`); x = /[xX]/.test(k[2]) ? k[1] !== '-' : null; }
+  if (modeApply('rw-r--r--', m, false) == null) return fsErr('chmod', `mode incorrect : « ${m} »`);
   const ex = expand(files);
   if (ex.err) return fsErr('zsh', `aucune correspondance trouvée : ${ex.err}`);
-  let ok = true;
+  let ok = true, note = '';
   for (const f of ex.list) {
     const segs = resolvePath(f), n = nodeAt(segs);
     if (!n) { fsErr('chmod', `impossible d’accéder à '${f}': Aucun fichier ou dossier de ce type`); ok = false; continue; }
     if (!sudo && owner(segs) === 'root') { fsErr('chmod', `modification des droits de '${f}': Opération non permise`); ok = false; continue; }
-    if (x === true) n.x = 1; else if (x === false) delete n.x;
+    { const e = fsWriteErr(segs, 0, sudo); if (e) { fsErr('chmod', `modification des droits de '${f}': ${e}`); fsHint(e); ok = false; continue; } }
+    const pm = modeApply(permOf(n, segs), m, !!n.d);
+    if (!n.d) { if ('xs'.includes(pm[2])) n.x = 1; else delete n.x; }
+    delete n.pm;
+    if (permOf(n, segs) !== pm) n.pm = pm;
+    if ('sS'.includes(pm[2]) && !n.d && /^#!/.test(n.t || '')) note = 'Le noyau ignore setuid sur les scripts (#!) : seuls les vrais binaires en profitent.';
   }
+  if (note) shellPrint(H([note, 'dim']));
   return ok ? undefined : false;
 }
 
@@ -5838,6 +5853,20 @@ const MAN = {
   renice: ['renice [-n] PRIORITÉ [-p] PID… · renice PRIORITÉ -g PGID · renice PRIORITÉ -u UTILISATEUR', [['-n PRIORITÉ', 'la nouvelle priorité, de -20 à 19'],
     ['-p, -g, -u', 'des processus (par défaut), un groupe, tous les processus d’un utilisateur']],
     'Sans root, une priorité ne fait que baisser (le nombre monte) : renice 19 sur un agent, et il faudra sudo pour revenir.', 'nice(1), ps(1), htop(1)'],
+  mount: ['mount [-t TYPE] [-o OPTIONS] PÉRIPHÉRIQUE DOSSIER · mount -o remount,rw / · udisksctl mount -b PÉRIPHÉRIQUE', [['(rien)', 'la table des montages (la même que /proc/mounts, ou findmnt en arbre)'],
+    ['-t TYPE', 'ext4, vfat, ntfs…'], ['-o ro', 'en lecture seule ; remount,rw : rendre / inscriptible'], ['-o uid=…', 'uid=1000 : une clé FAT dont les fichiers sont à vous']],
+    'Monter, c’est accrocher un disque à un dossier. La clé USB du parking attend dans lsblk ; le disque de Windows refuse l’écriture tant que Windows n’est pas vraiment éteint.', 'umount(8), lsblk(8), findmnt(8), fstab(5), udisksctl(1)'],
+  umount: ['umount [-l] DOSSIER|PÉRIPHÉRIQUE', [['-l', 'paresseux : détacher maintenant, nettoyer quand plus personne n’y sera']], 'Cible occupée : un terminal a son dossier dedans. cd ailleurs, puis umount.', 'mount(8)'],
+  df: ['df [-h] [-i] [-T] [FICHIER]…', [['-h', 'en K, M, G (puissances de 1024) ; -H en puissances de 1000'], ['-i', 'les i-nœuds plutôt que les octets'], ['-T', 'le type de chaque système de fichiers']],
+    'Un disque peut être plein avec 90 % d’espace libre : chaque fichier prend un i-nœud, et node_modules en prend 1 337 420.', 'du(1), lsblk(8), stat(1)'],
+  ln: ['ln [-s] [-f] CIBLE [LIEN]', [['(rien)', 'un lien physique : un autre nom pour le même inode (ni dossier, ni d’un disque à l’autre)'], ['-s', 'un lien symbolique : un petit fichier qui contient un chemin, cassé si la cible part'], ['-f', 'remplacer le lien qui existe']],
+    'ls -i et stat montrent les inodes : deux liens physiques, un seul inode, et rm n’en efface qu’un.', 'readlink(1), realpath(1), stat(1)'],
+  lsblk: ['lsblk [-f] [-d] [PÉRIPHÉRIQUE]', [['-f', 'les systèmes de fichiers : type, étiquette, UUID, place libre'], ['-d', 'les disques seulement']], 'L’arbre des disques : celui du PC, celui de Windows, et une clé USB que personne ne réclame.', 'blkid(8), fdisk(8), mount(8)'],
+  fsck: ['fsck [-y] [-f] PÉRIPHÉRIQUE · e2fsck · tune2fs -l', [['-y', 'oui à toutes les questions'], ['-f', 'vérifier même un système propre']],
+    'Jamais sur un système monté en écriture. / se vérifie au démarrage : après une erreur EXT4, tous les 42 montages (tune2fs -l), ou avec fsck.mode=force dans GRUB.', 'tune2fs(8), mkfs(8), dmesg(1)'],
+  mkfs: ['mkfs [-t TYPE] PÉRIPHÉRIQUE · mkfs.ext4 · mkfs.vfat', [['-t TYPE', 'ext4, vfat, ntfs (ext2 par défaut)'], ['-L NOM', 'l’étiquette'], ['-F', 'ne rien demander']],
+    'Crée un système de fichiers vide, donc efface celui d’avant. Refuse ce qui est monté. Relisez le nom du périphérique deux fois : lsblk avant.', 'lsblk(8), fdisk(8), fsck(8)'],
+  stat: ['stat [-L] FICHIER…', [['-L', 'suivre les liens symboliques']], 'L’inode, le nombre de liens, les droits en octal (4755 : setuid, 1777 : sticky), les dates.', 'ls(1), ln(1), chmod(1)'],
   jobs: ['cmd & · jobs [-l] · fg [%n] · bg [%n] · wait [%n] · disown [%n] · kill %n', [['cmd &', 'lancer la commande en fond : [1] PID, puis [1]  + done à la fin'],
     ['Ctrl+Z', 'suspendre la commande au premier plan'], ['jobs', 'les tâches du terminal (+ : la courante, - : la précédente) ; -l avec les PID'],
     ['fg, %1', 'ramener une tâche au premier plan'], ['bg', 'relancer une tâche suspendue, en fond'], ['wait', 'attendre la fin des tâches'],
@@ -5854,7 +5883,9 @@ const MAN_D = { ls: 'lister le contenu d’un dossier', cd: 'changer de dossier'
   type: 'dire ce qu’est une commande : alias, primitive, programme', which: 'le chemin d’une commande', sudo: 'lancer une commande en tant que root', man: 'l’interface du manuel de référence',
   echo: 'afficher une ligne de texte', dmesg: 'afficher ou effacer le journal du noyau (son tampon circulaire)', sysctl: 'lire ou modifier les réglages du noyau (/proc/sys)',
   proc: 'le pseudo-système de fichiers des processus et du noyau', nohup: 'lancer une commande insensible aux déconnexions (SIGHUP)',
-  nice: 'lancer un programme avec une priorité modifiée', renice: 'modifier la priorité des processus en cours', jobs: 'le contrôle des tâches de zsh : &, Ctrl+Z, fg, bg' };   // la ligne NOM des pages écrites ; pour les autres commandes, c'est l'aide qui parle
+  nice: 'lancer un programme avec une priorité modifiée', renice: 'modifier la priorité des processus en cours', jobs: 'le contrôle des tâches de zsh : &, Ctrl+Z, fg, bg',
+  mount: 'monter un système de fichiers', umount: 'démonter un système de fichiers', df: 'l’espace (et les i-nœuds) des systèmes de fichiers', ln: 'créer des liens entre fichiers',
+  lsblk: 'lister les périphériques de stockage', fsck: 'vérifier et réparer un système de fichiers', mkfs: 'créer un système de fichiers', stat: 'afficher l’état d’un fichier : inode, liens, droits' };   // la ligne NOM des pages écrites ; pour les autres commandes, c'est l'aide qui parle
 function manIndex() {                               // la description de chaque commande, tirée de l'aide : l'étiquette orange, puis le texte
   const manIdx = new Map();
   const known = new Set([...COMPLETE_CMDS, ...Object.keys(FS_CMDS), ...Object.keys(TEXT_CMDS), ...Object.keys(TOYS), ...Object.keys(MAN)]);
@@ -5991,7 +6022,7 @@ function cmdCpMv(args, sudo, move) {
   const done = [];
   for (const p of ex.list) {
     if (winPath(p)) { shellPrint(winMsg(who, p)); continue; }
-    const src = resolvePath(p), n = nodeAt(src);
+    const src = resolvePath(p), n = nodeAt(src, move);   // P94 : mv déplace le lien, cp copie la cible
     if (!n) { fsErr(who, `impossible d’évaluer '${p}': Aucun fichier ou dossier de ce type`); continue; }
     if (n.d && !rec) { fsErr(who, `-r non spécifié ; omission du répertoire '${p}'`); continue; }
     const into = !!dn?.d, tdir = into ? dst : dst.slice(0, -1), tname = into ? src.at(-1) : dst.at(-1), T = nodeAt(tdir), tgt = [...tdir, tname];
@@ -6004,6 +6035,8 @@ function cmdCpMv(args, sudo, move) {
     const old = Object.hasOwn(T.k, tname) ? T.k[tname] : null;
     if (old?.d) { fsErr(who, `impossible d’écraser '${tildePath(tgt)}' : c’est un répertoire qui existe déjà`); continue; }
     if (move && isFatal(src, n)) { fsSnapNow(`mv ${p} ${dstRaw}`); sysMoved(absPath(src), `mv ${p} ${dstRaw}`, 'mv'); }   // /bin, /boot… : déplacé pour de bon ; le système le cherche à sa place (P81)
+    { const e = (move ? fsWriteErr(src, 0, sudo) : '') || fsWriteErr(tgt, move && fsOf(fsReal(src))?.dir === fsOf(fsReal(tgt))?.dir ? 0 : countNodes(n), sudo);   // P94
+      if (e) { fsErr(who, `impossible de ${move ? 'déplacer' : 'copier'} '${p}' vers '${tildePath(tgt)}': ${e}`); fsHint(e); continue; } }
     if (!move && diskUsed() + nodeSize(n) - (old ? nodeSize(old) : 0) > diskCap()) { fsErr(who, `erreur d’écriture de '${tildePath(tgt)}': Aucun espace disponible sur le périphérique`); continue; }
     T.k[tname] = move ? n : fmClone(n);
     if (move) removeAt(src);
@@ -6163,6 +6196,7 @@ const PRE_HELP_LINES = () => [
   [H(['  sudo · passwd    ', 'org'], 'sudo <commande> : votre mot de passe (le premier sudo le fait choisir ; pas un vrai !), 15 minutes par terminal · sudo -k, -l · passwd le change'), '', 20],
   [H(['  ps aux · kill PID ', 'org'], 'les vrais : ps, pgrep, kill -l, kill -- -PGID (un groupe), pkill, killall (et sudo kill, avec son bug)'), '', 20],
   [H(['  cmd & · jobs · fg ', 'org'], 'les tâches : cmd & (en fond), Ctrl+Z (suspendre), jobs, fg, bg %1, kill %1, wait, disown, nohup cmd &, nice, renice'), '', 20],
+  [H(['  df · mount · ln   ', 'org'], 'les disques : df -h, df -i (les i-nœuds), lsblk, sudo mount, umount, sudo fdisk -l, fsck, ln -s, stat, chmod u+s'), '', 20],
   [H(['  ping · ip a · ss  ', 'org'], 'le réseau : ping, ip a, ip r, ss -tulpn, traceroute, nmap, nc -zv, sudo ufw status, curl ifconfig.me'), '', 20],
   [H(['  xfce · startx     ', 'org'], 'bureau Xfce : fenêtres, menu, fichiers (thunar), éditeur (mousepad), PDF (atril), navigateur (firefaux), succès (steam), musique (vlc)'), '', 20],
   [H(['  settings          ', 'org'], 'réglages : couleurs, taille, graphismes, nom d’utilisateur'), '', 20],
@@ -6193,6 +6227,7 @@ const HELP_LINES = () => !claudeOn ? PRE_HELP_LINES() : [
   [H(['  dmesg            ', 'org'], 'ce qu’en dit le noyau : l’OOM killer, les segfaults, la surchauffe (sudo dmesg -T)'), '', 20],
   [H(['  sysctl · /proc   ', 'org'], 'tout est fichier : cat /proc/PID/environ (les secrets d’un agent), sudo sysctl -a'), '', 20],
   [H(['  & · Ctrl+Z · fg  ', 'org'], 'en fond (sleep 30 &), suspendue (Ctrl+Z), reprise (fg) ; nohup survit au terminal, renice 19 ralentit un agent'), '', 20],
+  [H(['  lsblk · mount    ', 'org'], 'les disques : la clé USB du parking (sudo mount), df -i (node_modules), ln -s ; / en lecture seule : dmesg, puis reboot'), '', 20],
   [H(['  reboot           ', 'org'], 'redémarrer (les agents repartent) · DEL pendant le POST : le BIOS, l’overclocking'), '', 20],
   ...(IDLE ? [[H(['  store · B        ', 'org'], 'agents, orchestrateur, modèles, skills, plateformes, matériel · la barre shippe toute seule'), '', 20],
     [H(['  panier           ', 'org'], 'le panier de matériel (matos.vibe) : panier ajouter gpu, panier vider, panier commander · panier 1clic : l’achat en 1 clic'), '', 20],
@@ -6494,13 +6529,13 @@ function buildFS() {
       meminfo: mkF('MemTotal:     65536 Mo\nMemFree:          0 Mo   (node_modules)'), uptime: mkF(`${ri(4000, 9000)}.42 1337.00`) }, { crit: 1, deep: 1 }),
     root: mkD({ '.bash_history': mkF('# rien à voir ici'), 'secret.txt': mkF('Le mot de passe root est « vendredi ».\nNe le dites à personne. (Les agents le savent déjà.)') }),
     run: mkD(),
-    sbin: mkD(bins(['fsck', 'init', 'reboot', 'shutdown', 'sysctl'], ['init']), { crit: 1, deep: 1 }),
+    sbin: mkD(bins(['blkid', 'e2fsck', 'fdisk', 'fsck', 'init', 'mke2fs', 'mkfs', 'mkfs.ext4', 'mkfs.vfat', 'reboot', 'shutdown', 'sysctl', 'tune2fs'], ['init']), { crit: 1, deep: 1 }),
     srv: mkD(),
     sys: mkD({ class: mkD(), firmware: mkD(), kernel: mkD() }, { crit: 1, deep: 1 }),
     tmp: mkD({ 'agent-7-scratch': mkD({ 'plan.md': mkF('1. Tout réécrire en Rust\n2. ???\n3. Profit') }), 'vibe-coding.lock': mkF('') }, { mt: ago(0, 1) }),
     usr: mkD({
       bin: mkD(bins(['atop', 'atril', 'cargo', 'curl', 'docker', 'git', 'go', 'htop', 'kubectl', 'make', 'mousepad', 'nano', 'nice', 'node', 'nohup', 'npm', 'npx', 'psql', 'python3', 'renice', 'ssh',
-        'steam', 'sudo', 'terraform', 'thunar', 'tree', 'vim']), { crit: 1, deep: 1 }),
+        'steam', 'sudo', 'terraform', 'thunar', 'tree', 'vim', 'df', 'findmnt', 'ln', 'lsblk', 'mount', 'passwd', 'readlink', 'realpath', 'stat', 'su', 'udisksctl', 'umount', 'unlink']), { crit: 1, deep: 1 }),
       include: mkD({ 'stdio.h': mkF('', { code: 1 }) }),
       lib: mkD({ node_modules: mkD({ npm: mkD() }), python3: mkD(), systemd: mkD() }, { crit: 1, deep: 1 }),
       local: mkD({ bin: mkD() }),
@@ -6545,12 +6580,13 @@ if (FS_SAVE) {                                    // nom changé depuis (réglag
     if (FS_SAVE.v !== FS_VER) fsMerge(vfs, buildFS());
   }
 }
+fsRelink(vfs);                                    // P94 : les liens physiques, recollés
 if (FS_SAVE?.npm) Object.assign(npmDeps, { dependencies: { ...FS_SAVE.npm.dependencies }, devDependencies: { ...FS_SAVE.npm.devDependencies } });
 let fsLast = '';
 function fsSave() {                               // appelé par saveGame (toutes les 5 s, et en quittant la page)
   if (!IDLE || crashKind === 'sys') return;       // pendant le kernel panic, rien ne s'écrit
   if (FS_LOST && sysOk()) FS_LOST = null;         // réparé (ou rien d'indispensable n'est parti) : la restauration continue reprend
-  const o = JSON.stringify({ v: FS_VER, root: vfs, apt: [...installed], up: aptUpgradable, npm: npmDeps, lost: FS_LOST });
+  const o = fsBare(() => JSON.stringify({ v: FS_VER, root: vfs, apt: [...installed], up: aptUpgradable, npm: npmDeps, lost: FS_LOST }));   // P94 : sans les clés montées
   if (o === fsLast) return;
   try { localStorage.setItem(FS_KEY, o); fsLast = o; if (!FS_LOST && sysOk()) localStorage.setItem(FS_KEY + ':snap', JSON.stringify({ t: Date.now(), fs: o })); } catch { /* le stockage est plein : tant pis */ }
 }
@@ -6559,7 +6595,7 @@ function fsSave() {                               // appelé par saveGame (toute
    la sauvegarde de jeudi, comme avant. */
 function fsSnapNow(cmd) {                          // l'instantané d'avant la destruction (pas s'il est déjà cassé : on garde le dernier sain)
   if (FS_LOST) return;
-  const o = JSON.stringify({ v: FS_VER, root: vfs, apt: [...installed], up: aptUpgradable, npm: npmDeps, lost: null });
+  const o = fsBare(() => JSON.stringify({ v: FS_VER, root: vfs, apt: [...installed], up: aptUpgradable, npm: npmDeps, lost: null }));
   const S = JSON.stringify({ t: Date.now(), cmd, fs: o });
   if (IDLE) { try { localStorage.setItem(FS_KEY + ':snap', S); } catch { /* plein */ } } else fsSnapMem = S;
 }
@@ -6659,11 +6695,32 @@ function fsDrop() {                               // crash système : au prochai
   try { localStorage.removeItem(FS_KEY); } catch { /* tant pis */ }
   fsLast = '';
 }
-function nodeAt(segs) {
+function nodeAt(segs, nofollow) { nodeAt.loop = false; return fsWalk(segs, nofollow === true, 0); }   // P94 : nofollow (ls -l, rm, mv, readlink) : le lien lui-même
+function fsWalk(segs, nof, hops) {                 // les liens symboliques (pl) sont suivis : ceux du milieu toujours, le dernier sauf nofollow ; 40 sauts au plus
   if ((segs[0] === 'proc' || segs[0] === 'sys') && vfs.k[segs[0]]?.d) return vAt(segs);   // P92 : inventés à chaque lecture
   let n = vfs;
-  for (const s of segs) { if (!n?.d || !Object.hasOwn(n.k, s)) return null; n = n.k[s]; }
+  for (let i = 0; i < segs.length; i++) {
+    const s = segs[i];
+    if (!n?.d || !Object.hasOwn(n.k, s)) return null;
+    n = n.k[s];
+    if (n.pl != null && !n.pv && (i < segs.length - 1 || !nof)) {
+      if (hops >= 40) { nodeAt.loop = true; return null; }
+      return fsWalk([...lnSegs(segs.slice(0, i), n.pl), ...segs.slice(i + 1)], nof, hops + 1);
+    }
+  }
   return n;
+}
+function lnSegs(dir, t) {                          // la cible d'un lien, relative à son dossier (ou absolue)
+  const o = String(t).startsWith('/') ? [] : [...dir];
+  for (const x of String(t).split('/')) { if (!x || x === '.') continue; if (x === '..') o.pop(); else o.push(x); }
+  return o;
+}
+function fsRelink(root) {                          // P94 : la sauvegarde (JSON) a dédoublé les liens physiques ; même hl, même objet
+  const seen = new Map(), go = n => {
+    if (!n?.d || n.many) return;
+    for (const [k, c] of Object.entries(n.k)) { if (c?.hl) { if (seen.has(c.hl)) n.k[k] = seen.get(c.hl); else seen.set(c.hl, c); } go(c); }
+  };
+  go(root);
 }
 function resolvePath(p = '') {
   p = String(p).replace(/\\/g, '/');
@@ -6688,7 +6745,8 @@ const fmtDate = ts => {
 };
 const fmtSize = n => n >= 1e12 ? (n / 1e12).toFixed(1).replace('.', ',') + ' To' : n >= 1e9 ? (n / 1e9).toFixed(1).replace('.', ',') + ' Go'
   : n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' Mo' : Math.max(1, Math.round(n / 1e3)) + ' ko';
-const owner = segs => isPrefix(HOME, segs) || segs[0] === 'tmp' ? USER : 'root';
+const FSM = { ro: '', m: [], off: new Set(), ht: -1e9, kt: -1e9, last: null };   // P94 : ro ('' | 'err' : erreur EXT4 | 'sysrq' | 'cmd') ; m : les montages faits à la main ; off : /boot/efi démonté
+const owner = segs => isPrefix(HOME, segs) || segs[0] === 'tmp' || FSM.m.some(m => m.uid && isPrefix(m.segs, segs)) ? USER : 'root';   // P94 : une clé montée avec uid=1000 est à vous
 const argv = s => [...s.matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g)].map(m => m[1] ?? m[2] ?? m[3]);
 const isOpt = a => /^-[a-z1]+$/i.test(a);
 const winPath = p => /^[a-z]:([\\/]|$)/i.test(p);
@@ -6735,6 +6793,8 @@ function fixCwd() {
 function removeAt(segs) {
   const parent = nodeAt(segs.slice(0, -1));
   if (!parent) return;
+  const c = parent.k[segs.at(-1)];
+  if (c?.nl > 1) c.nl--;                           // P94 : un lien physique de moins ; l'inode vit tant qu'il en reste un
   delete parent.k[segs.at(-1)];
   parent.mt = Date.now();
 }
@@ -6754,21 +6814,22 @@ function expand(args) {
   return { list };
 }
 
-function longLine(name, c, segs) {                // P92 : /proc et /sys ont leurs droits (pm), leur propriétaire (po), leurs liens (pl)
-  const perm = (c.pl ? 'l' : c.d ? 'd' : '-') + (c.pm || (c.d || c.x ? 'rwxr-xr-x' : 'rw-r--r--')), o = c.po || owner(segs);
-  return H(`${perm} ${o.padEnd(4)} ${o.padEnd(4)} ${String(c.d ? (c.pv ? 0 : 4096) : c.sz).padStart(8)} ${fmtDate(c.mt)} `, fmtName(name, c), c.pl ? ` -> ${c.pl}` : '');
+function longLine(name, c, segs, pre = '') {    // P92 : /proc et /sys ont leurs droits (pm), leur propriétaire (po), leurs liens (pl) ; P94 : setuid, sticky (permOf), ls -i (pre)
+  const perm = (c.pl ? 'l' : c.d ? 'd' : '-') + permOf(c, segs), o = c.po || (segs.join('/') === 'tmp' ? 'root' : owner(segs));   // /tmp : à root, ouvert à tous (le sticky bit)
+  return H(`${pre}${perm} ${o.padEnd(4)} ${o.padEnd(4)} ${String(c.d ? (c.pv ? 0 : 4096) : c.sz).padStart(8)} ${fmtDate(c.mt)} `, fmtName(name, c), c.pl ? ` -> ${c.pl}` : '');
 }
 function cmdLs(args) {
-  let all = false, long = false;
-  const paths = args.filter(a => { if (!isOpt(a)) return true; if (/a/i.test(a)) all = true; if (/l/.test(a)) long = true; return false; });
+  let all = false, long = false, ino = false;
+  const paths = args.filter(a => { if (!isOpt(a)) return true; if (/a/i.test(a)) all = true; if (/l/.test(a)) long = true; if (/i/.test(a)) ino = true; return false; });
+  const I = (c, s) => ino ? `${inoOf(c, s)} ` : '';   // P94 : ls -i, les numéros d'inode
   const ex = expand(paths.length ? paths : ['.']);
   if (ex.err) return fsErr('zsh', `aucune correspondance trouvée : ${ex.err}`);
   const out = [], multi = ex.list.length > 1;
   ex.list.forEach((p, i) => {
     if (winPath(p)) { out.push([winMsg('ls', p), '', 10]); return; }
-    const segs = resolvePath(p), n = nodeAt(segs);
+    const segs = resolvePath(p), n = nodeAt(segs, long && !/\/$/.test(p));   // P94 : ls -l lien montre le lien
     if (!n) { out.push([H(['ls: ', 'errc'], `impossible d’accéder à '${p}': Aucun fichier ou dossier de ce type`), '', 10]); return; }
-    if (!n.d) { out.push([long ? longLine(p, n, segs) : H(fmtName(p, n)), '', 10]); return; }
+    if (!n.d) { out.push([long ? longLine(p, n, segs, I(n, segs)) : H(I(n, segs), fmtName(p, n)), '', 10]); return; }
     if (n.pr && !fsSudo) { out.push([H(['ls: ', 'errc'], `impossible d’ouvrir le répertoire '${p}': Permission non accordée`), '', 10]); return; }   // P92
     if (multi) out.push([H([p + ':', 'fgc']), '', 10]);
     const names = Object.keys(n.k).filter(k => all || !k.startsWith('.')).sort(byName);
@@ -6776,9 +6837,9 @@ function cmdLs(args) {
     if (all) rows.unshift(['.', n, segs], ['..', nodeAt(segs.slice(0, -1)) || n, segs.slice(0, -1)]);
     if (long) {
       out.push([`total ${num(Math.ceil(rows.reduce((s, [, c]) => s + (c.pv ? 0 : c.d ? 4096 : c.sz), 0) / 1024))}`, '', 10]);
-      rows.forEach(([k, c, s]) => out.push([longLine(k, c, s), '', 6]));
+      rows.forEach(([k, c, s]) => out.push([longLine(k, c, s, I(c, s)), '', 6]));
     } else if (rows.length && capt?.keep) rows.forEach(([k]) => out.push([k, '', 0]));   // dans un tube : un nom par ligne
-    else if (rows.length) out.push([H(...rows.flatMap(([k, c], j) => [j ? '  ' : '', fmtName(k, c)])), '', 10]);
+    else if (rows.length) out.push([H(...rows.flatMap(([k, c, s], j) => [j ? '  ' : '', I(c, s), fmtName(k, c)])), '', 10]);
     if (n.many) out.push([H([`… et ${num(n.many - names.length)} autres paquets. Bon courage.`, 'dim']), '', 10]);
     if (multi && i < ex.list.length - 1) out.push(['', '', 10]);
   });
@@ -6851,7 +6912,7 @@ function cmdCat(args) {
   for (const p of ex.list) {
     const segs = resolvePath(p), n = nodeAt(segs);
     if (winPath(p)) out.push([winMsg('cat', p), '', 10]);
-    else if (!n) out.push([H(['cat: ', 'errc'], `${p}: Aucun fichier ou dossier de ce type`), '', 10]);
+    else if (!n) out.push([H(['cat: ', 'errc'], `${p}: ${nodeAt.loop ? 'Trop de niveaux de liens symboliques' : 'Aucun fichier ou dossier de ce type'}`), '', 10]);
     else if (n.d) out.push([H(['cat: ', 'errc'], `${p}: est un dossier`), '', 10]);
     else if (vReadErr(n)) {                        // P92
       out.push([H(['cat: ', 'errc'], `${p}: ${vReadErr(n)}`), '', 10]);
@@ -6872,11 +6933,11 @@ function cmdMkdir(args) {
     let n = vfs, fail = '';
     for (let i = 0; i < segs.length && !fail; i++) {
       const s = segs[i];
-      if (Object.hasOwn(n.k, s)) { n = n.k[s]; if (!n.d) fail = 'N’est pas un dossier'; continue; }
+      if (Object.hasOwn(n.k, s)) { n = n.k[s]; if (n.pl != null) n = nodeAt(segs.slice(0, i + 1)) || n; if (!n.d) fail = 'N’est pas un dossier'; continue; }   // P94 : à travers un lien
       if (i < segs.length - 1 && !parents) fail = 'Aucun fichier ou dossier de ce type';
-      else if (!(fail = badName(s))) n = n.k[s] = mkD({}, { mt: Date.now() });
+      else if (!(fail = badName(s) || fsWriteErr(segs.slice(0, i + 1)))) n = n.k[s] = mkD({}, { mt: Date.now() });   // P94 : lecture seule, i-nœuds
     }
-    if (fail) fsErr('mkdir', `impossible de créer le répertoire '${raw}': ${fail}`);
+    if (fail) { fsErr('mkdir', `impossible de créer le répertoire '${raw}': ${fail}`); fsHint(fail); }
     else shellPrint(H(['✓ ', 'okc'], 'dossier créé : ', [tildePath(segs) + '/', 'blu']));
   }
 }
@@ -6886,9 +6947,10 @@ function cmdTouch(args) {
   for (const raw of names) {
     if (winPath(raw)) { shellPrint(winMsg('touch', raw)); continue; }
     const segs = resolvePath(raw), n = nodeAt(segs);
-    if (n) { n.mt = Date.now(); continue; }
+    if (n) { const e = fsWriteErr(segs, 0); if (e) { fsErr('touch', `impossible de faire un touch '${raw}': ${e}`); fsHint(e); continue; } n.mt = Date.now(); continue; }
     const dir = nodeAt(segs.slice(0, -1)), name = segs.at(-1), bad = name ? badName(name) : '';
     if (!dir?.d || !name || bad) { fsErr('touch', `impossible de faire un touch '${raw}': ${bad || 'Aucun fichier ou dossier de ce type'}`); continue; }
+    { const e = fsWriteErr(segs); if (e) { fsErr('touch', `impossible de faire un touch '${raw}': ${e}`); fsHint(e); continue; } }   // P94 : lecture seule, plus d'i-nœuds
     dir.k[name] = mkF('', { mt: Date.now() });
     shellPrint(H(['✓ ', 'okc'], 'fichier créé : ', tildePath(segs)));
   }
@@ -6941,6 +7003,7 @@ function cmdRmdir(args) {
     else if (!n) fsErr('rmdir', `impossible de supprimer '${raw}': Aucun fichier ou dossier de ce type`);
     else if (!n.d) fsErr('rmdir', `impossible de supprimer '${raw}': N’est pas un dossier`);
     else if (!segs.length || n.many || Object.keys(n.k).length) { fsErr('rmdir', `impossible de supprimer '${raw}': Le dossier n’est pas vide`); hint = true; }
+    else if (fsRmErr(segs, n, true)) fsErr('rmdir', `impossible de supprimer '${raw}': ${fsRmErr(segs, n, true)}`);   // P94 : lecture seule, point de montage
     else if (isFatal(segs, n)) return systemCrash(absPath(segs), [segs]);
     else {
       removeAt(segs);
@@ -6969,13 +7032,14 @@ async function cmdRm(args, win = false) {
     if (winPath(p)) { shellPrint(winMsg('rm', p)); continue; }
     if (!p.trim()) { fsErr('rm', `impossible de supprimer '${p}': Aucun fichier ou dossier de ce type`); continue; }
     if (base === '.' || base === '..') { fsErr('rm', `refus de supprimer le répertoire « . » ou « .. » : « ${p} » ignoré`); continue; }
-    const segs = resolvePath(p), n = nodeAt(segs);
+    const segs = resolvePath(p), n = nodeAt(segs, true);   // P94 : rm efface le lien, pas sa cible
     if (!n) { if (!force) fsErr('rm', `impossible de supprimer '${p}': Aucun fichier ou dossier de ce type`); continue; }
     if (n.d && !rec) {
       fsErr('rm', `impossible de supprimer '${p}': est un dossier`);
       shellPrint(H(['astuce : ', 'dim'], [`rm -r ${p}`, 'org'], [' supprime un dossier et tout son contenu', 'dim']));
       continue;
     }
+    { const e = fsRmErr(segs, n); if (e) { fsErr('rm', `impossible de supprimer '${p}': ${e}`); fsHint(e); continue; } }   // P94 : lecture seule ; un point de montage (vidé, pas enlevé)
     if (!segs.length && !npr) {
       await printLines([
         [H(['rm: ', 'errc'], 'il est dangereux d’opérer récursivement sur \'/\''), '', 260],
@@ -7041,6 +7105,789 @@ function cmdTrashEmpty() {
   if (!trashKeys().length) return shellPrint(H(['(la corbeille était déjà vide)', 'dim']));
   shellPrint(H(['✓ ', 'okc'], trashEmptyMsg(trashEmpty())));
 }
+/* ---------- P94 : les systèmes de fichiers ----------
+   Trois disques : celui du PC (sda, nvme0n1, ou quatre NVMe en RAID 0 sous md0), celui de Windows (le double démarrage) et la clé USB
+   « trouvée sur le parking », qu'un agent a branchée pour voir (et laissée). mount, umount (cible occupée), udisksctl, findmnt,
+   /proc/mounts ; lsblk, blkid, fdisk -l, mkfs (refusé sur ce qui est monté) ; df -h, df -i (les i-nœuds : node_modules) ; l'erreur
+   EXT4 qui remonte / en lecture seule, fsck au démarrage (une erreur, 42 montages, fsck.mode=force), tune2fs ; ln, ln -s, readlink,
+   realpath, unlink, stat, ls -i ; setuid, setgid, sticky (chmod 4755, u+s, +t ; /tmp en drwxrwxrwt). FSM est déclaré près d'owner.
+   Monter, c'est greffer l'arbre de la partition à la place du dossier (fsGraft) ; la sauvegarde du disque se fait sans (fsBare). */
+const FS_UUID = '4242c0de-f41d-4a1e-b00b-5eed1e5f41d0', FS_E2 = 'e2fsck 1.47.2 (1-Jan-2025)', FS_MKE2 = 'mke2fs 1.47.2 (1-Jan-2025)', FS_GiB = 2 ** 30, FS_MiB = 2 ** 20;
+let SB_FSYS = null;
+function fsSt() {                                    // ce qui survit au redémarrage : l'erreur à réparer, les montages comptés, les partitions refaites (pt), le contenu des clés (dev)
+  const fresh = () => ({ err: 0, mc: ri(3, 20), mmc: 42, chk: Date.now() - ri(20, 90) * 864e5, pt: {}, dev: {}, ino: 4242000 });
+  if (!IDLE) return SB_FSYS || (SB_FSYS = fresh());
+  return G.fsys || (G.fsys = fresh());
+}
+function fsDisks() {                                 // les disques et leurs partitions ; rôles (key) : root, ext, swap, efi, raidN ; w1…w4 : Windows ; u1 : la clé
+  const st = fsSt(), M = SMART_DISKS[diskSt().tier], D = [], sw = SWAP_GO * FS_GiB;
+  let li = 0, nv = 0;
+  const sd = () => 'sd' + 'abcdefgh'[li];
+  const P = (n, key, sz, o) => ({ n, key, sz, ...o, ...(st.pt[key] || {}) });   // mkfs est passé par là : son système de fichiers
+  const disk = (d, kids) => {                        // MAJ:MIN, secteurs de départ ; un disque formaté en entier n'a plus de partitions
+    const W = st.pt[d.key]?.whole ? st.pt[d.key] : null;
+    if (d.nv) { d.maj = 259; d.min = nv++; } else { d.maj = 8; d.min = li * 16; li++; }
+    let s0 = 2048;
+    d.kids = kids.map(p => p.key);
+    d.p = W ? [] : kids;
+    d.p.forEach((p, i) => {
+      Object.assign(p, { dk: d.n, rm: d.rm, maj: d.maj, min: d.nv ? nv++ : d.min + +p.n.match(/\d+$/)[0] });
+      p.pu ||= `${d.id.replace(/^0x/, '').slice(0, 8).toLowerCase()}-${String(d.lbl === 'gpt' ? i + 1 : +p.n.match(/\d+$/)[0]).padStart(2, '0')}${d.lbl === 'gpt' ? '42-4b1d-b00b-5eed1e5f41d0' : ''}`;
+      if (p.log) p.s0 = d.p[i - 1].s0 + 2048;
+      else { p.s0 = s0; s0 += Math.ceil((p.fsz || p.sz) / 512 / 2048) * 2048; }
+      p.secs = Math.floor((p.fsz || p.sz) / 512);
+    });
+    if (W) Object.assign(d, { fs: W.fs, uuid: W.uuid, label: W.label, ver: W.ver, dirty: 0 });
+    d.disk = 1;
+    D.push(d);
+  };
+  if (M.ata) {
+    const n = sd(), rs = M.cap - sw - 3 * FS_MiB;
+    disk({ n, key: 'm0', sz: M.cap, model: M.model, lbl: 'dos', id: '0xc0ffee42' }, [
+      P(`${n}1`, 'root', rs, { fs: 'ext4', ver: '1.0', uuid: FS_UUID, root: 1, boot: 1, id: '83', ty: 'Linux' }),
+      P(`${n}2`, 'ext', 1024, { fsz: sw + FS_MiB, ext: 1, id: '5', ty: 'Étendue' }),
+      P(`${n}5`, 'swap', sw, { fs: 'swap', ver: '1', uuid: '0b5e55ed-5a5a-4242-b00b-5eed1e5f41d0', swap: 1, log: 1, id: '82', ty: 'partition d’échange Linux / Solaris' })]);
+  } else {
+    const k = M.raid || 1, rs = M.cap - 512 * FS_MiB - sw - 3 * FS_MiB, R0 = { fs: 'linux_raid_member', ver: '1.2', uuid: 'a1d0a1d0-0000-4242-b00b-5eed1e5f41d0', label: 'prod-01:0', raid: 1, ty: 'RAID Linux' };
+    for (let i = 0; i < k; i++) {
+      const n = `nvme${i}n1`;
+      disk({ n, key: `m${i}`, sz: M.cap, model: M.model, lbl: 'gpt', id: `4242C0DE-${i}F41-4A1E-B00B-5EED1E5F41D0`, nv: 1 }, i ? [P(`${n}p1`, `raid${i}`, M.cap - 2 * FS_MiB, { ...R0 })] : [
+        P(`${n}p1`, 'efi', 512 * FS_MiB, { fs: 'vfat', ver: 'FAT32', uuid: '42EF-1B00', plab: 'EFI System Partition', efi: 1, ty: 'Système EFI' }),
+        P(`${n}p2`, k > 1 ? 'raid0' : 'root', rs, k > 1 ? { ...R0 } : { fs: 'ext4', ver: '1.0', uuid: FS_UUID, root: 1, ty: 'Système de fichiers Linux' }),
+        P(`${n}p3`, 'swap', sw, { fs: 'swap', ver: '1', uuid: '0b5e55ed-5a5a-4242-b00b-5eed1e5f41d0', swap: 1, ty: 'Partition d’échange Linux' })]);
+    }
+    if (k > 1) D.push({ n: 'md0', key: 'md0', sz: k * rs, maj: 9, min: 0, md: 1, disk: 1, p: [], kids: [], fs: 'ext4', ver: '1.0', uuid: FS_UUID, root: 1 });
+  }
+  { const n = sd(), cap = 250059350016;
+    disk({ n, key: 'win', sz: cap, model: 'SAMSONG SSD 850 EVA 250GB', lbl: 'gpt', id: 'B00B1E55-0000-4E00-A000-0000C0FFEE00' }, [
+      P(`${n}1`, 'w1', 100 * FS_MiB, { fs: 'vfat', ver: 'FAT32', uuid: 'B00B-5EED', plab: 'EFI system partition', efi: 1, wefi: 1, ty: 'Système EFI' }),
+      P(`${n}2`, 'w2', 16 * FS_MiB, { plab: 'Microsoft reserved partition', msr: 1, ty: 'Réservé Microsoft' }),
+      P(`${n}3`, 'w3', cap - 768 * FS_MiB, { fs: 'ntfs', label: 'Windows', uuid: '0A1B2C3D4E5F6071', plab: 'Basic data partition', win: 1, dirty: 1, ty: 'Données de base Microsoft' }),
+      P(`${n}4`, 'w4', 650 * FS_MiB, { fs: 'ntfs', label: 'Récupération', uuid: '1E2F3A4B5C6D7E8F', ty: 'Environnement de récupération Windows' })]); }
+  { const n = sd(), cap = 60088320 * 512;
+    disk({ n, key: 'usb', sz: cap, model: 'Ultra Fit', rm: 1, lbl: 'dos', id: '0x00c0ffee' }, [
+      P(`${n}1`, 'u1', cap - FS_MiB, { fs: 'vfat', ver: 'FAT32', label: 'INFRA', uuid: '42C0-FFEE', dirty: 1, id: 'c', ty: 'W95 FAT32 (LBA)' })]); }
+  return D;
+}
+const fsParts = () => fsDisks().flatMap(d => d.fs ? [d] : d.p);
+const fsRoot = () => fsParts().find(p => p.root)?.n || 'sda1';
+const fsWinPart = () => fsParts().find(p => p.wefi)?.n || 'sdb1';
+function fsFind(x) {                                 // /dev/sdc1, sdc1, UUID=…, LABEL=…, /dev/disk/by-label/… → la partition (ou le disque), ou null
+  if (!x) return null;
+  let s = String(x).replace(/^\/dev\//, '');
+  const L = [...fsParts(), ...fsDisks()], u = /^(?:UUID=|disk\/by-uuid\/)(.+)$/i.exec(s), l = /^(?:LABEL=|disk\/by-label\/)(.+)$/i.exec(s);
+  if (u) return L.find(p => p.uuid && p.uuid.toLowerCase() === u[1].toLowerCase()) || null;
+  if (l) return L.find(p => p.label && p.label === l[1]) || null;
+  if (s === 'root') s = fsRoot();
+  return L.find(p => p.n === s) || null;
+}
+function fsMounts() {                                // la table des montages, dans l'ordre de /proc/mounts
+  const P = fsParts(), r = P.find(p => p.root), efi = P.find(p => p.efi && !p.wefi), K = f => Math.round(hwState().ram * 1048576 * f), u = uidOf(USER);
+  return [
+    { src: 'sysfs', dir: '/sys', type: 'sysfs', o: 'rw,nosuid,nodev,noexec,relatime', v: 1 },
+    { src: 'proc', dir: '/proc', type: 'proc', o: 'rw,nosuid,nodev,noexec,relatime', v: 1 },
+    { src: 'udev', dir: '/dev', type: 'devtmpfs', o: `rw,nosuid,relatime,size=${K(.49)}k,nr_inodes=${Math.round(K(.49) / 4)},mode=755,inode64`, tm: K(.49) },
+    { src: 'devpts', dir: '/dev/pts', type: 'devpts', o: 'rw,nosuid,noexec,relatime,gid=5,mode=620,ptmxmode=000', v: 1 },
+    { src: 'tmpfs', dir: '/run', type: 'tmpfs', o: `rw,nosuid,nodev,noexec,relatime,size=${K(.1)}k,mode=755,inode64`, tm: K(.1), tu: 1980 },
+    { src: `/dev/${r.n}`, dir: '/', type: 'ext4', o: `${FSM.ro ? 'ro' : 'rw'},relatime,errors=remount-ro`, p: r, root: 1 },
+    { src: 'tmpfs', dir: '/dev/shm', type: 'tmpfs', o: 'rw,nosuid,nodev,inode64', tm: K(.5), tu: 12800 },
+    { src: 'tmpfs', dir: '/run/lock', type: 'tmpfs', o: 'rw,nosuid,nodev,noexec,relatime,size=5120k,inode64', tm: 5120, tu: 8 },
+    { src: 'cgroup2', dir: '/sys/fs/cgroup', type: 'cgroup2', o: 'rw,nosuid,nodev,noexec,relatime,nsdelegate,memory_recursiveprot', v: 1 },
+    { src: 'tmpfs', dir: '/tmp', type: 'tmpfs', o: `rw,nosuid,nodev,size=${K(.5)}k,nr_inodes=1048576,inode64`, tm: K(.5), tmp: 1 },
+    ...(efi && !FSM.off.has('/boot/efi') ? [{ src: `/dev/${efi.n}`, dir: '/boot/efi', type: 'vfat', o: 'rw,relatime,fmask=0077,dmask=0077,codepage=437,iocharset=ascii,shortname=mixed,utf8,errors=remount-ro', p: efi, efi: 1 }] : []),
+    { src: 'tmpfs', dir: `/run/user/${u}`, type: 'tmpfs', o: `rw,nosuid,nodev,relatime,size=${K(.1)}k,nr_inodes=${Math.round(K(.1) / 4)},mode=700,uid=${u},gid=${u},inode64`, tm: K(.1), tu: 140 },
+    ...FSM.m,
+  ];
+}
+const mntOpts = m => m.type === 'vfat' ? `${m.ro ? 'ro' : 'rw'},${m.uid ? 'nosuid,nodev,' : ''}relatime,${m.uid ? `uid=${uidOf(USER)},gid=${uidOf(USER)},` : ''}fmask=0022,dmask=0022,codepage=437,iocharset=ascii,shortname=mixed,${m.uid ? 'showexec,' : ''}utf8,${m.uid ? 'flush,' : ''}errors=remount-ro`
+  : m.type === 'ntfs3' ? `${m.ro ? 'ro' : 'rw'},relatime,uid=${m.uid ? uidOf(USER) : 0},gid=${m.uid ? uidOf(USER) : 0},iocharset=utf8` : `${m.ro ? 'ro' : 'rw'},relatime`;
+function fsOf(segs) {                                // le système de fichiers d'un chemin : le montage le plus long qui le contient
+  const p = absPath(segs);
+  let best = null;
+  for (const m of fsMounts()) if ((m.dir === '/' || p === m.dir || p.startsWith(m.dir + '/')) && (!best || m.dir.length > best.dir.length)) best = m;
+  return best;
+}
+function fsReal(segs, hops = 0) {                    // le chemin sans liens symboliques (ce qui manque est gardé tel quel, comme realpath -m)
+  if (segs[0] === 'proc' || segs[0] === 'sys') return segs;
+  let n = vfs;
+  for (let i = 0; i < segs.length; i++) {
+    const c = n?.d && Object.hasOwn(n.k, segs[i]) ? n.k[segs[i]] : null;
+    if (c?.pl != null && !c.pv && hops < 40) return fsReal([...lnSegs(segs.slice(0, i), c.pl), ...segs.slice(i + 1)], hops + 1);
+    n = c;
+  }
+  return segs;
+}
+function fsTree(p) {                                 // le contenu d'une partition qu'on monte (gardé dans fsSt().dev, par rôle : il survit au démontage)
+  const st = fsSt();
+  if (st.dev[p.key]?.d) return st.dev[p.key];
+  const B = sz => mkF('', { b: 1, sz }), y19 = new Date(2019, 4, 17, 18, 42).getTime();
+  const T = {
+    u1: () => mkD({ 'LISEZMOI.txt': mkF('Clé de l’équipe infra. Si vous la trouvez (sur le parking, par exemple), rendez-la.\nElle contient la seule sauvegarde de prod. Ne la formatez pas.\n', { mt: y19 }),
+      'sauvegarde-prod-2019.tar.gz': mkF('', { b: 1, sz: 4.2e9, mt: y19 }), 'mot-de-passe-wifi.txt': mkF('vibecoding2019\n(changé depuis. Personne ne sait en quoi.)\n', { mt: y19 }),
+      'System Volume Information': mkD({ IndexerVolumeGuid: B(76), 'WPSettings.dat': B(12) }, { mt: y19 }) }, { mt: y19 }),
+    w1: () => mkD({ EFI: mkD({ Microsoft: mkD({ Boot: mkD({ 'bootmgfw.efi': B(1.9e6), BCD: B(32768) }) }), Boot: mkD({ 'bootx64.efi': B(1.9e6) }) }) }),
+    w3: () => mkD({ Windows: mkD({ System32: mkD({ 'ntoskrnl.exe': B(11.4e6), 'notepad.exe': B(360e3) }), 'explorer.exe': B(5.1e6) }),
+      Users: mkD({ Vibe: mkD({ Desktop: mkD({ 'projet-final-v2-VRAI.docx': B(48e3), 'mot de passe.txt': mkF('vendredi2019\n') }), AppData: mkD() }) }),
+      'Program Files': mkD(), '$Recycle.Bin': mkD(), 'pagefile.sys': B(16e9), 'hiberfil.sys': B(12.8e9), 'swapfile.sys': B(268e6) }),
+    w4: () => mkD({ Recovery: mkD({ WindowsRE: mkD({ 'Winre.wim': B(520e6) }) }) }),
+  }[p.key];
+  return st.dev[p.key] = T ? T() : mkD({ 'lost+found': mkD({}, { pm: 'rwx------' }) }, { mt: Date.now() });
+}
+function fsGraft(m, on) {                            // monter : l'arbre prend la place du dossier ; démonter : le dossier revient
+  const par = nodeAt(m.segs.slice(0, -1)), k = m.segs.at(-1);
+  if (!par?.d) return;
+  if (on) { m.under = par.k[k]; par.k[k] = m.tree; } else if (par.k[k] === m.tree) par.k[k] = m.under;
+}
+function fsBare(f) {                                 // la sauvegarde du disque se fait clés démontées (leur contenu vit dans fsSt().dev)
+  const L = FSM.m.filter(m => { const par = nodeAt(m.segs.slice(0, -1)), k = m.segs.at(-1); if (par?.d && par.k[k] === m.tree) { par.k[k] = m.under; return true; } return false; });
+  try { return f(); } finally { L.forEach(m => { const par = nodeAt(m.segs.slice(0, -1)); if (par?.d) par.k[m.segs.at(-1)] = m.tree; }); }
+}
+function fsMountDo(p, segs, o = {}) {
+  const m = { user: 1, p, src: `/dev/${p.n}`, dir: absPath(segs), segs: [...segs], type: p.fs === 'ntfs' ? 'ntfs3' : p.fs, ro: !!o.ro, uid: !!o.uid, media: !!o.media, tree: fsTree(p) };
+  m.o = mntOpts(m);
+  fsGraft(m, true);
+  FSM.m.push(m);
+  if (p.fs === 'vfat' && p.dirty) klog(4, `FAT-fs (${p.n}): Volume was not properly unmounted. Some data may be corrupt. Please run fsck.`);
+  else if (/^ext/.test(p.fs)) klog(6, `EXT4-fs (${p.n}): mounted filesystem ${p.uuid} ${m.ro ? 'ro' : 'r/w'} with ordered data mode. Quota mode: none.`);
+  else if (p.fs === 'ntfs' && p.dirty && !m.ro) klog(4, `ntfs3(${p.n}): volume is dirty and "force" flag is set!`);
+  return m;
+}
+function fsUnmount(m) {
+  fsGraft(m, false);
+  FSM.m = FSM.m.filter(x => x !== m);
+  const st = fsSt();
+  if (m.type === 'vfat' && !m.ro) st.pt[m.p.key] = { ...(st.pt[m.p.key] || {}), dirty: 0 };   // démontée proprement : le bit « sale » s'efface
+  if (m.media) { const par = nodeAt(m.segs.slice(0, -1)), k = m.segs.at(-1); if (par?.d && par.k[k] === m.under && m.under?.d && !Object.keys(m.under.k).length) delete par.k[k]; }
+}
+function fsUmountAll() { [...FSM.m].forEach(fsUnmount); FSM.off.clear(); }
+function fsBusy(m) {                                 // un terminal a son dossier dedans
+  const In = c => Array.isArray(c) && isPrefix(m.segs, c);
+  return In(cwd) || Object.values(TERMS).some(T => T !== ctxCur && In(T.cwd));
+}
+function fsInUse(p) {                                // ce qui interdit mkfs : 'mounted' | 'swap' | 'busy' (un disque dont une partition sert, un membre du RAID)
+  if (fsMounts().some(m => m.p?.n === p.n)) return 'mounted';
+  if (p.swap) return 'swap';
+  if (p.raid) return 'busy';
+  if (p.disk && !p.fs) return fsParts().some(q => q.dk === p.n && fsInUse(q)) ? 'busy' : '';
+  return '';
+}
+function fsUse(m) {                                  // { sz, used, av, it, iu } : octets et i-nœuds (it = 0 : pas d'i-nœuds, comme vfat)
+  if (m.v) return { sz: 0, used: 0, av: 0, it: 0, iu: 0 };
+  if (m.root) {
+    const tmp = vfs.k.tmp?.d ? vfs.k.tmp : null, T = FSM.m.map(x => x.tree), sz = Math.floor(m.p.sz * .984);
+    const used = Math.max(0, diskUsed() - (tmp ? nodeSize(tmp) : 0) - T.reduce((s, t) => s + nodeSize(t), 0));
+    return { sz, used, av: Math.max(0, sz - used - Math.floor(sz * .05)), it: Math.floor(m.p.sz / 16384), iu: 412042 + countNodes(vfs) - (tmp ? countNodes(tmp) : 0) - T.reduce((s, t) => s + countNodes(t), 0) };
+  }
+  if (m.tmp) { const t = vfs.k.tmp?.d ? vfs.k.tmp : null, used = t ? Math.ceil(nodeSize(t) / 4096) * 4096 : 0; return { sz: m.tm * 1024, used, av: Math.max(0, m.tm * 1024 - used), it: 1048576, iu: t ? countNodes(t) : 1 }; }
+  if (m.tm) return { sz: m.tm * 1024, used: (m.tu || 0) * 1024, av: (m.tm - (m.tu || 0)) * 1024, it: Math.max(1, Math.round(m.tm / 4)), iu: Math.round((m.tu || 4) / 3) + 1 };
+  const p = m.p, sz = p.sz, ext = /^ext/.test(p.fs || '');
+  const used = Math.min(sz, (m.efi && !m.tree ? 6.1 * FS_MiB : 0) + (m.tree ? nodeSize(m.tree) : 0) + (ext ? Math.min(268 * FS_MiB, sz * .02) : 0));
+  const it = p.fs === 'vfat' ? 0 : ext ? Math.floor(sz / 16384) : Math.floor(sz / 8192);
+  return { sz, used, av: Math.max(0, sz - used), it, iu: it ? (ext ? 10 : 312042) + (m.tree ? countNodes(m.tree) : 1) : 0 };
+}
+const fsPct = () => { const u = fsUse(fsMounts().find(m => m.root)); return Math.ceil(u.used / Math.max(1, u.used + u.av) * 100); };
+function fsWriteErr(segs, nodes = 1, sudo = fsSudo) {   // '' : on peut écrire ; sinon l'erreur : EROFS, ENOSPC (plus d'i-nœuds), EACCES (une clé montée par root)
+  const m = fsOf(fsReal(segs));
+  FSM.last = m;
+  if (!m || m.v) return '';
+  if (m.root ? FSM.ro : m.ro) {
+    if (m.root && FSM.ro === 'err' && performance.now() - FSM.kt > 5000) { FSM.kt = performance.now(); klog(2, `EXT4-fs error (device ${m.p.n}): ext4_journal_check_start:84: comm ${fsCmd?.[0] || 'zsh'}: Detected aborted journal`); }
+    return 'Système de fichiers accessible en lecture seulement';
+  }
+  if (m.user && !m.uid && !sudo) return 'Permission non accordée';
+  if (nodes > 0) { const u = fsUse(m); if (u.it && u.iu + nodes > u.it) { ach('inodes'); return 'Aucun espace disponible sur le périphérique'; } }
+  return '';
+}
+function fsHint(e) {                                 // le mot d'explication, une fois toutes les 20 secondes
+  if (!/lecture seulement|Aucun espace/.test(e || '') || performance.now() - FSM.ht < 20000) return;
+  FSM.ht = performance.now();
+  const m = FSM.last;
+  if (/Aucun espace/.test(e)) return shellPrint(H(['  df -h dit qu’il reste de la place ; df -i dit le contraire : plus un i-nœud libre (node_modules en prend ', 'dim'], [num(NM_COUNT), 'wrn'], [' à lui seul).', 'dim']));
+  shellPrint(H([!m?.root ? `  ${m?.dir || 'Ce disque'} est monté en lecture seule : sudo mount -o remount,rw ${m?.dir || ''} (si le disque le permet).`
+    : FSM.ro === 'err' ? '  dmesg : une erreur EXT4, et / remonté en lecture seule. Le noyau ne le rendra pas : sudo reboot, fsck réparera au démarrage.'
+    : '  / est en lecture seule (mount -o remount,ro, ou Alt+SysRq+U) : sudo mount -o remount,rw / le rend inscriptible.', 'dim']));
+}
+function fsRmErr(segs, n, shallow) {                 // rm, rmdir : lecture seule ; un point de montage se vide, il ne s'enlève pas
+  const e = fsWriteErr(segs, 0);
+  if (e) return e;
+  if (!FSM.m.some(m => segEq(m.segs, segs))) return '';
+  if (!shallow && n?.d) Object.keys(n.k).forEach(k => delete n.k[k]);
+  return 'Périphérique ou ressource occupé';
+}
+const fsMtbf = () => { const M = SMART_DISKS[diskSt().tier]; return M.hdd ? 9000 : M.ata ? 21600 : M.raid ? 18000 : M.gen5 ? 54000 : 72000; };   // secondes, en moyenne, entre deux erreurs EXT4
+function fsCrash() {                                 // l'erreur EXT4 : le journal est abandonné, errors=remount-ro remonte / en lecture seule
+  if (FSM.ro === 'err') return;
+  const r = fsRoot(), ino = ri(1.2e6, 2.8e7);
+  fsSt().err = 1; FSM.ro = 'err';
+  klog(2, `EXT4-fs error (device ${r}): ext4_lookup:1855: inode #${ino}: comm node: deleted inode referenced: ${ino + ri(3, 4000)}`);
+  klog(2, `Aborting journal on device ${r}-8.`);
+  klog(2, `EXT4-fs (${r}): Remounting filesystem read-only`);
+  klog(2, `EXT4-fs error (device ${r}): ext4_journal_check_start:84: comm npm: Detected aborted journal`);
+  hudNote(`✗ EXT4 : / remonté en lecture seule (dmesg) · plus rien ne s’écrit · redémarrer : fsck répare`, 'bug');
+}
+const fsRoSay = () => say(pick([`EROFS: read-only file system, open '${absPath(PROJ_DIR)}/src/index.ts'`, `fatal: Unable to create '${absPath(PROJ_DIR)}/.git/index.lock': Read-only file system`,
+  'npm error code EROFS · npm error syscall mkdir · npm error path node_modules/.cache', 'The disk is read-only. I’ll keep the changes in my context window. Mostly.',
+  'Read-only file system. Retrying with sudo… still read-only. Retrying harder.', 'Can’t write the fix. Writing a summary of the fix instead.']));
+function fsBoot(kl = '') {                           // un démarrage : les montages faits à la main partent, / revient inscriptible ; → pourquoi fsck passe (ou null)
+  const st = fsSt(), was = st.err;
+  fsUmountAll(); FSM.ro = '';
+  if (/(^|\s)fsck\.mode=skip(\s|$)/.test(kl)) { st.mc++; return null; }
+  const why = st.err ? { err: 1 } : /(^|\s)fsck\.mode=force(\s|$)/.test(kl) ? { force: 1 } : st.mmc > 0 && st.mc >= st.mmc ? { mc: st.mc } : null;
+  if (why) { st.err = 0; st.mc = 1; st.chk = Date.now(); if (was) ach('rofs'); } else st.mc++;
+  return why;
+}
+async function fsBootCheck(add, wait, kl, slow) {    // l'écran de démarrage : fsck, sa barre, ce qu'il répare
+  const why = fsBoot(kl);
+  if (!why) return;
+  const r = `/dev/${fsRoot()}`, U = fsUse(fsMounts().find(m => m.root)), M = SMART_DISKS[diskSt().tier];
+  for (const t of why.err ? [`${r}: recovering journal`, `${r} contains a file system with errors, check forced.`] : why.mc ? [`${r} has been mounted ${why.mc} times without being checked, check forced.`] : []) { add(esc(t)); await wait(260 * slow); }
+  const bar = add(''), dur = (M.hdd ? 5200 : M.ata ? 2600 : 1500) * (1 + Math.min(3, U.iu / 4e6));   // node_modules : 1,3 million de fichiers à relire
+  for (let t = 0; t <= dur; t += 120) {
+    const f = Math.min(1, t / dur), k = Math.round(f * 40);
+    bar.textContent = `${r}: |${'='.repeat(k)}${' '.repeat(40 - k)}${'-\\|/'[(t / 120) % 4]} ${(f * 100).toFixed(1)}%`;
+    await wait(120 * slow);
+  }
+  bar.textContent = '';
+  if (why.err) { add(esc(`${r}: Deleted inode ${ri(1.2e6, 2.8e7)} has zero dtime.  FIXED.`)); await wait(160 * slow); }
+  add(esc(`${r}: ${U.iu}/${U.it} files (0.${ri(1, 9)}% non-contiguous), ${Math.round(U.used / 4096)}/${Math.round(U.sz / 4096)} blocks`));
+  await wait(200 * slow);
+  add('[  <span class="bi-ok">OK</span>  ] Finished systemd-fsck-root.service - File System Check on Root Device.');
+  await wait(300 * slow);
+}
+function fsRecFsck() {                               // le mode de dépannage : « Check all file systems »
+  const st = fsSt(), r = `/dev/${fsRoot()}`, U = fsUse(fsMounts().find(m => m.root)), L = ['fsck from util-linux 2.40.2'], tail = `${U.iu}/${U.it} files`, bl = `${Math.round(U.used / 4096)}/${Math.round(U.sz / 4096)} blocks`;
+  if (!st.err) return [...L, `${r}: clean, ${tail}, ${bl}`];
+  st.err = 0; ach('rofs');
+  return [...L, `${r}: recovering journal`, `${r} contains a file system with errors, check forced.`, `${r}: Deleted inode ${ri(1.2e6, 2.8e7)} has zero dtime.  FIXED.`, `${r}: ${tail} (0.4% non-contiguous), ${bl}`];
+}
+function inoOf(c, segs) {                            // le numéro d'inode : donné à la première demande, partagé par les liens physiques (le même objet)
+  if (!segs.length) return 2;
+  if (c.pv) { let h = 0; for (const ch of segs.join('/')) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return 4026531840 + h % 1e6; }
+  if (!c.ino) { const st = fsSt(); c.ino = st.ino = (st.ino || 4242000) + ri(1, 97); }
+  return c.ino;
+}
+const SUID_BIN = new Set(['sudo', 'su', 'passwd', 'mount', 'umount', 'chsh', 'chfn', 'newgrp', 'gpasswd', 'pkexec', 'fusermount3']);
+function permOf(c, segs = []) {                      // les droits (9 caractères) : pm, sinon ceux de Debian (setuid sur sudo, mount… ; sticky sur /tmp)
+  if (c.pm) return c.pm;
+  if (c.d) return (segs.length === 1 && segs[0] === 'tmp') || segs.join('/') === 'var/tmp' ? 'rwxrwxrwt' : 'rwxr-xr-x';
+  if (c.x && SUID_BIN.has(segs.at(-1)) && (segs[0] === 'bin' || (segs[0] === 'usr' && segs[1] === 'bin'))) return 'rwsr-xr-x';
+  return c.x ? 'rwxr-xr-x' : 'rw-r--r--';
+}
+const FS_PB = [[0o400, 0o200, 0o100, 0o4000, 's'], [0o40, 0o20, 0o10, 0o2000, 's'], [0o4, 0o2, 0o1, 0o1000, 't']];
+function pmBits(pm) {                                // 'rwsr-xr-x' → 0o4755
+  let b = 0;
+  FS_PB.forEach(([r, w, x, s], i) => { const t = pm.slice(i * 3, i * 3 + 3); if (t[0] === 'r') b |= r; if (t[1] === 'w') b |= w; if ('xst'.includes(t[2])) b |= x; if ('sStT'.includes(t[2])) b |= s; });
+  return b;
+}
+const bitsPm = b => FS_PB.map(([r, w, x, s, c]) => (b & r ? 'r' : '-') + (b & w ? 'w' : '-') + (b & s ? (b & x ? c : c.toUpperCase()) : b & x ? 'x' : '-')).join('');
+function modeApply(pm, m, dir) {                     // chmod : 755, 4755, u+s, go-w, a=rX, +t… → les nouveaux droits, ou null (mode incorrect)
+  let b = pmBits(pm);
+  if (/^[0-7]{1,4}$/.test(m)) { const v = parseInt(m, 8); return bitsPm(m.length < 4 && dir ? (b & 0o6000) | v : v); }   // comme GNU : 755 garde le setgid d'un dossier
+  for (const cl of String(m).split(',')) {
+    const k = /^([ugoa]*)([-+=])([rwxXst]*)$/.exec(cl);
+    if (!k) return null;
+    const w = k[1] || 'a', U = /[ua]/.test(w), G = /[ga]/.test(w), O = /[oa]/.test(w);
+    let v = 0;
+    for (const ch of k[3]) {
+      if (ch === 'r') v |= (U ? 0o400 : 0) | (G ? 0o40 : 0) | (O ? 0o4 : 0);
+      else if (ch === 'w') v |= (U ? 0o200 : 0) | (G ? 0o20 : 0) | (O ? 0o2 : 0);
+      else if (ch === 'x' || (ch === 'X' && (dir || b & 0o111))) v |= (U ? 0o100 : 0) | (G ? 0o10 : 0) | (O ? 0o1 : 0);
+      else if (ch === 's') v |= (U ? 0o4000 : 0) | (G ? 0o2000 : 0);
+      else if (ch === 't' && O) v |= 0o1000;
+    }
+    if (!k[1] && k[2] !== '-') v &= ~0o022;          // ni u, ni g, ni o, ni a : le umask (022) s'applique, comme chez GNU
+    const all = (U ? 0o4700 : 0) | (G ? 0o2070 : 0) | (O ? 0o1007 : 0);
+    b = k[2] === '+' ? b | v : k[2] === '-' ? b & ~v : (b & ~all) | v;
+  }
+  return bitsPm(b);
+}
+function fsPermTest(s) {                             // find -perm : -MODE (tous ces bits), /MODE (l'un d'eux), MODE (exactement)
+  const k = s[0] === '-' || s[0] === '/' ? s[0] : '', pm = modeApply('---------', k ? s.slice(1) : s, false);
+  if (pm == null) return null;
+  const w = pmBits(pm);
+  return (c, path) => { const b = pmBits(permOf(c, resolvePath(path))); return k === '-' ? (b & w) === w : k === '/' ? !w || (b & w) !== 0 : b === w; };
+}
+function fsHum(b, si) {                              // df -h : une décimale sous 10, arrondi au-dessus, la virgule
+  const k = si ? 1000 : 1024, U = ['', 'K', 'M', 'G', 'T', 'P'];
+  let i = 0, v = b;
+  while (v >= k && i < U.length - 1) { v /= k; i++; }
+  if (!i) return String(Math.ceil(v));
+  const c = Math.ceil(v * 10) / 10;
+  return (c < 10 ? c.toFixed(1).replace('.', ',') : String(Math.ceil(v))) + U[i];
+}
+function fsLsz(b) {                                  // lsblk : 465,8G, 512M, 1K
+  const U = ['B', 'K', 'M', 'G', 'T', 'P'];
+  let i = 0, v = b;
+  while (v >= 1024 && i < 5) { v /= 1024; i++; }
+  const r = Math.round(v * 10) / 10;
+  return (Number.isInteger(r) ? String(r) : r.toFixed(1).replace('.', ',')) + U[i];
+}
+function fsCols(rows, al) {                          // des colonnes alignées (l, r) ; la dernière, à gauche, n'est pas complétée
+  const w = rows[0].map((_, i) => Math.max(...rows.map(r => String(r[i] ?? '').length)));
+  return rows.map(r => r.map((c, i) => { c = String(c ?? ''); return al[i] === 'r' ? c.padStart(w[i]) : i === r.length - 1 ? c : c.padEnd(w[i]); }).join(' ').replace(/\s+$/, ''));
+}
+const fsNewUuid = k => { const h = n => Array.from({ length: n }, () => '0123456789abcdef'[ri(0, 15)]).join(''); return k === 'fat' ? `${h(4)}-${h(4)}`.toUpperCase() : k === 'ntfs' ? h(16).toUpperCase() : `${h(8)}-${h(4)}-4${h(3)}-${'89ab'[ri(0, 3)]}${h(3)}-${h(12)}`; };
+const fsHasBackup = () => { const st = fsSt(); if (st.pt.usb?.whole || st.pt.u1?.fmt) return false; return !st.dev.u1?.d || Object.hasOwn(st.dev.u1.k, 'sauvegarde-prod-2019.tar.gz'); };
+const statTime = ms => { const d = new Date(ms), p = x => String(x).padStart(2, '0'), z = -d.getTimezoneOffset();
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}.${String(d.getMilliseconds()).padStart(3, '0')}${String(Math.floor(ms * 7919) % 1e6).padStart(6, '0')} ${z < 0 ? '-' : '+'}${p(Math.floor(Math.abs(z) / 60))}${p(Math.abs(z) % 60)}`; };
+const fsDevNo = m => m?.p ? `${m.p.maj},${m.p.min}` : m?.type === 'proc' ? '0,22' : m?.type === 'sysfs' ? '0,21' : `0,${25 + Math.max(0, fsMounts().findIndex(x => x.dir === m?.dir))}`;
+const enDate = ms => { const d = new Date(ms); return `${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()]} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()]} ${String(d.getDate()).padStart(2)} ${d.toTimeString().slice(0, 8)} ${d.getFullYear()}`; };
+
+const MOUNT_HELP = ['', 'Utilisation :', ' mount [-lhV]', ' mount -a [options]', ' mount [options] [--source] <source> | [--target] <dossier>', ' mount [options] <source> <dossier>', '',
+  'Monter un système de fichiers.', '', 'Options :', ' -a, --all               monter tous les systèmes de fichiers mentionnés dans fstab', ' -l, --show-labels       afficher aussi les étiquettes des systèmes de fichiers',
+  ' -o, --options <liste>   liste d’options de montage séparées par des virgules', ' -r, --read-only         monter en lecture seule (comme -o ro)', ' -t, --types <liste>     limiter les types de systèmes de fichiers',
+  ' -w, --rw, --read-write  monter en lecture et écriture (par défaut)', '', 'Pour plus de détails, consultez mount(8).'];
+function mountCmd(a, root) {                         // mount (la table), mount DEV DOSSIER, mount -o remount,rw /, mount -t, -o ro, uid=1000, force
+  const E = t => { shellPrint(H(['mount: ', 'errc'], t)); return false; };
+  let ty = '', lab = false, all = false;
+  const o = [], pos = [];
+  for (let i = 0; i < a.length; i++) {
+    const x = a[i];
+    if (x === '-t' || x === '--types') ty = String(a[++i] || '').toLowerCase();
+    else if (/^-t./.test(x)) ty = x.slice(2).toLowerCase();
+    else if (x === '-o' || x === '--options') o.push(...String(a[++i] || '').split(','));
+    else if (/^-o./.test(x)) o.push(...x.slice(2).split(','));
+    else if (x.startsWith('--options=')) o.push(...x.slice(10).split(','));
+    else if (x === '-a' || x === '--all') all = true;
+    else if (x === '-l' || x === '--show-labels') lab = true;
+    else if (x === '-r' || x === '--read-only') o.push('ro');
+    else if (x === '-w' || x === '--rw' || x === '--read-write') o.push('rw');
+    else if (['-v', '--verbose', '-n', '--no-mtab', '-f', '--fake'].includes(x)) void 0;
+    else if (x === '-V' || x === '--version') return shellPrint('mount from util-linux 2.40.2 (libmount 2.40.2: selinux, smack, btrfs, verity, namespaces, idmapping, fd-based-mount, statx, assert, debug)');
+    else if (x === '-h' || x === '--help') return printLines(MOUNT_HELP.map(t => [t, '', 0]));
+    else if (x.startsWith('-')) { E(`option invalide -- « ${x.replace(/^-+/, '')} »`); shellPrint('Saisissez « mount --help » pour plus de renseignements.'); return false; }
+    else pos.push(x);
+  }
+  const remount = o.includes('remount'), RO = o.lastIndexOf('ro') > o.lastIndexOf('rw'), RW = o.lastIndexOf('rw') > o.lastIndexOf('ro');
+  if (!pos.length && !all && !remount) {
+    const want = ty ? ty.split(',') : null;
+    return printLines(fsMounts().filter(m => !want || want.includes(m.type)).map(m => [`${m.src} on ${m.dir} type ${m.type} (${m.o})${lab && m.p?.label ? ` [${m.p.label}]` : ''}`, '', 4]));
+  }
+  if (all) return root ? undefined : E('seul le superutilisateur peut utiliser l’option « --all ».');   // tout ce que dit /etc/fstab est déjà monté
+  const tgt = remount || pos.length === 1 ? pos[0] || '/' : pos[1];
+  if (!root) { E(`${tgt}: seul le superutilisateur peut utiliser mount.`); shellPrint(H(['  sudo mount …, ou, pour une clé USB, sans sudo : ', 'dim'], ['udisksctl mount -b /dev/sdX1', 'org'])); return false; }
+  if (remount) {
+    const segs = resolvePath(tgt), d = absPath(segs), p = fsFind(tgt), m = fsMounts().find(x => x.dir === d || (p && x.p?.n === p.n));
+    if (!m) return E(`${tgt}: point de montage introuvable.`);
+    if (m.root) {
+      if (RW && FSM.ro === 'err') { E(`${m.dir}: impossible de remonter ${m.src} en lecture-écriture, protégé en écriture.`); shellPrint(H(['  Le journal d’EXT4 est abandonné (dmesg) : le noyau refuse de réécrire avant un fsck. sudo reboot ; fsck répare au démarrage.', 'dim'])); return false; }
+      if (RW && FSM.ro) { FSM.ro = ''; klog(6, `EXT4-fs (${m.p.n}): re-mounted ${FS_UUID} r/w. Quota mode: none.`); }
+      else if (RO && !FSM.ro) { FSM.ro = 'cmd'; klog(6, `EXT4-fs (${m.p.n}): re-mounted ${FS_UUID} ro. Quota mode: none.`); }
+      return;
+    }
+    if (m.user && (RO || RW)) {
+      if (RW && m.type === 'ntfs3' && m.p.dirty && !o.includes('force')) { klog(3, `ntfs3(${m.p.n}): volume is dirty and "force" flag is not set!`); return E(`${m.dir}: impossible de remonter ${m.src} en lecture-écriture, protégé en écriture.`); }
+      m.ro = RO; m.o = mntOpts(m);
+    }
+    return;
+  }
+  if (pos.length === 1) {
+    const p = fsFind(pos[0]), d = absPath(resolvePath(pos[0])), m = fsMounts().find(x => x.dir === d || (p && x.p?.n === p.n));
+    return E(m ? `${pos[0]}: ${m.src} déjà monté sur ${m.dir}.` : `${pos[0]}: impossible de trouver dans /etc/fstab.`);
+  }
+  const [dv, dr] = pos, segs = resolvePath(dr), n = nodeAt(segs), d = absPath(segs);
+  if (!n) return E(`${dr}: le point de montage n’existe pas.`);
+  if (!n.d) return E(`${dr}: le point de montage n’est pas un répertoire.`);
+  const p = fsFind(dv);
+  if (!p) return E(`${dr}: le périphérique spécial ${dv} n’existe pas.`);
+  const src = `/dev/${p.n}`, M = fsMounts(), on = M.find(m => m.p?.n === p.n);
+  if (on) return E(`${dr}: ${src} déjà monté sur ${on.dir}.`);
+  if (!segs.length || M.some(m => m.dir === d) || segs[0] === 'proc' || segs[0] === 'sys' || FSM.m.some(m => isPrefix(m.segs, segs))) return E(`${dr}: point de montage occupé.`);
+  const wrong = () => { E(`${dr}: type de système de fichiers incorrect, option invalide, superbloc défectueux sur ${src}, page de codes ou programme auxiliaire manquant, ou autre erreur.`);
+    shellPrint('       dmesg(1) peut avoir plus d’informations après un échec de l’appel système mount.'); return false; };
+  if (p.swap) return E(`${dr}: type de système de fichiers « swap » inconnu.`);
+  if (!p.fs || p.raid) { klog(3, `EXT4-fs (${p.n}): VFS: Can't find ext4 filesystem`); return wrong(); }
+  const MT = { vfat: 'vfat', fat: 'vfat', msdos: 'vfat', ntfs: 'ntfs', ntfs3: 'ntfs', 'ntfs-3g': 'ntfs', ext4: 'ext', ext3: 'ext', ext2: 'ext', auto: '' }, have = /^ext/.test(p.fs) ? 'ext' : p.fs;
+  if (ty && !(ty in MT)) return E(`${dr}: type de système de fichiers « ${ty} » inconnu.`);
+  if (ty && MT[ty] && MT[ty] !== have) {
+    klog(3, MT[ty] === 'ext' ? `EXT4-fs (${p.n}): VFS: Can't find ext4 filesystem` : MT[ty] === 'vfat' ? `FAT-fs (${p.n}): bogus number of reserved sectors` : `ntfs3(${p.n}): Primary boot signature is not NTFS.`);
+    return wrong();
+  }
+  if (p.fs === 'ntfs' && p.dirty && !RO && !o.includes('force')) {
+    klog(3, `ntfs3(${p.n}): volume is dirty and "force" flag is not set!`);
+    wrong();
+    shellPrint(H(['  Windows n’a pas vraiment éteint ce disque (le démarrage rapide, ou la mise en veille prolongée) : ', 'dim'], [`sudo mount -o ro ${src} ${dr}`, 'org'], [' le monte en lecture seule.', 'dim']));
+    return false;
+  }
+  const m = fsMountDo(p, segs, { ro: RO, uid: o.some(x => /^uid=/.test(x)) });
+  if (m.type === 'vfat' && !m.uid && !m.ro) shellPrint(H(['  (monté par root : sans uid, ses fichiers sont à root. ', 'dim'], ['-o uid=1000', 'org'], [', ou ', 'dim'], [`udisksctl mount -b ${src}`, 'org'], [' sans sudo : à vous.)', 'dim']));
+}
+function umountCmd(a, root) {                        // umount DOSSIER|PÉRIPHÉRIQUE ; -l : paresseux
+  const E = t => { shellPrint(H(['umount: ', 'errc'], t)); return false; };
+  const lazy = a.some(x => /^-[a-zA-Z]*l/.test(x) || x === '--lazy'), all = a.some(x => x === '-a' || x === '--all'), pos = a.filter(x => !x.startsWith('-'));
+  if (all) { if (!root) return E('seul le superutilisateur peut utiliser l’option « --all ».'); [...FSM.m].forEach(m => { if (!fsBusy(m)) fsUnmount(m); }); return; }
+  if (!pos.length) { E('mauvaise utilisation'); shellPrint('Saisissez « umount --help » pour plus de renseignements.'); return false; }
+  let ok = true;
+  for (const x of pos) {
+    const p = fsFind(x), segs = resolvePath(x), d = absPath(segs), M = fsMounts(), m = M.find(q => q.dir === d) || (p && M.find(q => q.p?.n === p.n));
+    if (!m) { ok = false; E(p || nodeAt(segs) ? `${x}: non monté.` : `${x}: aucun point de montage indiqué.`); continue; }
+    if (!root) { ok = false; E(`${m.dir}: il faut être superutilisateur pour démonter.`); continue; }
+    if (m.efi) { FSM.off.add('/boot/efi'); continue; }
+    if (!m.user) { ok = false; E(`${m.dir}: cible occupée.`); if (m.root) shellPrint(H(['  / ne se démonte pas sous ses propres pieds. Pour le rendre inscriptible ou non : ', 'dim'], ['sudo mount -o remount,ro /', 'org'])); continue; }
+    if (fsBusy(m) && !lazy) { ok = false; E(`${m.dir}: cible occupée.`); shellPrint(H(['  Un terminal est dedans : cd ailleurs, puis umount. Ou ', 'dim'], ['umount -l', 'org'], [' : le démontage paresseux.', 'dim'])); continue; }
+    fsUnmount(m);
+  }
+  return ok ? undefined : false;
+}
+function udisksCmd(a) {                              // udisksctl mount|unmount -b DEV : le montage du bureau, sans sudo, dans /media/<vous>/<étiquette>
+  const sub = a[0], bi = a.findIndex(x => x === '-b' || x === '--block-device'), dev = bi >= 0 ? a[bi + 1] : (a.find(x => x.startsWith('--block-device=')) || '').split('=')[1];
+  const E = t => { shellPrint(H([t, 'errc'])); return false; };
+  if (sub === 'status') return printLines(fsCols([['MODEL', 'REVISION', 'SERIAL', 'DEVICE'], ...fsDisks().filter(d => !d.md).map(d => [d.model, '1.00', `${d.key.toUpperCase()}0412`, d.n])], 'llll').map(t => [t, '', 4]));
+  if (!['mount', 'unmount'].includes(sub)) return printLines(['Usage:', '  udisksctl COMMAND', '', 'Commands:', '  help            Shows this information', '  status          Shows high-level status',
+    '  mount           Mount a filesystem', '  unmount         Unmount a filesystem', '', 'Use "udisksctl COMMAND --help" to get help on each command.'].map(t => [t, '', 0]));
+  if (!dev) return E('Error: --block-device must be specified (udisksctl mount -b /dev/sdX1)');
+  const p = fsFind(dev);
+  if (!p) return E(`Error looking up object for device ${dev}`);
+  const src = `/dev/${p.n}`, on = fsMounts().find(m => m.p?.n === p.n), name = p.label || p.uuid, at = `/media/${USER}/${name}`;
+  if (sub === 'mount') {
+    if (on) return E(`Error mounting ${src}: GDBus.Error:org.freedesktop.UDisks2.Error.AlreadyMounted: Device ${src} is already mounted at \`${on.dir}'.`);
+    if (!p.fs || p.swap || p.raid) return E(`Error mounting ${src}: GDBus.Error:org.freedesktop.UDisks2.Error.NotSupported: Object /org/freedesktop/UDisks2/block_devices/${p.n} is not a mountable filesystem.`);
+    if (p.fs === 'ntfs' && p.dirty) { klog(3, `ntfs3(${p.n}): volume is dirty and "force" flag is not set!`); return E(`Error mounting ${src}: GDBus.Error:org.freedesktop.UDisks2.Error.Failed: Error mounting ${src} at ${at}: wrong fs type, bad option, bad superblock on ${src}, missing codepage or helper program, or other error`); }
+    const segs = ['media', USER, name];
+    let n = vfs;
+    for (const s2 of segs) { if (!n.k[s2]?.d) n.k[s2] = mkD({}, { mt: Date.now() }); n = n.k[s2]; }
+    fsMountDo(p, segs, { uid: 1, media: 1 });
+    return shellPrint(`Mounted ${src} at ${at}`);
+  }
+  if (!on) return E(`Error unmounting ${src}: GDBus.Error:org.freedesktop.UDisks2.Error.NotMounted: Device \`${src}' is not mounted`);
+  if (!on.user || fsBusy(on)) return E(`Error unmounting ${src}: GDBus.Error:org.freedesktop.UDisks2.Error.DeviceBusy: Error unmounting ${src}: target is busy`);
+  fsUnmount(on);
+  return shellPrint(`Unmounted ${src}.`);
+}
+function findmntCmd(a) {                             // l'arbre des montages
+  const M = fsMounts(), pos = a.filter(x => !x.startsWith('-')), rows = [['TARGET', 'SOURCE', 'FSTYPE', 'OPTIONS']];
+  if (pos.length) {
+    for (const x of pos) { const d = absPath(resolvePath(x)), p = fsFind(x), m = M.find(q => q.dir === d || (p && q.p?.n === p.n)); if (m) rows.push([m.dir, m.src, m.type, m.o]); }
+    if (rows.length === 1) return false;
+  } else {
+    const par = m => M.filter(q => q !== m && (q.dir === '/' ? m.dir !== '/' : m.dir.startsWith(q.dir + '/'))).sort((x, y) => y.dir.length - x.dir.length)[0];
+    const walk = (m, pre, last, top) => { rows.push([top ? m.dir : pre + (last ? '└─' : '├─') + m.dir, m.src, m.type, m.o]); const K = M.filter(q => par(q) === m); K.forEach((q, i) => walk(q, top ? '' : pre + (last ? '  ' : '│ '), i === K.length - 1, false)); };
+    walk(M.find(m => m.root), '', true, true);
+  }
+  return printLines(fsCols(rows, 'llll').map(t => [t, '', 4]));
+}
+function lsblkCmd(a) {                               // l'arbre des disques ; -f : les systèmes de fichiers ; -d : les disques seuls
+  const f = a.some(x => /^-[a-zA-Z]*f/.test(x) || x === '--fs'), dOnly = a.some(x => /^-[a-zA-Z]*d/.test(x) || x === '--nodeps'), want = a.filter(x => !x.startsWith('-')).map(x => String(x).replace(/^\/dev\//, ''));
+  const D = fsDisks(), M = fsMounts(), md = D.find(d => d.md);
+  const mp = p => p.swap ? '[SWAP]' : M.filter(m => m.p?.n === p.n).map(m => m.dir).join(' ');
+  const row = (name, x, type) => {
+    if (!f) return [name, `${String(x.maj).padStart(3)}:${x.min}`, x.rm ? 1 : 0, fsLsz(x.sz), 0, type, mp(x)];
+    const m = M.find(q => q.p?.n === x.n), u = m && fsUse(m);
+    return [name, x.fs || '', x.ver || '', x.label || '', x.uuid || '', u ? fsLsz(u.av) : '', u ? `${Math.ceil(u.used / Math.max(1, u.used + u.av) * 100)}%` : '', mp(x)];
+  };
+  const rows = [f ? ['NAME', 'FSTYPE', 'FSVER', 'LABEL', 'UUID', 'FSAVAIL', 'FSUSE%', 'MOUNTPOINTS'] : ['NAME', 'MAJ:MIN', 'RM', 'SIZE', 'RO', 'TYPE', 'MOUNTPOINTS']];
+  for (const d of D) {
+    if (d.md || (want.length && !want.includes(d.n))) continue;
+    rows.push(row(d.n, d, 'disk'));
+    if (dOnly) continue;
+    d.p.forEach((p, i) => {
+      const last = i === d.p.length - 1;
+      rows.push(row(`${last ? '└─' : '├─'}${p.n}`, p, 'part'));
+      if (p.raid && md) rows.push(row(`${last ? '  ' : '│ '}└─md0`, md, 'raid0'));
+    });
+  }
+  if (rows.length === 1) { shellPrint(H(['lsblk: ', 'errc'], `${want[0]}: n’est pas un périphérique bloc`)); return false; }
+  shPut(fsCols(rows, f ? 'lllllrrl' : 'llrrrll').map(t => shLn(t)));
+}
+function blkidLine(p) {
+  const q = [p.label && `LABEL="${p.label}"`, p.uuid && `UUID="${p.uuid}"`, /^ext/.test(p.fs || '') ? 'BLOCK_SIZE="4096"' : ['vfat', 'ntfs'].includes(p.fs) ? 'BLOCK_SIZE="512"' : '',
+    p.fs && `TYPE="${p.fs}"`, p.plab && `PARTLABEL="${p.plab}"`, p.pu && `PARTUUID="${p.pu}"`].filter(Boolean);
+  return `/dev/${p.n}: ${q.join(' ')}`;
+}
+function blkidCmd(a) {                               // les étiquettes, UUID et types ; -L ÉTIQUETTE, -U UUID : le périphérique
+  const P = fsParts(), L = a.indexOf('-L'), U = a.indexOf('-U');
+  if (L >= 0 || U >= 0) { const p = L >= 0 ? P.find(q => q.label === a[L + 1]) : P.find(q => q.uuid?.toLowerCase() === String(a[U + 1] || '').toLowerCase()); if (!p) return false; return shPut([shLn(`/dev/${p.n}`)]); }
+  const devs = a.filter(x => !x.startsWith('-')), list = (devs.length ? devs.map(fsFind) : P).filter(p => p && !p.ext && (p.fs || p.pu));
+  if (!list.length) return false;
+  shPut(list.map(p => shLn(blkidLine(p))));
+}
+function fdiskBlock(d) {                             // fdisk -l : un disque
+  const sec = Math.floor(d.sz / 512), L = [`Disque /dev/${d.n} : ${(d.sz / FS_GiB).toFixed(2).replace('.', ',')} GiB, ${d.sz} octets, ${sec} secteurs`];
+  if (d.model) L.push(`Modèle de disque : ${d.nv ? d.model : d.model.slice(0, 16)}`);
+  L.push('Unités : secteur de 1 × 512 = 512 octets', 'Taille de secteur (logique / physique) : 512 octets / 512 octets', d.md ? 'taille d’E/S (minimale / optimale) : 524288 octets / 2097152 octets' : 'taille d’E/S (minimale / optimale) : 512 octets / 512 octets');
+  if (d.fs) return L;                                // md0, ou un disque formaté en entier : pas de table de partitions
+  L.push(`Type d’étiquette de disque : ${d.lbl}`, `Identifiant de disque : ${d.id}`, '');
+  const dos = d.lbl === 'dos', rows = [dos ? ['Périphérique', 'Amorçage', 'Début', 'Fin', 'Secteurs', 'Taille', 'Id', 'Type'] : ['Périphérique', 'Début', 'Fin', 'Secteurs', 'Taille', 'Type']];
+  for (const p of d.p) rows.push(dos ? [`/dev/${p.n}`, p.boot ? '*' : '', p.s0, p.s0 + p.secs - 1, p.secs, fsLsz(p.fsz || p.sz), p.id, p.ty] : [`/dev/${p.n}`, p.s0, p.s0 + p.secs - 1, p.secs, fsLsz(p.sz), p.ty]);
+  return [...L, ...fsCols(rows, dos ? 'llrrrrrl' : 'lrrrrl')];
+}
+function fdiskCmd(a, root) {                         // fdisk -l (root) ; fdisk DISQUE : le menu, refusé poliment
+  const l = a.some(x => /^-[a-zA-Z]*l/.test(x) || x === '--list'), devs = a.filter(x => !x.startsWith('-')), D = fsDisks();
+  if (!l && !devs.length) return printLines(['Utilisation :', ' fdisk [options] <disque>         modifier la table de partitions', ' fdisk [options] -l [<disque>...] afficher les tables de partitions', '',
+    'Les lister : sudo fdisk -l. Les modifier : sudo fdisk /dev/sdX (relisez le nom deux fois).'].map(t => [t, '', 0]));
+  const list = devs.length ? devs.map(x => ({ x, d: D.find(q => q.n === String(x).replace(/^\/dev\//, '')) })) : D.map(d => ({ x: `/dev/${d.n}`, d }));
+  if (!root) { list.forEach(({ x }) => shellPrint(H(['fdisk: ', 'errc'], `impossible d’ouvrir ${x}: Permission non accordée`))); return false; }
+  if (l) {
+    const out = [];
+    list.forEach(({ x, d }) => { if (out.length) out.push('', ''); if (d) out.push(...fdiskBlock(d)); else out.push(H(['fdisk: ', 'errc'], `impossible d’ouvrir ${x}: Aucun fichier ou dossier de ce type`)); });
+    return printLines(out.map(t => [t, '', 6]));
+  }
+  const { x, d } = list[0];
+  if (!d) return fsErr('fdisk', `impossible d’ouvrir ${x}: Aucun fichier ou dossier de ce type`);
+  const busy = d.md || fsInUse(d);
+  return printLines(['', 'Bienvenue dans fdisk (util-linux 2.40.2).', 'Les modifications resteront en mémoire jusqu’à écriture.', 'Soyez prudent avant d’utiliser la commande d’écriture.', '',
+    ...(busy ? ['Ce disque est actuellement en cours d’utilisation — repartitionner est probablement une mauvaise idée.', 'Il est recommandé de démonter tous les systèmes de fichiers et de désactiver (swapoff) toutes les partitions d’échange de ce disque.', ''] : []),
+    'Commande (m pour l’aide) : q', H(['(le menu de fdisk ne tient pas dans ce terminal : il a répondu q, la seule réponse qu’on ne regrette jamais.)', 'dim'])].map(t => [t, '', 20]));
+}
+const MKFS_K = { ext2: 'ext', ext3: 'ext', ext4: 'ext', vfat: 'fat', fat: 'fat', msdos: 'fat', ntfs: 'ntfs' };
+async function mkfsCmd(name, a, root) {              // mkfs [-t TYPE], mkfs.ext4, mke2fs, mkfs.vfat, mkfs.ntfs : refusé sur ce qui sert ; sinon, table rase
+  let t = name.includes('.') ? name.split('.')[1] : 'ext2', label = null, force = 0, dev = null;
+  for (let i = 0; i < a.length; i++) {
+    const x = a[i];
+    if (x === '-t' && !name.includes('.')) t = String(a[++i] || t).toLowerCase();
+    else if (['-t', '-T', '-b', '-N', '-c', '-s', '-S'].includes(x)) i++;
+    else if (x === '-L' || x === '-n') label = a[++i] ?? '';
+    else if (x === '-F' && MKFS_K[t] === 'fat') { if (/^\d+$/.test(a[i + 1] || '')) i++; else force++; }   // mkfs.vfat -F 32 : la taille de la FAT
+    else if (/^-F+$/.test(x)) force += x.length - 1;
+    else if (/^-[fqvQIE]$/.test(x)) void 0;
+    else if (x.startsWith('-')) { shellPrint(H([`${name}: `, 'errc'], `option invalide -- « ${x.replace(/^-+/, '')} »`)); return false; }
+    else dev = x;
+  }
+  const kind = MKFS_K[t], prog = name === 'mkfs' ? `mkfs.${t}` : name, out = L => printLines(L.map(x => Array.isArray(x) ? x : [x, '', 40]));
+  if (!kind) { shellPrint(H(['mkfs: ', 'errc'], `échec de l’exécution de mkfs.${t}: Aucun fichier ou dossier de ce type`)); return false; }
+  const V = kind === 'ext' ? [FS_MKE2] : kind === 'fat' ? ['mkfs.fat 4.2 (2021-01-31)'] : [];
+  if (!dev) { await out([...V, `Utilisation : ${prog} [-L étiquette] [-F] périphérique`]); return false; }
+  const p = fsFind(dev), st = fsSt();
+  if (!p) { await out([...V, kind === 'ext' ? `Le fichier ${dev} n’existe pas et aucune taille n’a été spécifiée.` : kind === 'fat' ? `${prog}: impossible d’ouvrir ${dev}: Aucun fichier ou dossier de ce type` : `The device '${dev}' doesn't exist. Did you specify it correctly?`]); return false; }
+  if (!root) { await out([...V, kind === 'ext' ? `${prog}: Permission non accordée lors de la tentative de détermination de la taille du système de fichiers` : kind === 'fat' ? `${prog}: impossible d’ouvrir ${dev}: Permission non accordée` : `Error opening '${dev}': Permission denied`]); return false; }
+  const use = fsInUse(p);
+  if (use && !(kind === 'ext' && force >= 2 && p.root)) {
+    await out([...V, kind === 'ext' ? (use === 'mounted' ? `${dev} est monté ; ne va pas créer de système de fichiers ici !` : `${dev} est apparemment utilisé par le système ; ne va pas créer de système de fichiers ici !`)
+      : kind === 'fat' ? `${prog}: ${dev} contient un système de fichiers monté.` : `${dev} is mounted. Refusing to make a filesystem here!`,
+      ...(p.root && claudeOn && kind === 'ext' ? [[H(['● ', 'org'], 'Un agent suggère d’ajouter -F -F, « pour forcer ». Il a raison : c’est exactement ce que ça fait.'), '', 500]] : [])]);
+    return false;
+  }
+  if (p.root) {                                      // -F -F sur / monté : mke2fs obéit
+    await out([...V, `En train de créer un système de fichiers avec ${Math.floor(p.sz / 4096)} 4k blocs et ${Math.floor(p.sz / 16384)} i-noeuds.`, `UUID de système de fichiers=${fsNewUuid('ext')}`,
+      'Allocation des tables de groupe : complété', 'Écriture des tables d’i-noeuds : complété']);
+    return systemCrash('/', Object.keys(vfs.k).filter(k => !VFS_KEEP[k]).map(k => [k]), { cmd: `${name} ${a.join(' ')}`, by: 'mke2fs' });
+  }
+  const L = [...V];
+  if (kind === 'ext' && !force && (p.fs || p.disk)) {
+    L.push(p.fs ? `${dev} contient un système de fichiers ${p.fs}${p.label ? ` nommé « ${p.label} »` : ''}` : `Found a ${p.lbl} partition table in ${dev}`);
+    await out(L.splice(0));
+    const v = await pwAsk('Procéder malgré tout ? (o,N) ', true);
+    if (!/^(o|oui|y|yes)$/i.test(String(v || '').trim())) return false;
+  }
+  const lost = ['u1', 'usb'].includes(p.key) && fsHasBackup(), fs = kind === 'fat' ? 'vfat' : t, uuid = fsNewUuid(kind), ver = fs === 'vfat' ? 'FAT32' : kind === 'ext' ? '1.0' : '';
+  if (p.disk) { st.pt[p.key] = { whole: 1, fs, uuid, label: label || '', ver, fmt: 1 }; (p.kids || []).forEach(k => { delete st.dev[k]; delete st.pt[k]; }); }
+  else st.pt[p.key] = { ...(st.pt[p.key] || {}), fs, uuid, label: label || '', ver, dirty: 0, win: 0, fmt: 1 };
+  st.dev[p.key] = kind === 'ext' ? mkD({ 'lost+found': mkD({}, { pm: 'rwx------', mt: Date.now() }) }, { mt: Date.now() }) : mkD({}, { mt: Date.now() });
+  if (kind === 'ext') L.push(`En train de créer un système de fichiers avec ${Math.floor(p.sz / 4096)} 4k blocs et ${Math.floor(p.sz / 16384)} i-noeuds.`, `UUID de système de fichiers=${uuid}`,
+    'Superblocs de secours stockés sur les blocs : ', '\t32768, 98304, 163840, 229376, 294912, 819200, 884736, 1605632, 2654208, ', '\t4096000', '',
+    'Allocation des tables de groupe : complété', 'Écriture des tables d’i-noeuds : complété', ...(t !== 'ext2' ? ['Création du journal (32768 blocs) : complété'] : []),
+    'Écriture des superblocs et de l’information de comptabilité du système de', 'fichiers : complété', '');
+  else if (kind === 'ntfs') L.push('Cluster size has been automatically set to 4096 bytes.', 'Creating NTFS volume structures.', 'mkntfs completed successfully. Have a nice day.');
+  if (lost) { ach('mkfs'); L.push([H(['(sauvegarde-prod-2019.tar.gz était sur cette clé : la seule sauvegarde de prod. Était.)', 'dim']), '', 600]); }
+  return out(L);
+}
+async function fsckCmd(name, a, root) {              // fsck, e2fsck, fsck.ext4 : jamais sur ce qui est monté en écriture
+  const frc = a.some(x => /^-[a-zA-Z]*f/.test(x)), devs = a.filter(x => !x.startsWith('-')), L = [], flush = () => printLines(L.splice(0).map(x => Array.isArray(x) ? x : [x, '', 30]));
+  if (name === 'fsck') L.push('fsck from util-linux 2.40.2');
+  let ok = true;
+  for (const dev of devs.length ? devs : [`/dev/${fsRoot()}`]) {
+    const p = fsFind(dev), ext = /^ext/.test(p?.fs || ''), prog = name === 'fsck' ? `fsck.${ext ? p.fs : p?.fs || 'ext2'}` : name;
+    if (!p) { L.push(...(name === 'fsck' || /ext|e2/.test(prog) ? [FS_E2] : []), `${prog}: Aucun fichier ou dossier de ce type lors de la tentative d’ouverture de ${dev}`, 'Périphérique peut-être inexistant ?'); ok = false; continue; }
+    if (p.fs === 'vfat' && name === 'fsck') {
+      L.push('fsck.fat 4.2 (2021-01-31)');
+      if (!root) { L.push('open: Permission denied'); ok = false; continue; }
+      const T = fsTree(p), u = fsUse({ p, tree: T });
+      if (p.dirty) { L.push('Dirty bit is set. Fs was not properly unmounted and some data may be corrupt.', ' Automatically removing dirty bit.', '', '*** Filesystem was changed ***', 'Writing changes.'); fsSt().pt[p.key] = { ...(fsSt().pt[p.key] || {}), dirty: 0 }; }
+      L.push(`${dev}: ${countNodes(T) - 1} files, ${Math.ceil(u.used / 16384)}/${Math.floor(p.sz / 16384)} clusters`);
+      continue;
+    }
+    if (!ext) {
+      if (name === 'fsck' && p.fs) { const h = p.fs === 'linux_raid_member' ? 'linux_raid_member' : p.fs; L.push(`fsck: fsck.${h} : introuvable`, `fsck: erreur 2 (Aucun fichier ou dossier de ce type) lors de l’exécution de fsck.${h} pour ${dev}`);
+        if (p.fs === 'ntfs') L.push([H(['(NTFS se répare sous Windows : chkdsk /f. ntfsfix, ici, efface le drapeau « sale » sans rien réparer.)', 'dim']), '', 30]); }
+      else L.push(FS_E2, `${prog}: Mauvais nombre magique dans le super-bloc lors de la tentative d’ouverture de ${dev}`, ...(p.fs ? [`${dev} contient un système de fichiers ${p.fs}${p.label ? ` nommé « ${p.label} »` : ''}`] : []));
+      ok = false; continue;
+    }
+    L.push(FS_E2);
+    if (!root) { L.push(`${prog}: Permission non accordée lors de la tentative d’ouverture de ${dev}`, 'Vous devez avoir un accès r/w au système de fichiers ou être root'); ok = false; continue; }
+    const m = fsMounts().find(q => q.p?.n === p.n), st = fsSt(), T = m?.tree || (p.root ? null : fsTree(p)), u = fsUse(m || { p, tree: T }), sum = `${u.iu}/${u.it} fichiers`, bl = `${Math.round(u.used / 4096)}/${Math.round(u.sz / 4096)} blocs`;
+    const passes = ['Passe 1 : vérification des i-noeuds, des blocs et des tailles', 'Passe 2 : vérification de la structure des répertoires', 'Passe 3 : vérification de la connectivité des répertoires',
+      'Passe 4 : vérification des compteurs de référence', 'Passe 5 : vérification de l’information du sommaire de groupe'];
+    if (m && !(m.root ? FSM.ro : m.ro)) {
+      L.push(`${dev} est monté.`, `${prog} : impossible de continuer, abandon.`, '');
+      if (m.root) L.push([H(['(/ se vérifie au démarrage, avant d’être monté : après une erreur, de lui-même ; sinon tous les 42 montages, ou avec fsck.mode=force sur la ligne linux de GRUB.)', 'dim']), '', 30]);
+      ok = false; continue;
+    }
+    if (m) {                                         // monté en lecture seule : on peut, à ses risques
+      L.push(`${dev} est monté.`, '', 'AVERTISSEMENT !!! Le système de fichiers est monté. Si vous continuez, vous ***ALLEZ***', 'causer des dommages ***GRAVES*** au système de fichiers.', '');
+      await flush();
+      const v = await pwAsk('Voulez-vous vraiment continuer <n> ? ', true);
+      if (!/^(o|oui|y|yes)$/i.test(String(v || '').trim())) { L.push('vérification abandonnée.'); ok = false; continue; }
+    }
+    const bad = m?.root && st.err;
+    if (!bad && !frc && !m) { L.push(`${dev} : propre, ${sum}, ${bl}`); continue; }
+    if (bad) L.push(`${dev} : récupération du journal`);
+    L.push(passes[0]);
+    if (bad) L.push(`L’i-noeud ${ri(1.2e6, 2.8e7)} supprimé a un dtime à zéro.  Corriger ? oui`, '');
+    L.push(...passes.slice(1));
+    if (bad) { L.push(`Le décompte des blocs libres est erroné (${ri(1e6, 9e6)}, compté=${ri(1e6, 9e6)}).`, 'Corriger ? oui', '', `${dev} : ***** LE SYSTÈME DE FICHIERS A ÉTÉ MODIFIÉ *****`, `${dev} : ***** REDÉMARRER LE SYSTÈME *****`); st.err = 0; ach('rofs'); }
+    L.push(`${dev} : ${sum} (0.${ri(1, 9)}% non contigus), ${bl}`);
+    if (bad && FSM.ro === 'err') L.push([H(['(réparé. Le noyau garde / en lecture seule jusqu’au redémarrage : sudo reboot.)', 'dim']), '', 30]);
+  }
+  await flush();
+  return ok ? undefined : false;
+}
+function tune2fsCmd(a, root) {                       // tune2fs -l (le superbloc), -c (montages entre deux fsck), -C (le compteur), -L (l'étiquette)
+  const pos = [], o = {};
+  for (let i = 0; i < a.length; i++) { const x = a[i]; if (x === '-l') o.l = 1; else if (['-c', '-C', '-L'].includes(x)) o[x[1]] = a[++i] ?? ''; else if (/^-[cC]-?\d+$/.test(x)) o[x[1]] = x.slice(2); else if (!x.startsWith('-')) pos.push(x); }
+  const V = 'tune2fs 1.47.2 (1-Jan-2025)', dev = pos[0], p = fsFind(dev), out = L => printLines(L.map(t => [t, '', 4]));
+  if (!dev) { out(['Utilisation : tune2fs [-c nb_montages_max] [-C nb_montages] [-l] [-L nom_volume] périphérique']); return false; }
+  if (!root) { out([V, `tune2fs: Permission non accordée lors de la tentative d’ouverture de ${dev}`, 'Impossible de trouver un superbloc de système de fichiers valide.']); return false; }
+  if (!p) { out([V, `tune2fs: Aucun fichier ou dossier de ce type lors de la tentative d’ouverture de ${dev}`, 'Impossible de trouver un superbloc de système de fichiers valide.']); return false; }
+  if (!/^ext/.test(p.fs || '')) { out([V, `tune2fs: Mauvais nombre magique dans le super-bloc lors de la tentative d’ouverture de ${dev}`, ...(p.fs ? [`${dev} contient un système de fichiers ${p.fs}${p.label ? ` nommé « ${p.label} »` : ''}`] : [])]); return false; }
+  const st = fsSt(), L = [V];
+  if (o.c != null) { const v = parseInt(o.c, 10); if (!Number.isFinite(v) || v < -1 || v > 16000) { out([V, `tune2fs: nombre maximal de montages non valable - ${o.c}`]); return false; } if (p.root) st.mmc = v; L.push(`Initialisation du nombre maximal de montages à ${v}`); }
+  if (o.C != null) { const v = parseInt(o.C, 10); if (!Number.isFinite(v) || v < 0) { out([V, `tune2fs: nombre de montages non valable - ${o.C}`]); return false; } if (p.root) st.mc = v; L.push(`Initialisation du nombre de montages actuel à ${v}`); }
+  if (o.L != null && !p.root) st.pt[p.key] = { ...(st.pt[p.key] || {}), label: String(o.L).slice(0, 16) };
+  if (o.l) {
+    const m = fsMounts().find(q => q.p?.n === p.n), u = fsUse(m || { p, tree: fsTree(p) }), R = (k, v) => `${(k + ':').padEnd(26)}${v}`;
+    L.push(R('Filesystem volume name', p.label || '<none>'), R('Last mounted on', m?.dir || '<not available>'), R('Filesystem UUID', p.uuid), R('Filesystem magic number', '0xEF53'), R('Filesystem revision #', '1 (dynamic)'),
+      R('Filesystem features', 'has_journal ext_attr resize_inode dir_index filetype needs_recovery extent 64bit flex_bg sparse_super large_file huge_file dir_nlink extra_isize metadata_csum'),
+      R('Default mount options', 'user_xattr acl'), R('Filesystem state', p.root && st.err ? (FSM.ro === 'err' ? 'not clean with errors' : 'clean with errors') : 'clean'), R('Errors behavior', 'Continue'), R('Filesystem OS type', 'Linux'),
+      R('Inode count', u.it), R('Block count', Math.round(u.sz / 4096)), R('Reserved block count', Math.round(u.sz / 4096 * .05)), R('Free blocks', Math.round(u.av / 4096)), R('Free inodes', Math.max(0, u.it - u.iu)),
+      R('Block size', 4096), R('Mount count', p.root ? st.mc : 1), R('Maximum mount count', p.root ? st.mmc : -1), R('Last checked', enDate(p.root ? st.chk : Date.now())), R('Check interval', '0 (<none>)'),
+      R('Lifetime writes', `${Math.round(u.used / FS_GiB * 3.1)} GB`), R('Inode size', 256), R('Journal inode', 8));
+  }
+  out(L);
+}
+function lnCmd(a, sudo) {                            // ln CIBLE [LIEN] : un lien physique (le même inode) ; -s : symbolique (un chemin) ; -f : remplacer
+  let sym = false, force = false, end = false;
+  const pos = [];
+  for (const x of a) {
+    if (!end && x === '--') { end = true; continue; }
+    if (!end && x.length > 1 && x.startsWith('-')) {
+      if (x === '--symbolic') sym = true; else if (x === '--force') force = true;
+      else if (/^-[sfvnrTLP]+$/.test(x)) { if (x.includes('s')) sym = true; if (x.includes('f')) force = true; }
+      else { fsErr('ln', `option invalide -- « ${x.replace(/^-+/, '')} »`); return false; }
+      continue;
+    }
+    pos.push(x);
+  }
+  if (!pos.length) return fsErr('ln', 'opérande de fichier manquant');
+  const tgts = pos.length > 1 ? pos.slice(0, -1) : pos, last = pos.length > 1 ? pos.at(-1) : '.', ld = resolvePath(last), ldn = nodeAt(ld), kind = sym ? 'symbolique' : 'physique';
+  if (tgts.length > 1 && !ldn?.d) return fsErr('ln', `la cible '${last}' n’est pas un répertoire`);
+  let ok = true;
+  const done = [];
+  for (const t of tgts) {
+    const base = t.replace(/\/+$/, '').split('/').pop() || t, lk = ldn?.d ? [...ld, base] : ld, shown = ldn?.d ? `${last === '.' ? '' : last.replace(/\/+$/, '') + '/'}${base}` : last;
+    const dir = nodeAt(lk.slice(0, -1)), name = lk.at(-1), E = m => { fsErr('ln', m); ok = false; };
+    if (!dir?.d || !name) { E(`impossible de créer le lien ${kind} '${shown}': Aucun fichier ou dossier de ce type`); continue; }
+    let src = null;
+    if (!sym) {
+      const ss = resolvePath(t);
+      src = nodeAt(ss);
+      if (!src) { E(`impossible d’accéder à '${t}': Aucun fichier ou dossier de ce type`); continue; }
+      if (src.d) { E(`${t} : lien physique non autorisé pour un répertoire`); continue; }
+      if (src.pv || fsOf(fsReal(ss))?.dir !== fsOf(fsReal(lk))?.dir) { E(`impossible de créer le lien physique '${shown}' => '${t}': Lien croisé de périphérique invalide`); continue; }
+    }
+    const old = Object.hasOwn(dir.k, name) ? dir.k[name] : null;
+    if (old && src && old === src) { E(`'${t}' et '${shown}' sont le même fichier`); continue; }
+    if (old && (!force || old.d)) { E(`impossible de créer le lien ${kind} '${shown}': Le fichier existe`); continue; }
+    const e = fsWriteErr(lk, sym && !old ? 1 : 0, sudo);   // un lien physique ne prend pas d'i-nœud : il marche même disque « plein »
+    if (e) { E(`impossible de créer le lien ${kind} '${shown}': ${e}`); fsHint(e); continue; }
+    if (!sudo && owner(lk) === 'root') { E(`impossible de créer le lien ${kind} '${shown}': Permission non accordée`); continue; }
+    if (old?.nl > 1) old.nl--;
+    if (sym) dir.k[name] = mkF('', { pl: t, pm: 'rwxrwxrwx', sz: new TextEncoder().encode(t).length, mt: Date.now() });
+    else { src.nl = (src.nl || 1) + 1; src.hl ||= ri(1e8, 2e9); dir.k[name] = src; }
+    dir.mt = Date.now();
+    done.push(sym ? [H(['✓ ', 'okc'], 'lien symbolique : ', [tildePath(lk), 'cy'], ` -> ${t}`, nodeAt(lk) ? '' : ['   (la cible n’existe pas : un lien cassé)', 'dim']), '', 10]
+      : [H(['✓ ', 'okc'], `lien physique : ${tildePath(lk)} => ${t}`, [`   (le même inode, ${inoOf(src, lk)} : ${src.nl} liens)`, 'dim']), '', 10]);
+  }
+  fsSave?.();
+  if (done.length) printLines(done);
+  return ok ? undefined : false;
+}
+function readlinkCmd(a) {                            // readlink LIEN : sa cible ; -f : le chemin canonique
+  const f = a.some(x => /^-[a-zA-Z]*[fem]/.test(x) || x === '--canonicalize'), files = a.filter(x => !x.startsWith('-'));
+  if (!files.length) return fsErr('readlink', 'opérande manquant');
+  const out = [];
+  let ok = true;
+  for (const x of files) {
+    const segs = resolvePath(x);
+    if (f) { const r = fsReal(segs); if (nodeAt(r) || nodeAt(r.slice(0, -1))?.d) out.push(shLn(absPath(r))); else ok = false; continue; }
+    const n = nodeAt(segs, true);
+    if (n?.pl != null) out.push(shLn(n.pl)); else ok = false;
+  }
+  shPut(out);
+  return ok ? undefined : false;
+}
+function realpathCmd(a) {                            // le chemin absolu, sans lien ni « .. »
+  const m = a.some(x => x === '-m' || x === '--canonicalize-missing'), files = a.filter(x => !x.startsWith('-'));
+  if (!files.length) return fsErr('realpath', 'opérande manquant');
+  const out = [];
+  let ok = true;
+  for (const x of files) {
+    const r = fsReal(resolvePath(x));
+    if (!m && !nodeAt(r)) { fsErr('realpath', `${x}: ${nodeAt.loop ? 'Trop de niveaux de liens symboliques' : 'Aucun fichier ou dossier de ce type'}`); ok = false; continue; }
+    out.push(shLn(absPath(r)));
+  }
+  shPut(out);
+  return ok ? undefined : false;
+}
+function unlinkCmd(a) {                              // unlink FICHIER : un seul, jamais un dossier
+  const files = a.filter(x => x !== '--');
+  if (!files.length) return fsErr('unlink', 'opérande manquant');
+  if (files.length > 1) return fsErr('unlink', `opérande supplémentaire « ${files[1]} »`);
+  const x = files[0], segs = resolvePath(x), n = nodeAt(segs, true);
+  if (!n) return fsErr('unlink', `impossible de délier '${x}': Aucun fichier ou dossier de ce type`);
+  if (n.d) return fsErr('unlink', `impossible de délier '${x}': est un dossier`);
+  const e = fsRmErr(segs, n, true);
+  if (e) return fsErr('unlink', `impossible de délier '${x}': ${e}`);
+  if (isFatal(segs, n)) return systemCrash(absPath(segs), [segs], { cmd: `unlink ${x}`, by: 'unlink' });
+  removeAt(segs);
+  fsSave?.();
+}
+function statCmd(a) {                                // stat : l'inode, les liens, les droits en octal, les dates ; -L : à travers les liens
+  const L = a.includes('-L') || a.includes('--dereference'), files = a.filter(x => !x.startsWith('-'));
+  if (!files.length) return fsErr('stat', 'opérande manquant');
+  const out = [];
+  for (const f of files) {
+    const segs = resolvePath(f), n = nodeAt(segs, !L);
+    if (!n) { out.push([H(['stat: ', 'errc'], `impossible d’évaluer '${f}': Aucun fichier ou dossier de ce type`), '', 10]); continue; }
+    const lk = n.pl != null && !L, pm = (lk ? 'l' : n.d ? 'd' : '-') + permOf(n, segs), o = n.po || owner(segs), uid = uidOf(o), sz = n.d ? 4096 : n.pv ? 0 : n.sz || 0;
+    const ty = lk ? 'lien symbolique' : n.d ? 'répertoire' : sz ? 'fichier' : 'fichier vide', t = statTime(n.mt || Date.now());
+    const nl = n.d ? 2 + Object.values(n.k || {}).filter(c => c?.d).length : n.nl || 1;
+    out.push(...[`  Fichier : ${f}${lk ? ` -> ${n.pl}` : ''}`, `   Taille : ${String(sz).padEnd(10)}\tBlocs : ${String(Math.ceil(sz / 4096) * 8).padEnd(10)} Blocs d’E/S : 4096   ${ty}`,
+      `Périphérique : ${fsDevNo(fsOf(fsReal(segs)))}\tInœud : ${String(inoOf(n, segs)).padEnd(11)} Liens : ${nl}`,
+      `Accès : (${pmBits(pm.slice(1)).toString(8).padStart(4, '0')}/${pm})  UID : (${String(uid).padStart(5)}/${o.padStart(8)})   GID : (${String(uid).padStart(5)}/${o.padStart(8)})`,
+      ` Accès : ${t}`, `Modif. : ${t}`, `Changt : ${t}`, `  Créé : ${t}`].map(x => [x, '', 8]));
+  }
+  return printLines(out);
+}
+function dfCmd(a) {                                  // df, -h (-H), -i (les i-nœuds), -T, -a ; df FICHIER : son système de fichiers
+  let h = 0, ino = false, T = false, all = false;
+  const pos = [];
+  for (const x of a) {
+    if (/^-[a-zA-Z]+$/.test(x)) { if (x.includes('h')) h = 1; if (x.includes('H')) h = 2; if (x.includes('i')) ino = true; if (x.includes('T')) T = true; if (x.includes('a')) all = true; }
+    else if (x === '--human-readable') h = 1; else if (x === '--si') h = 2; else if (x === '--inodes') ino = true; else if (x === '--print-type') T = true; else if (x === '--all') all = true;
+    else if (x.startsWith('-')) { shellPrint(H(['df: ', 'errc'], `option non reconnue « ${x} »`)); return false; }
+    else pos.push(x);
+  }
+  let M = fsMounts().filter(m => all || !m.v);
+  if (pos.length) {
+    const sel = [];
+    for (const x of pos) {
+      const p = fsFind(x), m = p ? M.find(q => q.p?.n === p.n) : null, segs = resolvePath(x);
+      if (!m && !nodeAt(segs)) { shellPrint(H(['df: ', 'errc'], `${x}: Aucun fichier ou dossier de ce type`)); continue; }
+      sel.push(m || fsOf(fsReal(segs)));
+    }
+    M = sel.filter(Boolean);
+    if (!M.length) return false;
+  }
+  const fm = b => h ? fsHum(b, h === 2) : String(Math.ceil(b / 1024)), iv = x => h ? fsHum(x, h === 2) : String(x);
+  const rows = [['Sys. de fichiers', ...(T ? ['Type'] : []), ...(ino ? ['Inœuds', 'IUtil.', 'ILibre', 'IUti%'] : [h ? 'Taille' : 'blocs de 1K', 'Utilisé', h ? 'Dispo' : 'Disponible', 'Uti%']), 'Monté sur'],
+    ...M.map(m => {
+      const u = fsUse(m), ty = T ? [m.type] : [];
+      if (ino) { const iu = Math.min(u.iu, u.it); return [m.src, ...ty, ...(u.it ? [iv(u.it), iv(iu), iv(u.it - iu), `${Math.ceil(iu / u.it * 100)}%`] : ['0', '0', '0', '-']), m.dir]; }
+      return [m.src, ...ty, fm(u.sz), fm(u.used), fm(u.av), u.sz ? `${Math.ceil(u.used / Math.max(1, u.used + u.av) * 100)}%` : '-', m.dir];
+    })];
+  shPut(fsCols(rows, `l${T ? 'l' : ''}rrrrl`).map(t => shLn(t)));
+}
+
 const FS_CMDS = {
   yes: a => yesCmd(a),
   chmod: (a, s2) => cmdChmod(a, s2), sleep: a => sleepCmd(a),
@@ -7049,11 +7896,16 @@ const FS_CMDS = {
   cd: a => cmdCd(a), chdir: a => cmdCd(a), 'cd..': () => cmdCd(['..']), pwd: () => shellPrint(absPath(cwd)),
   tree: a => cmdTree(a), cat: a => cmdCat(a), mkdir: a => cmdMkdir(a), md: a => cmdMkdir(a), touch: a => cmdTouch(a),
   rmdir: a => cmdRmdir(a), rd: a => cmdRmdir(a), rm: a => cmdRm(a), del: a => cmdRm(a, true), erase: a => cmdRm(a, true),
+  ln: (a, s2) => lnCmd(a, s2), readlink: a => readlinkCmd(a), realpath: a => realpathCmd(a), unlink: a => unlinkCmd(a), stat: a => statCmd(a), df: a => dfCmd(a),   // P94
+  mount: (a, s2) => mountCmd(a, s2), umount: (a, s2) => umountCmd(a, s2), findmnt: a => findmntCmd(a), udisksctl: a => udisksCmd(a), lsblk: a => lsblkCmd(a), blkid: a => blkidCmd(a),
+  fdisk: (a, s2) => fdiskCmd(a, s2), tune2fs: (a, s2) => tune2fsCmd(a, s2), fsck: (a, s2) => fsckCmd('fsck', a, s2), e2fsck: (a, s2) => fsckCmd('e2fsck', a, s2), 'fsck.ext4': (a, s2) => fsckCmd('fsck.ext4', a, s2),
+  'fsck.vfat': (a, s2) => fsckCmd('fsck', a, s2), mkfs: (a, s2) => mkfsCmd('mkfs', a, s2), mke2fs: (a, s2) => mkfsCmd('mke2fs', a, s2),
+  ...Object.fromEntries(['ext2', 'ext3', 'ext4', 'vfat', 'fat', 'msdos', 'ntfs', 'btrfs', 'xfs', 'exfat'].map(t => [`mkfs.${t}`, (a, s2) => mkfsCmd(`mkfs.${t}`, a, s2)])),
   trash: a => cmdTrash(a), 'trash-put': a => cmdTrash(a), 'trash-list': () => cmdTrashList(), 'trash-restore': a => cmdTrashRestore(a), 'trash-empty': () => cmdTrashEmpty(),
 };
 
 /* complétion Tab : noms de commandes, puis chemins */
-const COMPLETE_CMDS = ['panier', 'unzip', 'zipinfo', 'ssh', 'scp', 'ssh-keygen', 'ssh-copy-id', 'passwd', 'su', 'lscpu', 'dmesg', 'sysctl', 'jobs', 'fg', 'wait', 'disown', 'nohup', 'nice', 'renice', 'nproc', 'ping', 'ip', 'ss', 'netstat', 'traceroute', 'tracepath', 'nmap', 'nc', 'telnet', 'ufw', 'hostname', 'ifconfig', 'ps', 'pgrep', 'pidof', 'pkill', 'killall', 'agents', 'apt', 'apt-get', 'atop', 'atril', 'bunker', 'alias', 'bash', 'cat', 'cd', 'chmod', 'cp', 'git', 'sleep', 'find', 'history', 'man', 'mv', 'omv', 'source', 'vi', 'vim', 'yes', 'type', 'unalias', 'which', 'grep', 'head', 'less', 'sort', 'tail', 'tee', 'uniq', 'wc', 'claude', 'clear', 'codex', 'coffee', 'cost', 'date', 'echo', 'fallout', 'firefaux', 'free', 'help', 'htop', 'layout', 'lead', 'ls', 'mistral', 'mkdir', 'mousepad', 'nano',
+const COMPLETE_CMDS = ['panier', 'unzip', 'zipinfo', 'ssh', 'scp', 'ssh-keygen', 'ssh-copy-id', 'passwd', 'su', 'lscpu', 'dmesg', 'sysctl', 'jobs', 'fg', 'wait', 'disown', 'nohup', 'nice', 'renice', 'mount', 'umount', 'findmnt', 'lsblk', 'blkid', 'fdisk', 'mkfs', 'mkfs.ext4', 'mkfs.vfat', 'fsck', 'e2fsck', 'tune2fs', 'udisksctl', 'ln', 'readlink', 'realpath', 'unlink', 'stat', 'nproc', 'ping', 'ip', 'ss', 'netstat', 'traceroute', 'tracepath', 'nmap', 'nc', 'telnet', 'ufw', 'hostname', 'ifconfig', 'ps', 'pgrep', 'pidof', 'pkill', 'killall', 'agents', 'apt', 'apt-get', 'atop', 'atril', 'bunker', 'alias', 'bash', 'cat', 'cd', 'chmod', 'cp', 'git', 'sleep', 'find', 'history', 'man', 'mv', 'omv', 'source', 'vi', 'vim', 'yes', 'type', 'unalias', 'which', 'grep', 'head', 'less', 'sort', 'tail', 'tee', 'uniq', 'wc', 'claude', 'clear', 'codex', 'coffee', 'cost', 'date', 'echo', 'fallout', 'firefaux', 'free', 'help', 'htop', 'layout', 'lead', 'ls', 'mistral', 'mkdir', 'mousepad', 'nano',
   'model', 'npm', 'npx', 'pwd', 'reboot',
   'restart', 'rm', 'rmdir', 'score', 'curl', 'pip', 'uv', 'wiki', 'smartctl', 'logitheque', 'xfce4-settings-manager', 'xfdesktop-settings', 'xfce4-session-settings', 'xfce4-panel', 'ipo', 'defi', 'pr', 'gh', 'actu', 'equipe', 'keys', 'incident', 'mail', 'mutt', 'blunderbird', 'journalctl', 'systemctl', 'kubectl', 'certbot', 'dig', 'df', 'tmux', 'xfce4-terminal', 'mc', 'lynx', 'nvlc', 'steamcmd', 'moon', 'xfce4-about', 'clamscan', 'freshclam', 'crontab', 'plateformes', 'switch', 'bg', 'ultracode', 'xhigh', 'flash', 'lolama', 'studiolm', 'sensors', 'settings', 'license', 'startx', 'status', 'store', 'thunar', 'touch', 'trash', 'trash-empty', 'trash-list', 'trash-put', 'trash-restore', 'tree', 'tskill', 'vibe', 'vlc', 'whoami', 'xfce'];
 // commandes de Claude Code : elles n'existent pas tant que « claude » n'est pas lancé
@@ -9997,7 +10849,7 @@ function klogNew(kv = KLOG.kv, kl = KLOG.kl || K_CMDLINE, rk = '') {   // le dé
   add(6, 'Freeing unused kernel image (initmem) memory: 4096K');
   add(6, 'Write protecting the kernel read-only data: 38912k', 0, .05);
   add(6, d.raid ? 'md0: RAID 0 assemblé : 4 disques, 0 sauvegarde, 100 % de confiance' : `ata1.00: ${d.dev}`, 1, .2);
-  add(6, 'EXT4-fs (sda1): mounted filesystem with ordered data mode. Quota mode: none.', 1, .1);
+  add(6, `EXT4-fs (${fsRoot()}): mounted filesystem ${FS_UUID} ro with ordered data mode. Quota mode: none.`, 1, .1);
   add(6, 'usb 1-4: new device: clavier mécanique RGB (les agents tapent plus fort que vous)', 1, .05);
   add(6, 'r8169 0000:03:00.0 enp3s0: Link is Up - 1Gbps/Full (l’API répond, pour l’instant)', 1, .02);
   if (pc.cool === 0) add(4, 'thermal: CPU0 déjà à 58 °C au démarrage (poussière détectée)', 1, .02);
@@ -10006,7 +10858,7 @@ function klogNew(kv = KLOG.kv, kl = KLOG.kl || K_CMDLINE, rk = '') {   // le dé
   add(6, 'systemd[1]: systemd 256 running in system mode (+PAM +VIBES -TESTS)', 1, .01);
   add(6, 'systemd[1]: Hostname set to <prod-01>.', 1, .3);
   add(6, 'systemd[1]: Queued start job for default target graphical.target.', 0, .2);
-  add(6, 'EXT4-fs (sda1): re-mounted 4242c0de-f41d-4a1e-b00b-5eed1e5f41d0 r/w. Quota mode: none.', 0, .1);
+  add(6, `EXT4-fs (${fsRoot()}): re-mounted ${FS_UUID} r/w. Quota mode: none.`, 0, .1);
   add(6, 'systemd-journald[312]: Received client request to flush runtime journal.', 0, .2);
   add(6, `Adding ${SWAP_GO * 1048576 - 4}k swap on /swapfile.  Priority:-2 extents:6 across:${SWAP_GO * 1048576 + ri(9000, 99000)}k SS`, 0, .1);
   if (drv === 'nvidia') { add(4, 'nvidia: loading out-of-tree module taints kernel.', 0, 0); add(4, 'nvidia: module license \'NVIDIA\' taints kernel.', 0, .05); add(6, '[drm] Initialized nvidia-drm 0.0.0 for 0000:01:00.0 on minor 1'); }
@@ -10021,12 +10873,12 @@ function klogPast(up) {                            // un PC allumé depuis des j
   if (up < 900) return [];
   const L = [], at = () => 300 + R() * (up - 600), one = (lv, m, t = at()) => L.push({ t, lv, m });
   one(4, `perf: interrupt took too long (${ri(2501, 3200)} > 2500), lowering kernel.perf_event_max_sample_rate to ${ri(62, 79) * 1000}`);
-  const u = at();
+  const u = at(), ub = fsDisks().find(d => d.key === 'usb')?.n || 'sdc';   // P94 : la clé est restée branchée
   [[6, 'usb 1-2: new high-speed USB device number 5 using xhci_hcd'], [6, 'usb 1-2: New USB device found, idVendor=0781, idProduct=5583, bcdDevice= 1.00'],
-    [6, 'usb-storage 1-2:1.0: USB Mass Storage device detected'], [5, 'sd 6:0:0:0: [sdb] 60088320 512-byte logical blocks: (30.8 GB/28.7 GiB)'], [6, ' sdb: sdb1'],
-    [4, 'FAT-fs (sdb1): Volume was not properly unmounted. Some data may be corrupt. Please run fsck. (la clé « trouvée sur le parking » : un agent l’a branchée pour voir)'],
-    [6, 'usb 1-2: USB disconnect, device number 5']].forEach(([lv, m], i) => one(lv, m, u + i * .002 + (i === 6 ? 41.3 : 0)));
-  one(4, 'EXT4-fs warning (device sda1): ext4_dx_add_entry:2541: Directory (ino: 1337) index full, reach max htree level :2 (ino 1337 : node_modules)');
+    [6, 'usb-storage 1-2:1.0: USB Mass Storage device detected'], [5, `sd 6:0:0:0: [${ub}] 60088320 512-byte logical blocks: (30.8 GB/28.7 GiB)`], [6, ` ${ub}: ${ub}1`],
+    [4, `FAT-fs (${ub}1): Volume was not properly unmounted. Some data may be corrupt. Please run fsck. (la clé « trouvée sur le parking » : un agent l’a branchée pour voir, et l’a laissée)`]]
+    .forEach(([lv, m], i) => one(lv, m, u + i * .002));
+  one(4, `EXT4-fs warning (device ${fsRoot()}): ext4_dx_add_entry:2541: Directory (ino: 1337) index full, reach max htree level :2 (ino 1337 : node_modules)`);
   for (let i = 0, n = ri(1, 3); i < n; i++) one(6, kSegv());
   one(6, 'TCP: request_sock_TCP: Possible SYN flooding on port 3000. Sending cookies.  Check SNMP counters.');
   if (G.ufw?.on) for (let i = 0, n = ri(2, 4); i < n; i++) one(4, klogUfw());
@@ -10068,6 +10920,7 @@ function klogTick(dt) {                            // la vie du noyau, au hasard
   if (G.ufw?.on && chance(dt / 300)) klog(4, klogUfw());
   if (claudeOn && chance(dt / 900)) klog(6, chance(.5) ? 'TCP: request_sock_TCP: Possible SYN flooding on port 3000. Sending cookies.  Check SNMP counters.' : kSegv());
   if (chance(dt / 3600)) klog(4, `hrtimer: interrupt took ${ri(100000, 900000)} ns`);
+  if (claudeOn && IDLE && mode === 'idle' && !FSM.ro && chance(dt / fsMtbf())) fsCrash();   // P94 : l'erreur EXT4, plus fréquente sur le vieux disque dur
 }
 const kCtime = ms => { const d = new Date(ms); return `${['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'][d.getDay()]} ${MOIS[d.getMonth()]} ${String(d.getDate()).padStart(2)} ${d.toTimeString().slice(0, 8)} ${d.getFullYear()}`; };
 const DMESG_HELP = ['', 'Utilisation :', ' dmesg [options]', '', 'Afficher ou contrôler le tampon circulaire du noyau.', '', 'Options :',
@@ -10407,7 +11260,7 @@ function loadavgText() {                             // la charge (htop), les pr
   return `${MON.la.map(x => x.toFixed(2)).join(' ')} ${run}/${tot} ${MON.nextPid}`;
 }
 function swapsText() {
-  const dv = part('disk').dev || 'nvme0n1', pp = /\d$/.test(dv) ? `${dv}p3` : `${dv}3`, used = Math.round(Math.min(SWAP_GO, hwState().swap) * 1048576);
+  const pp = fsParts().find(p => p.swap)?.n || 'sda5', used = Math.round(Math.min(SWAP_GO, hwState().swap) * 1048576);
   return `Filename\t\t\t\tType\t\tSize\t\tUsed\t\tPriority\n${`/dev/${pp}`.padEnd(40)}partition\t${SWAP_GO * 1048576 - 4}\t\t${used}\t\t-2`;
 }
 const VPROC = {                                      // les fichiers de /proc (les prochaines étapes en ajoutent : mounts, modules…)
@@ -10417,6 +11270,7 @@ const VPROC = {                                      // les fichiers de /proc (l
   kcore: () => vF(() => '', 'r--------', { pr: 1, b: 1, sz: 140737471590400 }),   // 128 Tio : toute la mémoire virtuelle du noyau
   loadavg: () => vF(loadavgText),
   meminfo: () => vF(meminfoText),
+  mounts: () => vF(() => fsMounts().map(m => `${m.src} ${m.dir} ${m.type} ${m.o} 0 0`).join('\n')),   // P94
   swaps: () => vF(swapsText),
   sys: () => vSysctl(),
   'sysrq-trigger': () => vF(() => '', '-w-------', { pr: 1, peio: 1, pw: sysrqWrite }),
@@ -10688,7 +11542,7 @@ const SYSRQ = {
   s: ['Emergency Sync', () => setTimeout(() => klog(6, 'Emergency Sync complete'), 400)],
   t: ['Show State', () => VP.rows.concat(psRows()).filter((p, i, A) => A.findIndex(x => x.pid === p.pid) === i).slice(0, 60)
     .forEach(p => klog(6, `task:${(p.comm || '').slice(0, 15).padEnd(15)} state:${p.s || 'S'} stack:0     pid:${String(p.pid).padEnd(6)}tgid:${String(p.pid).padEnd(6)}ppid:${String(p.ppid ?? 0).padEnd(7)}flags:0x00004000`))],
-  u: ['Emergency Remount R/O', () => setTimeout(() => klog(6, 'Emergency Remount complete'), 600)],
+  u: ['Emergency Remount R/O', () => setTimeout(() => { klog(6, 'Emergency Remount complete'); if (!FSM.ro) FSM.ro = 'sysrq'; }, 600)],   // P94 : / en lecture seule, pour de vrai
   v: ['Restore framebuffer console'],
   w: ['Show Blocked State', () => psRows().filter(p => p.s === 'D').forEach(p => klog(6, `task:${(p.comm || '').slice(0, 15).padEnd(15)} state:D stack:0     pid:${p.pid}`))],
   z: ['Dump ftrace buffer', () => { klog(6, 'Dumping ftrace buffer:'); klog(6, '   (ftrace buffer empty)'); }],
@@ -13826,7 +14680,7 @@ const diskCap = () => { const M = SMART_DISKS[PC().disk]; return M.cap * (M.raid
 const diskUsed = () => DISK_SYS + nodeSize(vfs);
 function fmClone(n) {                             // une copie : la date du jour, et plus rien de « vital » (copier /bin ne protège rien)
   const c = { ...n, mt: Date.now() };
-  delete c.crit; delete c.deep;
+  delete c.crit; delete c.deep; delete c.hl; delete c.ino; delete c.nl;   // P94 : une copie est un nouvel inode
   if (n.pv) { ['pv', 'pm', 'po', 'pr', 'pl', 'pw', 'pwu', 'pdeny', 'peio', 'psys', 'pach'].forEach(x => delete c[x]); if (!n.d) c.sz = new TextEncoder().encode(c.t || '').length; }   // P92
   if (n.d) c.k = Object.fromEntries(Object.entries(n.k).map(([k, v]) => [k, fmClone(v)]));
   return c;
@@ -16994,6 +17848,7 @@ function opsCmd(w, c, sudo) {                      // systemctl, journalctl, kub
     if (a[1] === 'undo') return out([['error: required resource not specified', 'errc', 12], ['  (kubectl rollout undo deployment/api)', 'dim', 12]]);
     return out([['error: unknown command for "kubectl rollout"', 'errc', 12]]);
   }
+  if (w === 'df' && k !== 'disk') return false;   // P94 : le df du PC est dans FS_CMDS (opsCmd reçoit la commande en minuscules : -T, -H)
   if (w === 'df') {
     const hh = a.some(x => x.includes('h'));
     return out([['Sys. de fichiers Taille Utilisé Dispo Uti% Monté sur', '', 12], [`/dev/nvme0n1p2     ${hh ? '1,8T    412G  1,4T' : '1932735 442368 1490367'}  23% /`, '', 12],
@@ -21043,7 +21898,7 @@ function postBeep(n) {
   } catch { /* pas de son : le POST reste muet */ }
 }
 async function biosBoot(o = {}) {
-  if (Q.get('bios') === '0') { o.during?.(); o.then?.(); return; }
+  if (Q.get('bios') === '0') { fsBoot(); o.during?.(); o.then?.(); return; }   // P94 : un démarrage, même sans écran
   booting = true;
   const el = biosEl;
   let skip = false, wake = null, prePost = true, postOn = false, wantSetup = false, modalKey = null, f1Setup = false;
@@ -21081,7 +21936,7 @@ async function biosBoot(o = {}) {
       { t: 'Options avancées pour Vibian GNU/Linux', sub: 1 },
       { t: 'Vibian GNU/Linux (mode sans agents)', go: 'noagents' },
       { t: `Memory test (memtest86+) : ${nMt ? `lancé ${nMt} fois, par vous` : 'personne ne l’a jamais lancé'}`, go: 'memtest' },
-      { t: `Windows 11 (sur /dev/sdb1 : ${st.win ? 'il se met toujours à jour' : 'ne pas toucher, il fait des mises à jour'})`, go: 'windows' },
+      { t: `Windows 11 (sur /dev/${fsWinPart()} : ${st.win ? 'il se met toujours à jour' : 'ne pas toucher, il fait des mises à jour'})`, go: 'windows' },
     ];
     const ADV = [
       { t: `Vibian GNU/Linux, avec Linux 6.11.0-friday`, go: 'boot' },
@@ -21302,7 +22157,7 @@ async function biosBoot(o = {}) {
         else String(n.t ?? '').split('\n').forEach(l => T.out(l));
       } return;
       case 'mount': {
-        if (!a.length) { [`/dev/sda1 on / type ext4 (${st.rw ? 'rw' : 'ro'},relatime)`, 'proc on /proc type proc (rw,nosuid,nodev,noexec,relatime)',
+        if (!a.length) { [`/dev/${fsRoot()} on / type ext4 (${st.rw ? 'rw' : 'ro'},relatime)`, 'proc on /proc type proc (rw,nosuid,nodev,noexec,relatime)',
           'sysfs on /sys type sysfs (rw,nosuid,nodev,noexec,relatime)', 'devtmpfs on /dev type devtmpfs (rw,nosuid,relatime,mode=755)'].forEach(l => T.out(l)); return; }
         const o = a.join(' ');
         if (/remount/.test(o)) { if (/(^|[\s,])-?rw([\s,]|$)|(^|\s)-w(\s|$)/.test(o)) st.rw = true; else if (/(^|[\s,])-?ro([\s,]|$)|(^|\s)-r(\s|$)/.test(o)) st.rw = false; return; }
@@ -21388,12 +22243,12 @@ async function biosBoot(o = {}) {
       const L = {
         clean: ['Reading package lists... Done', 'Building dependency tree... Done', 'apt-get clean: 412 MB freed.', ['(les agents les auront repris d’ici ce soir)', 'dim']],
         dpkg: ['dpkg --configure -a: nothing to configure.', '0 upgraded, 0 newly installed, 0 to remove and 42 not upgraded.'],
-        fsck: ['fsck from util-linux 2.40.2', '/dev/sda1: clean, 412042/6553600 files, 9421337/26214144 blocks'],
+        fsck: k === 'fsck' ? fsRecFsck() : [],   // P94 : répare ce que l'erreur EXT4 a laissé
         grub: ["Sourcing file `/etc/default/grub'", 'Generating grub configuration file ...', 'Found linux image: /boot/vmlinuz-6.11.0-friday', 'Found initrd image: /boot/initrd.img-6.11.0-friday',
           'Found linux image: /boot/vmlinuz-6.10.0-thursday', 'Found initrd image: /boot/initrd.img-6.10.0-thursday', 'Found memtest86+x64 image: /boot/memtest86+x64.bin',
-          'Found Windows Boot Manager on /dev/sdb1@/efi/Microsoft/Boot/bootmgfw.efi', 'done'],
+          `Found Windows Boot Manager on /dev/${fsWinPart()}@/efi/Microsoft/Boot/bootmgfw.efi`, 'done'],
         network: ['Networking enabled.', ['(l’API répond ; les agents aussi, hélas)', 'dim']],
-        'system-summary': ['Disk usage:', '  /dev/sda1 (/): 87% used', 'Package state:', '  0 broken packages', 'Network connectivity:', '  IP 192.168.1.42, gateway 192.168.1.1',
+        'system-summary': ['Disk usage:', `  /dev/${fsRoot()} (/): ${fsPct()}% used`, 'Package state:', '  0 broken packages', 'Network connectivity:', '  IP 192.168.1.42, gateway 192.168.1.1',
           'Accounts:', '  root: locked', `  ${USER}: ${sudoConf().h ? 'password set' : 'no password set'}`],
       }[k];
       for (const l of L) { if (Array.isArray(l)) T.out(...l); else T.out(l); await wait(60, 1); }
@@ -21737,6 +22592,7 @@ async function biosBoot(o = {}) {
     add(esc(`[${k.t.toFixed(6).padStart(12)}] ${k.m}`), 'dim');
     await wait(34 * slow);
   }
+  await fsBootCheck(add, wait, kl, slow);         // P94 : fsck avant de monter / (une erreur, 42 montages, fsck.mode=force)
   if (rk && (await rescueStage(rk, kl, kv)) === 'reboot') {   // P86 : redémarrer depuis le shell de secours : tout recommence, POST et GRUB
     removeEventListener('keydown', skipper, true);
     el.removeEventListener('pointerdown', skipper);
@@ -21893,7 +22749,7 @@ function amiSetup(el, bindKey) {
         { h: 'Boot Override' },
         act('bo-disk', d.n, 'Démarre tout de suite sur le disque, sans passer par GRUB. Les réglages ne sont pas enregistrés.', () => finish('bo:disk')),
         act('bo-mt', 'memtest86+ (sur le disque)', 'Lance memtest86+ tout de suite. Les réglages ne sont pas enregistrés.', () => finish('bo:memtest')),
-        act('bo-win', 'Windows Boot Manager (sdb1)', 'Windows 11. Il se met à jour. Les réglages ne sont pas enregistrés.', () => finish('bo:windows')),
+        act('bo-win', `Windows Boot Manager (${fsWinPart()})`, 'Windows 11. Il se met à jour. Les réglages ne sont pas enregistrés.', () => finish('bo:windows')),
         act('bo-usb', 'USB : backup-jeudi', 'La clé de jeudi. Elle démarre ? Les réglages ne sont pas enregistrés.', () => finish('bo:usb')),
         act('bo-pxe', 'Network : agent-3 (PXE)', 'Démarrage réseau, sur agent-3. Les réglages ne sont pas enregistrés.', () => finish('bo:pxe'))],
     ];
