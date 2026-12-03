@@ -137,9 +137,9 @@ footer p + p { margin-top: .5em; }
   </nav>
 
   <div class="stats" role="list" aria-label="En chiffres">
-    <div role="listitem"><b>116</b><span>mises à jour</span></div>
-    <div role="listitem"><b>276 h 00</b><span>du premier au dernier commit</span></div>
-    <div role="listitem"><b>6 492 → 23 514</b><span>lignes dans index.html</span></div>
+    <div role="listitem"><b>117</b><span>mises à jour</span></div>
+    <div role="listitem"><b>276 h 59</b><span>du premier au dernier commit</span></div>
+    <div role="listitem"><b>6 492 → 24 111</b><span>lignes dans index.html</span></div>
     <div role="listitem"><b>0</b><span>ligne relue (stable)</span></div>
   </div>
   <p class="legend"><b class="p">+</b> ajouté · <b class="t">~</b> modifié · <b class="m">−</b> retiré</p>
@@ -147,6 +147,7 @@ footer p + p { margin-top: .5em; }
   <nav class="toc" aria-labelledby="toc-t">
     <h2 id="toc-t">Sommaire</h2>
     <ol>
+      <li><span class="n">#117</span><time datetime="2026-11-04T00:26">00 h 26</time><a href="#mods">Les modules et les pilotes : lsmod, modprobe, lspci, nouveau</a></li>
       <li><span class="n">#116</span><time datetime="2026-11-03T23:27">23 h 27</time><a href="#fsys">Les systèmes de fichiers : mount, df -i, fsck, ln</a></li>
       <li><span class="n">#115</span><time datetime="2026-11-03T22:08">22 h 08</time><a href="#jobs">Le contrôle des tâches : &, Ctrl+Z, fg, bg</a></li>
       <li><span class="n">#114</span><time datetime="2026-11-03T21:19">21 h 19</time><a href="#procsys">/proc et /sys : tout est fichier</a></li>
@@ -266,8 +267,23 @@ footer p + p { margin-top: .5em; }
     </ol>
   </nav>
 
-  <article class="maj latest" id="fsys" aria-labelledby="t116">
-    <p class="meta"><span class="n">#116</span><span class="new">dernière</span><span class="v">alpha 0.116</span><time datetime="2026-11-03T23:27">03 nov. 2026 · 23 h 27</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/a4fc811">a4fc811</a><span>22 658 → 23 514 lignes</span></p>
+  <article class="maj latest" id="mods" aria-labelledby="t117">
+    <p class="meta"><span class="n">#117</span><span class="new">dernière</span><span class="v">alpha 0.117</span><time datetime="2026-11-04T00:26">04 nov. 2026 · 00 h 26</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/8eecd46">8eecd46</a><span>23 514 → 24 111 lignes</span></p>
+    <h2 id="t117"><a href="#mods">Les modules et les pilotes : lsmod, modprobe, lspci, nouveau</a></h2>
+    <ul>
+      <li>lsmod, modinfo, sudo modprobe, sudo rmmod, insmod et /proc/modules : les modules du noyau chargés, leur taille, qui s’en sert. Un module tenu ne se décharge pas (ext4, sous /) ; modprobe -r emporte les dépendances devenues inutiles, insmod ne les charge pas (Unknown symbol in module).</li>
+      <li>lspci -k et lsusb -t : le matériel et son pilote. La carte réseau Realtek (r8169), la carte graphique, les NVMe du RAID 0, la grappe de datacenter ; la clé du parking reste sur le bus USB sans usb_storage, mais n’a plus de disque.</li>
+      <li>sudo rmmod r8169 : enp3s0 disparaît. ping, curl, ssh, apt, npm, git push et Firefaux échouent, les agents n’ont plus d’API (ni de tokens facturés), et un succès caché. sudo modprobe r8169 : trois secondes de négociation, et tout revient.</li>
+      <li>Le pilote NVIDIA marque le noyau (kernel.tainted = 4097, licence NVIDIA, construit par DKMS) ; nvidia-smi. Si un agent « range » /etc/modprobe.d et refait l’initramfs, nouveau prend la carte au démarrage, nvidia répond No such device et le relecteur local s’arrête : blacklist, update-initramfs -u, redémarrage, un succès.</li>
+    </ul>
+    <blockquote>« « NVRM: GPU 0000:01:00.0 is already bound to nouveau. » Un agent a trouvé /etc/modprobe.d inutile. Il n’avait pas tout à fait tort : nouveau est un très bon pilote, pour afficher un terminal. »<cite>l’agent, 00 h 26</cite></blockquote>
+    <div class="shots">
+      <figure><a href="assets/screen-mods.png" title="Voir en grand"><img src="assets/screen-mods.png" width="900" height="540" loading="lazy" alt="Le terminal, sur une RTX 4090 : lspci -k (Kernel driver in use: nvidia), lsmod (la pile nvidia, r8169), kernel.tainted à 4097, puis sudo rmmod r8169 : ping ne résout plus githype.vibe et ip -br a n’a plus d’enp3s0."></a><figcaption>rmmod r8169 : plus de réseau, plus d’agents.</figcaption></figure>
+    </div>
+  </article>
+
+  <article class="maj" id="fsys" aria-labelledby="t116">
+    <p class="meta"><span class="n">#116</span><span class="v">alpha 0.116</span><time datetime="2026-11-03T23:27">03 nov. 2026 · 23 h 27</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/a4fc811">a4fc811</a><span>22 658 → 23 514 lignes</span></p>
     <h2 id="t116"><a href="#fsys">Les systèmes de fichiers : mount, df -i, fsck, ln</a></h2>
     <ul>
       <li>lsblk, blkid, sudo fdisk -l : le disque du PC (sda, nvme0n1, ou quatre NVMe en RAID 0 sous md0), celui de Windows, et une clé USB « trouvée sur le parking » qu’un agent a branchée pour voir. sudo mount /dev/sdc1 /mnt, ou udisksctl mount sans sudo ; umount répond « cible occupée » tant qu’un terminal est dedans. Windows, mal éteint, ne se monte qu’en lecture seule.</li>
