@@ -137,9 +137,9 @@ footer p + p { margin-top: .5em; }
   </nav>
 
   <div class="stats" role="list" aria-label="En chiffres">
-    <div role="listitem"><b>114</b><span>mises à jour</span></div>
-    <div role="listitem"><b>273 h 52</b><span>du premier au dernier commit</span></div>
-    <div role="listitem"><b>6 492 → 22 262</b><span>lignes dans index.html</span></div>
+    <div role="listitem"><b>115</b><span>mises à jour</span></div>
+    <div role="listitem"><b>274 h 41</b><span>du premier au dernier commit</span></div>
+    <div role="listitem"><b>6 492 → 22 658</b><span>lignes dans index.html</span></div>
     <div role="listitem"><b>0</b><span>ligne relue (stable)</span></div>
   </div>
   <p class="legend"><b class="p">+</b> ajouté · <b class="t">~</b> modifié · <b class="m">−</b> retiré</p>
@@ -147,6 +147,7 @@ footer p + p { margin-top: .5em; }
   <nav class="toc" aria-labelledby="toc-t">
     <h2 id="toc-t">Sommaire</h2>
     <ol>
+      <li><span class="n">#115</span><time datetime="2026-11-03T22:08">22 h 08</time><a href="#jobs">Le contrôle des tâches : &, Ctrl+Z, fg, bg</a></li>
       <li><span class="n">#114</span><time datetime="2026-11-03T21:19">21 h 19</time><a href="#procsys">/proc et /sys : tout est fichier</a></li>
       <li><span class="n">#113</span><time datetime="2026-11-03T20:20">20 h 20</time><a href="#dmesg">dmesg : le journal du noyau</a></li>
       <li><span class="n">#112</span><time datetime="2026-11-03T00:10">00 h 10</time><a href="#captchat">CAPTCHAT : les sites de Firefaux veulent savoir si vous êtes un agent</a></li>
@@ -264,8 +265,23 @@ footer p + p { margin-top: .5em; }
     </ol>
   </nav>
 
-  <article class="maj latest" id="procsys" aria-labelledby="t114">
-    <p class="meta"><span class="n">#114</span><span class="new">dernière</span><span class="v">alpha 0.114</span><time datetime="2026-11-03T21:19">03 nov. 2026 · 21 h 19</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/1476a6f">1476a6f</a><span>21 666 → 22 262 lignes</span></p>
+  <article class="maj latest" id="jobs" aria-labelledby="t115">
+    <p class="meta"><span class="n">#115</span><span class="new">dernière</span><span class="v">alpha 0.115</span><time datetime="2026-11-03T22:08">03 nov. 2026 · 22 h 08</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/8b98602">8b98602</a><span>22 262 → 22 658 lignes</span></p>
+    <h2 id="t115"><a href="#jobs">Le contrôle des tâches : &, Ctrl+Z, fg, bg</a></h2>
+    <ul>
+      <li>Une commande en fond : sleep 30 &. zsh répond [1] et son PID, le terminal reste à vous, et annonce « [1]  + done » dès qu’elle finit (exit 1 si elle a échoué). jobs les liste, ps les montre dans votre terminal, avec zsh pour parent.</li>
+      <li>Ctrl+Z suspend la commande au premier plan (zsh: suspended, l’état T dans ps) ; fg la ramène, bg la relance derrière, %1 et %sleep la désignent, kill %1 lui parle (-STOP, -CONT). vim &, top & ou less & se suspendent aussitôt : ils veulent l’écran.</li>
+      <li>Fermer un terminal envoie SIGHUP à ses tâches. nohup les en protège (la sortie va dans nohup.out), disown aussi, après coup : elles continuent, adoptées par init. exit avec des tâches en cours : zsh prévient une fois, comme le vrai.</li>
+      <li>nice et renice : la priorité, de -20 à 19, dans la colonne NI de ps et de htop. Sans root, une priorité ne fait que baisser. Un agent renicé à 19 travaille trois fois moins vite ; pour lui rendre sa place, il faut sudo.</li>
+    </ul>
+    <blockquote>« « zsh: you have running jobs. » Le deuxième exit, lui, ne prévient plus. Seule la tâche lancée avec nohup a survécu : init l’a adoptée sans poser de question. »<cite>l’agent, 22 h 08</cite></blockquote>
+    <div class="shots">
+      <figure><a href="assets/screen-jobs.png" title="Voir en grand"><img src="assets/screen-jobs.png" width="900" height="540" loading="lazy" alt="Le terminal : sleep 30 & en fond ([1] et son PID), nohup nice -n 19 sleep 300 & (la sortie part dans nohup.out), sleep 60 suspendu par Ctrl+Z (^Z, zsh: suspended), jobs -l (running, suspended, la tâche courante marquée +), ps -o pid,ni,stat,cmd (NI 19, les états S, SN et T), puis kill %1 : terminated."></a><figcaption>Ctrl+Z : la tâche attend son fg.</figcaption></figure>
+    </div>
+  </article>
+
+  <article class="maj" id="procsys" aria-labelledby="t114">
+    <p class="meta"><span class="n">#114</span><span class="v">alpha 0.114</span><time datetime="2026-11-03T21:19">03 nov. 2026 · 21 h 19</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/1476a6f">1476a6f</a><span>21 666 → 22 262 lignes</span></p>
     <h2 id="t114"><a href="#procsys">/proc et /sys : tout est fichier</a></h2>
     <ul>
       <li>/proc s’anime : la mémoire (les chiffres de free), le processeur installé (un bloc par thread), la charge, l’uptime, les interruptions (le clavier compte vos touches). Et un dossier par processus : son état, sa ligne de commande, ses fichiers ouverts. /proc/self, c’est le processus qui lit.</li>
