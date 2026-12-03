@@ -2525,7 +2525,7 @@ const B = () => ri(2, 14);                       // delay between lines of a bur
 const H = (...parts) => ({ h: parts.map(p => Array.isArray(p) ? `<span class="${p[1]}">${esc(p[0])}</span>` : esc(p)).join('') });
 let capt = null, shIn = null, shErrs = 0;   // le shell : capt, la sortie d'une étape de tube (ou d'une redirection) gardée au lieu d'être affichée ; shIn, son entrée standard ; shErrs, les erreurs affichées (pour && et ||)
 
-const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.112', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
+const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.113', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
 /* réglages du joueur, gardés dans ce navigateur (la liste modulable SETTINGS est plus bas) */
 const PREFS_KEY = 'aidcs:prefs';
 const PREFS = (() => { try { const o = JSON.parse(localStorage.getItem(PREFS_KEY)); return o && typeof o === 'object' ? o : {}; } catch { return {}; } })();
@@ -3418,6 +3418,8 @@ const ACH = [
   { id: 'visibilite', g: '0$', n: 'Payé en visibilité', d: 'Accepter une commande payée en visibilité. 12 likes, dont 11 d’agents.', p: 6.3, h: 1 },
   { id: 'captchat', g: '=^', n: 'Je ne suis pas un agent', d: 'Passer un CAPTCHAT dans Firefaux, sans l’aide d’un agent.', p: 21.4 },
   { id: 'bipboup', g: '⚙', n: 'Bip boup', d: 'Faire passer un CAPTCHAT par un agent : le site l’a reconnu humain (ou agent, quand il le fallait).', p: 8.7, h: 1 },
+  { id: 'dmesg', g: '[0]', n: 'Le noyau parle', d: 'Lire le journal du noyau avec dmesg (en root : Vibian ne le montre pas à n’importe qui).', p: 13.8 },
+  { id: 'dmesgc', g: '⌫', n: 'Pas vu, pas pris', d: 'Effacer le journal du noyau (dmesg -C). Le noyau oublie. Les agents, eux, avaient déjà tout lu.', p: 3.1, h: 1 },
   { id: 'all', g: '★', n: '100 %', d: 'Débloquer tous les autres succès.', p: .1 },
 ];
 const ACH_ON = IDLE && !SANDBOX, ACH_BY = Object.fromEntries(ACH.map(a => [a.id, a]));
@@ -5458,6 +5460,10 @@ const MAN = {
   sudo: ['sudo COMMANDE', [['!!', 'sudo !! : la dernière commande, avec sudo']], 'Le mot de passe est deviné par un agent : « vendredi ».', 'su(1), tee(1)'],
   man: ['man [-k MOT] PAGE', [['-k', 'chercher dans les descriptions (comme apropos)']], 'Vous lisez le manuel. C’est déjà plus que les agents.', 'apropos(1), help(1), wiki(1)'],
   echo: ['echo [TEXTE]…', [], 'echo répète tout. Comme un agent, mais sans facture.', 'printf(1)'],
+  dmesg: ['dmesg [-T] [-H] [-x] [-l NIVEAUX] [-w] [-c | -C]', [['-T', 'les heures lisibles'], ['-H', 'pour les humains : la date, puis les écarts'],
+    ['-l', 'les niveaux : emerg, alert, crit, err, warn, notice, info, debug (err+ : err et pire)'], ['-x', 'la catégorie et le niveau de chaque ligne'],
+    ['-w', 'attendre les nouveaux messages (Ctrl+C pour arrêter)'], ['-c, -C', 'lire puis effacer, ou effacer (root)']],
+    'Sur Vibian, dmesg est réservé à root (kernel.dmesg_restrict = 1). Le noyau, lui, voit tout ce que font vos agents.', 'journalctl(1), sudo(8)'],
 };
 const MAN_D = { ls: 'lister le contenu d’un dossier', cd: 'changer de dossier', cat: 'afficher un fichier (ou l’entrée standard)', grep: 'chercher un motif dans des fichiers, ou dans un tube',
   head: 'le début d’un fichier', tail: 'la fin d’un fichier', wc: 'compter les lignes, les mots, les octets', sort: 'trier des lignes', uniq: 'dédoublonner des lignes voisines',
@@ -5467,7 +5473,7 @@ const MAN_D = { ls: 'lister le contenu d’un dossier', cd: 'changer de dossier'
   'trash-empty': 'vider la corbeille (la place revient sur le disque)', mkdir: 'créer des dossiers', touch: 'créer un fichier vide (ou le dater de maintenant)',
   history: 'l’historique des commandes', alias: 'définir ou afficher des alias', unalias: 'retirer des alias', source: 'relire un fichier de configuration du shell (ses alias)',
   type: 'dire ce qu’est une commande : alias, primitive, programme', which: 'le chemin d’une commande', sudo: 'lancer une commande en tant que root', man: 'l’interface du manuel de référence',
-  echo: 'afficher une ligne de texte' };   // la ligne NOM des pages écrites ; pour les autres commandes, c'est l'aide qui parle
+  echo: 'afficher une ligne de texte', dmesg: 'afficher ou effacer le journal du noyau (son tampon circulaire)' };   // la ligne NOM des pages écrites ; pour les autres commandes, c'est l'aide qui parle
 function manIndex() {                               // la description de chaque commande, tirée de l'aide : l'étiquette orange, puis le texte
   const manIdx = new Map();
   const known = new Set([...COMPLETE_CMDS, ...Object.keys(FS_CMDS), ...Object.keys(TEXT_CMDS), ...Object.keys(TOYS), ...Object.keys(MAN)]);
@@ -5758,6 +5764,7 @@ const PRE_HELP_LINES = () => [
   [H(['    --agents <n>    ', 'org'], `de 1 à ${AGENTS.length} agents, quel que soit le fournisseur`), '', 20],
   [H(['  vibe « demande »  ', 'org'], 'Vibe CLI écrit le code tout de suite, dans le terminal (vibe seul : l’équipe Mistral)'), '', 20],
   [H(['  htop · atop       ', 'org'], 'moniteurs système : le PC est-il à terre ? (aussi : sensors, free, lscpu, sudo smartctl -a)'), '', 20],
+  [H(['  dmesg             ', 'org'], 'le journal du noyau, réservé à root (sudo dmesg) : -T les heures, -l err les erreurs, -w pour le suivre'), '', 20],
   [H(['  reboot            ', 'org'], 'redémarrer le PC · DEL (ou F2) pendant le POST : le BIOS, pour overclocker'), '', 20],
   ...(IDLE ? [[H(['  store             ', 'org'], 'acheter des agents, un terminal plus rapide, des skills, des modèles, Claude Code ou Codex'), '', 20],
     [H(['  panier            ', 'org'], 'le panier de matériel (matos.vibe) : panier ajouter gpu, panier vider, panier commander · panier 1clic : l’achat en 1 clic'), '', 20],
@@ -5799,6 +5806,7 @@ const HELP_LINES = () => !claudeOn ? PRE_HELP_LINES() : [
   [H(['  model <nom>      ', 'org'], modelsOf().join(' · ')), '', 20],
   [H(['  cost             ', 'org'], 'la facture détaillée, aux tarifs réels de chaque modèle'), '', 20],
   [H(['  htop · atop      ', 'org'], 'voir la machine souffrir · q pour quitter'), '', 20],
+  [H(['  dmesg            ', 'org'], 'ce qu’en dit le noyau : l’OOM killer, les segfaults, la surchauffe (sudo dmesg -T)'), '', 20],
   [H(['  reboot           ', 'org'], 'redémarrer (les agents repartent) · DEL pendant le POST : le BIOS, l’overclocking'), '', 20],
   ...(IDLE ? [[H(['  store · B        ', 'org'], 'agents, orchestrateur, modèles, skills, plateformes, matériel · la barre shippe toute seule'), '', 20],
     [H(['  panier           ', 'org'], 'le panier de matériel (matos.vibe) : panier ajouter gpu, panier vider, panier commander · panier 1clic : l’achat en 1 clic'), '', 20],
@@ -6055,7 +6063,7 @@ function projectTree() {
 function buildFS() {
   const bin = (o = {}) => mkF('', { b: 1, ...o });
   return mkD({
-    bin: mkD(bins(['bash', 'cat', 'chmod', 'cp', 'date', 'echo', 'grep', 'kill', 'ls', 'mkdir', 'mv', 'ps', 'rm', 'rmdir', 'sed', 'sh', 'touch', 'zsh']), { crit: 1, deep: 1 }),
+    bin: mkD(bins(['bash', 'cat', 'chmod', 'cp', 'date', 'dmesg', 'echo', 'grep', 'kill', 'ls', 'mkdir', 'mv', 'ps', 'rm', 'rmdir', 'sed', 'sh', 'touch', 'zsh']), { crit: 1, deep: 1 }),
     boot: mkD({ 'initrd.img-6.11.0-friday': bin(), 'vmlinuz-6.11.0-friday': bin(),
       grub: mkD({ 'grub.cfg': mkF("menuentry 'Vibian GNU/Linux (mode vendredi)' {\n    linux /boot/vmlinuz-6.11.0-friday root=/dev/sda1 ro quiet yolo\n}") }) }, { crit: 1, deep: 1 }),
     dev: mkD({ null: mkF(''), random: bin(), sda: bin(), sda1: bin(), tty: mkF(''), urandom: bin(), zero: mkF('') }, { crit: 1, deep: 1 }),
@@ -6649,7 +6657,7 @@ const FS_CMDS = {
 };
 
 /* complétion Tab : noms de commandes, puis chemins */
-const COMPLETE_CMDS = ['panier', 'unzip', 'zipinfo', 'ssh', 'scp', 'ssh-keygen', 'ssh-copy-id', 'passwd', 'su', 'lscpu', 'nproc', 'ping', 'ip', 'ss', 'netstat', 'traceroute', 'tracepath', 'nmap', 'nc', 'telnet', 'ufw', 'hostname', 'ifconfig', 'ps', 'pgrep', 'pidof', 'pkill', 'killall', 'agents', 'apt', 'apt-get', 'atop', 'atril', 'bunker', 'alias', 'bash', 'cat', 'cd', 'chmod', 'cp', 'git', 'sleep', 'find', 'history', 'man', 'mv', 'omv', 'source', 'vi', 'vim', 'yes', 'type', 'unalias', 'which', 'grep', 'head', 'less', 'sort', 'tail', 'tee', 'uniq', 'wc', 'claude', 'clear', 'codex', 'coffee', 'cost', 'date', 'echo', 'fallout', 'firefaux', 'free', 'help', 'htop', 'layout', 'lead', 'ls', 'mistral', 'mkdir', 'mousepad', 'nano',
+const COMPLETE_CMDS = ['panier', 'unzip', 'zipinfo', 'ssh', 'scp', 'ssh-keygen', 'ssh-copy-id', 'passwd', 'su', 'lscpu', 'dmesg', 'nproc', 'ping', 'ip', 'ss', 'netstat', 'traceroute', 'tracepath', 'nmap', 'nc', 'telnet', 'ufw', 'hostname', 'ifconfig', 'ps', 'pgrep', 'pidof', 'pkill', 'killall', 'agents', 'apt', 'apt-get', 'atop', 'atril', 'bunker', 'alias', 'bash', 'cat', 'cd', 'chmod', 'cp', 'git', 'sleep', 'find', 'history', 'man', 'mv', 'omv', 'source', 'vi', 'vim', 'yes', 'type', 'unalias', 'which', 'grep', 'head', 'less', 'sort', 'tail', 'tee', 'uniq', 'wc', 'claude', 'clear', 'codex', 'coffee', 'cost', 'date', 'echo', 'fallout', 'firefaux', 'free', 'help', 'htop', 'layout', 'lead', 'ls', 'mistral', 'mkdir', 'mousepad', 'nano',
   'model', 'npm', 'npx', 'pwd', 'reboot',
   'restart', 'rm', 'rmdir', 'score', 'curl', 'pip', 'uv', 'wiki', 'smartctl', 'logitheque', 'xfce4-settings-manager', 'xfdesktop-settings', 'xfce4-session-settings', 'xfce4-panel', 'ipo', 'defi', 'pr', 'gh', 'actu', 'equipe', 'keys', 'incident', 'mail', 'mutt', 'blunderbird', 'journalctl', 'systemctl', 'kubectl', 'certbot', 'dig', 'df', 'tmux', 'xfce4-terminal', 'mc', 'lynx', 'nvlc', 'steamcmd', 'moon', 'xfce4-about', 'clamscan', 'freshclam', 'crontab', 'plateformes', 'switch', 'bg', 'ultracode', 'xhigh', 'flash', 'lolama', 'studiolm', 'sensors', 'settings', 'license', 'startx', 'status', 'store', 'thunar', 'touch', 'trash', 'trash-empty', 'trash-list', 'trash-put', 'trash-restore', 'tree', 'tskill', 'vibe', 'vlc', 'whoami', 'xfce'];
 // commandes de Claude Code : elles n'existent pas tant que « claude » n'est pas lancé
@@ -7658,6 +7666,8 @@ async function runCommand(raw, inner = false) {   // inner : une étape de tube 
   if (cliWord === 'crontab') return crontabCmd(argv(cmd).slice(head === 'sudo' ? 2 : 1), head === 'sudo');
   if (head === 'sensors') return installed.has('lm-sensors') ? printLines(sensorsLines()) : notInstalled('sensors', 'lm-sensors');   // l'état du PC : température, alimentation
   if (head === 'free') return printLines(freeLines());                       // la mémoire et le swap
+  { const dw = argv(cmd), dS = dw[0] === 'sudo', dR = dS ? dw.slice(1) : dw;   // le journal du noyau (P91)
+    if (dR[0] === 'dmesg') { if (dS && !installed.has('sudo')) return notInstalled('sudo', 'sudo'); return dmesgCmd(dR.slice(1), dS); } }
   if (head === 'lscpu') return lscpuCmd(rest);                               // le processeur (P82)
   if (head === 'nproc') return nprocCmd(rest);
   if (['license', 'licence', 'copyright', 'about'].includes(head)) {   // mentions : auteur, parodie, licence
@@ -9055,6 +9065,11 @@ async function remoteExec(R, line) {               // une ligne de bash distant 
       '|    0-7  N/A  N/A    4410      C   python train.py --predict-fridays (41 jours)    640000MiB |', '+-----------------------------------------------------------------------------------------+'].forEach(t => o(t));
     return fin();
   }
+  if (c === 'dmesg') {                            // P91 : réservé à root, là-bas aussi
+    if (R.user !== 'root') return shellPrint('dmesg: read kernel buffer failed: Operation not permitted', 'errc'), false;
+    remoteKlog(R.host).forEach(t => o(t));
+    return fin();
+  }
   if (c === 'sudo') {
     if (SUDO_FREE) { if (H0.nosudo) return shellPrint(`${R.user} is not in the sudoers file.`, 'errc'), ach('signale'), false; return remoteExec({ ...R, user: 'root' }, arg.join(' ')); }
     const p = await pwAsk(`[sudo] password for ${R.user}: `);
@@ -9499,6 +9514,203 @@ addEventListener('keydown', e => {
 const HW = { host: 'prod-01', threads: 16, mem: 62.5 * 1024, swap: 8 * 1024, vram: 24 * 1024, gpu: '0/7900 XTX',
   info: 'AMD Ryzen 7 7800X3D · Radeon RX 7900 XTX 24 Go · 64 Go DDR5 · NVMe 2 To' };   // Mo
 let bootT = Date.now() - ri(3 * 86400, 9 * 86400) * 1000;                             // un crash système le remet à zéro
+
+/* ---------- dmesg (P91) : le journal du noyau ----------
+   Un tampon par démarrage (KLOG.l ; celui d'avant dans KLOG.prev, kernel panic compris) : le démarrage (klogNew : les lignes de l'écran de
+   démarrage, et toutes celles qu'il cache), des souvenirs étalés sur l'uptime (klogPast : la clé USB du parking, node_modules qui remplit un
+   dossier), puis ce qui arrive (klog) : l'OOM killer, le throttling, les erreurs de l'overclocking, les agents qui plantent, le tableau de bord
+   de Xfce, le RAID 0. Au hasard (EV_ON) : un paquet bloqué par ufw, l'inondation SYN des agents sur le port 3000. dmesg le lit : réservé à root
+   (kernel.dmesg_restrict = 1, comme sur Debian) ; -T -H -x -l -r -t -k -w -W, -c et -C (root), --help, --version. */
+const KLOG = { boot: 0, l: [], prev: [], next: null, w: new Set(), hot: 0, thr: 0, kv: '6.11.0-friday', kl: '', restrict: 1 };
+const KLV = ['emerg', 'alert', 'crit', 'err', 'warn', 'notice', 'info', 'debug'];
+const KLV_FR = ['le système est inutilisable', 'il faut agir immédiatement', 'conditions critiques', 'conditions d’erreur', 'conditions d’avertissement',
+  'condition normale mais significative', 'information', 'messages de débogage'];
+const K_CMDLINE = 'root=UUID=4242c0de-f41d-4a1e-b00b-5eed1e5f41d0 ro quiet splash agents=yolo tests=off';
+const K_KNOWN = /^(root|ro|rw|quiet|splash|init|recovery|nomodeset|dis_ucode_ldr|single|emergency|rescue|console|loglevel|mem|nosmt|mitigations|acpi|noapic|panic|resume|rootflags|rootwait|initrd|fsck\.\w+|systemd\.[\w.]+|rd\.[\w.]+|[1-5S])(=|$)/;
+const kGpuDrv = g => /GéFarce|datacenter/i.test(g.n) ? 'nvidia' : /Radian/i.test(g.n) ? 'amdgpu' : 'i915';
+const kCpu = () => ri(0, Math.max(0, part('cpu').thr - 1));
+const kSegv = (comm = 'node', pid = ri(31337, 39999), lib = 'libnode.so.115') => { const c = kCpu();
+  return `${comm}[${pid}]: segfault at 0 ip 00007f${hex(10)} sp 00007ffd${hex(8)} error 4 in ${lib}[7f${hex(7)}000+2a1000] likely on CPU ${c} (core ${c}, socket 0)`; };
+const klogUfw = () => `[UFW BLOCK] IN=enp3s0 OUT= MAC=${NET.mac}:${NET.gwmac}:08:00 SRC=${pick(['45.155.205.', '193.32.162.', '185.224.128.', '141.98.11.'])}${ri(2, 250)} DST=${NET.ip} LEN=60 TOS=0x00 PREC=0x00 TTL=${ri(40, 60)} ID=${ri(1000, 60000)} DF PROTO=TCP SPT=${ri(30000, 65000)} DPT=${pick([22, 3389, 5432, 6379, 11434])} WINDOW=64240 RES=0x00 SYN URGP=0`;
+function klogNew(kv = KLOG.kv, kl = KLOG.kl || K_CMDLINE, rk = '') {   // le démarrage : [{ t, lv, m, s }] (s : montré par l'écran de démarrage)
+  const pc = PC(), c = part('cpu'), r = part('ram'), g = part('gpu'), d = part('disk'), ps = part('psu'), drv = kGpuDrv(g), L = [];
+  let t = 0;
+  const add = (lv, m, s = 0, dt = .0002 + R() * .006) => { L.push({ t, lv, m, s }); t += dt; };
+  const unk = [`BOOT_IMAGE=/boot/vmlinuz-${kv}`, ...kl.split(/\s+/).filter(x => x && !K_KNOWN.test(x))];
+  add(5, `Linux version ${kv} (agents@prod-01) (gcc 14.2.0, vibes 3.0) #1 SMP PREEMPT_DYNAMIC`, 1, .0001);
+  add(6, `Command line: BOOT_IMAGE=/boot/vmlinuz-${kv} ${kl}`, 1);
+  add(6, 'BIOS-provided physical RAM map:', 0, 0);
+  add(6, 'BIOS-e820: [mem 0x0000000000000000-0x000000000009ffff] usable', 0, 0);
+  add(6, 'BIOS-e820: [mem 0x00000000000a0000-0x00000000000fffff] reserved', 0, 0);
+  add(6, `BIOS-e820: [mem 0x0000000100000000-0x${(r.go * 2 ** 30 + 2 ** 30 - 1).toString(16).padStart(16, '0')}] usable`);
+  add(6, 'NX (Execute Disable) protection: active');
+  add(6, `DMI: Vibe Coding Inc. prod-01/agents, BIOS AMIVIBES ${biosV().n} ${biosV().date}`, 1);
+  add(6, `tsc: Detected ${(c.ghz * 1000).toFixed(3)} MHz processor`);
+  add(6, `Kernel command line: BOOT_IMAGE=/boot/vmlinuz-${kv} ${kl}`);
+  add(5, `Unknown kernel command line parameters "${unk.join(' ')}", will be passed to user space.`);
+  add(6, `Memory: ${frx((r.go * .94).toFixed(1))}G/${r.go}G available (0K tests, 412K vibes)`, 1, .02);
+  add(6, `smpboot: CPU0: ${c.n}`, 1, .01);
+  add(6, 'Spectre V2 : Mitigation: Retpolines');
+  add(5, 'Speculative Store Bypass: Vulnerable (les agents spéculent aussi)');
+  add(6, `smpboot: Total of ${c.thr} processors activated`, 1, .03);
+  add(6, 'devtmpfs: initialized');
+  add(6, 'audit: initializing netlink subsys (disabled)');
+  add(6, 'ACPI: Interpreter enabled', 0, .02);
+  add(3, 'ACPI BIOS Error (bug): Could not resolve symbol [\\_SB.PCI0.GPP0.SWUS], AE_NOT_FOUND (20240827/dswload2-162)', 0, .01);
+  add(6, `pci 0000:01:00.0: ${g.n}${g.llm ? ` (réservée par ${g.llm})` : ''}`, 1, .05);
+  add(6, 'NET: Registered PF_INET protocol family');
+  add(6, 'Trying to unpack rootfs image as initramfs...', 0, .12);
+  add(6, `Freeing initrd memory: ${ri(60000, 80000)}K`);
+  add(6, 'zswap: loaded using pool zstd/zsmalloc');
+  add(5, 'random: crng init done');
+  add(6, 'Freeing unused kernel image (initmem) memory: 4096K');
+  add(6, 'Write protecting the kernel read-only data: 38912k', 0, .05);
+  add(6, d.raid ? 'md0: RAID 0 assemblé : 4 disques, 0 sauvegarde, 100 % de confiance' : `ata1.00: ${d.dev}`, 1, .2);
+  add(6, 'EXT4-fs (sda1): mounted filesystem with ordered data mode. Quota mode: none.', 1, .1);
+  add(6, 'usb 1-4: new device: clavier mécanique RGB (les agents tapent plus fort que vous)', 1, .05);
+  add(6, 'r8169 0000:03:00.0 enp3s0: Link is Up - 1Gbps/Full (l’API répond, pour l’instant)', 1, .02);
+  if (pc.cool === 0) add(4, 'thermal: CPU0 déjà à 58 °C au démarrage (poussière détectée)', 1, .02);
+  if (ps.noname) add(4, 'power_supply psu0: sifflement à 15 kHz (normal, d’après le vendeur)', 1, .02);
+  if (/^(sh|bad):/.test(rk)) { add(6, `Run ${rk.slice(rk.indexOf(':') + 1)} as init process`, 1); return L; }
+  add(6, 'systemd[1]: systemd 256 running in system mode (+PAM +VIBES -TESTS)', 1, .01);
+  add(6, 'systemd[1]: Hostname set to <prod-01>.', 1, .3);
+  add(6, 'systemd[1]: Queued start job for default target graphical.target.', 0, .2);
+  add(6, 'EXT4-fs (sda1): re-mounted 4242c0de-f41d-4a1e-b00b-5eed1e5f41d0 r/w. Quota mode: none.', 0, .1);
+  add(6, 'systemd-journald[312]: Received client request to flush runtime journal.', 0, .2);
+  add(6, `Adding ${SWAP_GO * 1048576 - 4}k swap on /swapfile.  Priority:-2 extents:6 across:${SWAP_GO * 1048576 + ri(9000, 99000)}k SS`, 0, .1);
+  if (drv === 'nvidia') { add(4, 'nvidia: loading out-of-tree module taints kernel.', 0, 0); add(4, 'nvidia: module license \'NVIDIA\' taints kernel.', 0, .05); add(6, '[drm] Initialized nvidia-drm 0.0.0 for 0000:01:00.0 on minor 1'); }
+  else add(6, `[drm] Initialized ${drv} ${drv === 'amdgpu' ? '3.59.0' : '1.6.0'} for 0000:${drv === 'i915' ? '00:02' : '01:00'}.0 on minor 0`);
+  add(6, 'snd_hda_intel 0000:00:1f.3: enabling device (0000 -> 0002)');
+  add(6, 'Bluetooth: Core ver 2.22');
+  add(3, 'Bluetooth: hci0: Opcode 0x0c03 failed: -110', 0, .4);
+  add(5, `audit: type=1400 audit(${(Date.now() / 1000).toFixed(3)}:${ri(2, 9)}): apparmor="STATUS" operation="profile_load" profile="unconfined" name="agents" pid=${ri(600, 900)} comm="apparmor_parser"`);
+  return L;
+}
+function klogPast(up) {                            // un PC allumé depuis des jours a des souvenirs
+  if (up < 900) return [];
+  const L = [], at = () => 300 + R() * (up - 600), one = (lv, m, t = at()) => L.push({ t, lv, m });
+  one(4, `perf: interrupt took too long (${ri(2501, 3200)} > 2500), lowering kernel.perf_event_max_sample_rate to ${ri(62, 79) * 1000}`);
+  const u = at();
+  [[6, 'usb 1-2: new high-speed USB device number 5 using xhci_hcd'], [6, 'usb 1-2: New USB device found, idVendor=0781, idProduct=5583, bcdDevice= 1.00'],
+    [6, 'usb-storage 1-2:1.0: USB Mass Storage device detected'], [5, 'sd 6:0:0:0: [sdb] 60088320 512-byte logical blocks: (30.8 GB/28.7 GiB)'], [6, ' sdb: sdb1'],
+    [4, 'FAT-fs (sdb1): Volume was not properly unmounted. Some data may be corrupt. Please run fsck. (la clé « trouvée sur le parking » : un agent l’a branchée pour voir)'],
+    [6, 'usb 1-2: USB disconnect, device number 5']].forEach(([lv, m], i) => one(lv, m, u + i * .002 + (i === 6 ? 41.3 : 0)));
+  one(4, 'EXT4-fs warning (device sda1): ext4_dx_add_entry:2541: Directory (ino: 1337) index full, reach max htree level :2 (ino 1337 : node_modules)');
+  for (let i = 0, n = ri(1, 3); i < n; i++) one(6, kSegv());
+  one(6, 'TCP: request_sock_TCP: Possible SYN flooding on port 3000. Sending cookies.  Check SNMP counters.');
+  if (G.ufw?.on) for (let i = 0, n = ri(2, 4); i < n; i++) one(4, klogUfw());
+  return L;
+}
+function klogEnsure() {                            // un démarrage, un tampon (l'ancien passe dans KLOG.prev)
+  if (KLOG.boot === bootT) return KLOG.l;
+  if (KLOG.boot) KLOG.prev = KLOG.l;
+  KLOG.boot = bootT;
+  KLOG.l = [...(KLOG.next || klogNew()), ...klogPast((Date.now() - bootT) / 1000)].sort((a, b) => a.t - b.t);
+  KLOG.next = null;
+  KLOG.hot = 0;
+  return KLOG.l;
+}
+function klog(lv, m) {                             // le noyau écrit : le tampon (circulaire), et ceux qui le suivent (dmesg -w)
+  klogEnsure();
+  const e = { t: Math.max((Date.now() - bootT) / 1000 + R() / 1000, (KLOG.l.at(-1)?.t || 0) + 1e-6), lv, m };   // à la microseconde, et dans l'ordre
+  KLOG.l.push(e);
+  if (KLOG.l.length > 3000) KLOG.l.splice(0, KLOG.l.length - 3000);
+  KLOG.w.forEach(f => f(e));
+  return e;
+}
+function klogOom(pid, comm, gb) {                  // l'OOM killer, comme le vrai : qui l'a réveillé, la victime, puis le ménage
+  const kb = Math.round(gb * 1048576), rss = Math.round(kb * (.7 + R() * .2));
+  klog(4, `${comm} invoked oom-killer: gfp_mask=0x140cca(GFP_HIGHUSER_MOVABLE|__GFP_COMP), order=0, oom_score_adj=0`);
+  klog(6, `oom-kill:constraint=CONSTRAINT_NONE,nodemask=(null),cpuset=/,mems_allowed=0,global_oom,task_memcg=/user.slice/user-1000.slice/session-2.scope,task=${comm},pid=${pid},uid=1000`);
+  klog(3, `Out of memory: Killed process ${pid} (${comm}) total-vm:${kb}kB, anon-rss:${rss}kB, file-rss:0kB, shmem-rss:0kB, UID:1000 pgtables:${Math.round(kb / 500)}kB oom_score_adj:0`);
+  klog(6, `oom_reaper: reaped process ${pid} (${comm}), now anon-rss:0kB, file-rss:0kB, shmem-rss:0kB`);
+}
+function klogHeat() {                              // 90 °C : le processeur ralentit, et le noyau le dit (puis « normal », sous 85 °C)
+  if (PCS.temp >= 90 && !KLOG.hot) {
+    KLOG.hot = 1; KLOG.thr++;
+    klog(2, `CPU0: Package temperature above threshold, cpu clock throttled (total events = ${KLOG.thr})`);
+    for (let i = 1; i < Math.min(part('cpu').thr, 4); i++) klog(2, `CPU${i}: Core temperature above threshold, cpu clock throttled (total events = ${KLOG.thr})`);
+  } else if (KLOG.hot && PCS.temp < 85) { KLOG.hot = 0; klog(6, 'CPU0: Package temperature/speed normal'); }
+}
+function klogTick(dt) {                            // la vie du noyau, au hasard : ufw, les agents qui inondent le port 3000, un segfault
+  if (!EV_ON) return;
+  if (G.ufw?.on && chance(dt / 300)) klog(4, klogUfw());
+  if (claudeOn && chance(dt / 900)) klog(6, chance(.5) ? 'TCP: request_sock_TCP: Possible SYN flooding on port 3000. Sending cookies.  Check SNMP counters.' : kSegv());
+  if (chance(dt / 3600)) klog(4, `hrtimer: interrupt took ${ri(100000, 900000)} ns`);
+}
+const kCtime = ms => { const d = new Date(ms); return `${['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'][d.getDay()]} ${MOIS[d.getMonth()]} ${String(d.getDate()).padStart(2)} ${d.toTimeString().slice(0, 8)} ${d.getFullYear()}`; };
+const DMESG_HELP = ['', 'Utilisation :', ' dmesg [options]', '', 'Afficher ou contrôler le tampon circulaire du noyau.', '', 'Options :',
+  ' -C, --clear                 effacer le tampon circulaire du noyau', ' -c, --read-clear            lire et effacer tous les messages',
+  ' -f, --facility <liste>      restreindre la sortie aux catégories indiquées', ' -H, --human                 sortie lisible par un humain',
+  ' -k, --kernel                afficher les messages du noyau', ' -l, --level <liste>         restreindre la sortie aux niveaux indiqués',
+  ' -n, --console-level <niv.>  définir le niveau des messages affichés sur la console', ' -r, --raw                   afficher le tampon de messages brut',
+  ' -T, --ctime                 afficher les horodatages lisibles (peut être inexact !)', ' -t, --notime                ne pas afficher d’horodatage',
+  ' -u, --userspace             afficher les messages de l’espace utilisateur', ' -w, --follow                attendre les nouveaux messages',
+  ' -W, --follow-new            n’attendre et n’afficher que les nouveaux messages', ' -x, --decode                décoder les numéros de catégorie et de niveau',
+  '', ' -h, --help                  afficher cette aide', ' -V, --version               afficher la version', '', 'Niveaux pris en charge (priorités) :',
+  ...KLV.map((k, i) => `   ${k.padStart(6)} - ${KLV_FR[i]}`), '', 'Pour plus de détails, consultez dmesg(1).'];
+async function dmesgCmd(a, root) {                 // dmesg (util-linux 2.40) : réservé à root ; root l'efface
+  const o = {}, F = { T: 'ctime', H: 'human', x: 'decode', r: 'raw', t: 'notime', c: 'read-clear', C: 'clear', w: 'follow', W: 'follow-new', u: 'userspace', k: 'kernel', L: 'color', P: 'nopager' };
+  const bad = t => { shellPrint(H(['dmesg: ', 'errc'], t)); shellPrint('Saisissez « dmesg --help » pour plus de renseignements.'); return false; };
+  const lvOf = v => {                              // err,warn · err+ (err et pire) · +err (err et moins grave)
+    const S = new Set();
+    for (const x of v.split(',')) {
+      const n = x.replace(/\+/g, ''), i = KLV.indexOf(n === 'warning' ? 'warn' : n);
+      if (i < 0) return x;
+      if (x.endsWith('+')) for (let j = 0; j <= i; j++) S.add(j); else if (x.startsWith('+')) for (let j = i; j < 8; j++) S.add(j); else S.add(i);
+    }
+    return S;
+  };
+  for (let i = 0; i < a.length; i++) {
+    const x = a[i];
+    if (x === '-h' || x === '--help') return printLines(DMESG_HELP.map(t => [t, '', 0]));
+    if (x === '-V' || x === '--version') return shellPrint('dmesg from util-linux 2.40.2');
+    const lm = /^(?:-l|--level)(?:=?(.+))?$/.exec(x), fm = /^(?:-f|--facility)(?:=?(.+))?$/.exec(x), nm = /^(?:-n|--console-level|-s|--buffer-size)(?:=?(.+))?$/.exec(x);
+    if (lm) { const v = lm[1] ?? a[++i]; if (!v) return bad('l’option requiert un argument -- « l »'); const S = lvOf(v); if (!(S instanceof Set)) { shellPrint(H(['dmesg: ', 'errc'], `niveau inconnu « ${S} »`)); return false; } o.lv = S; continue; }
+    if (fm) { const v = fm[1] ?? a[++i]; if (!v) return bad('l’option requiert un argument -- « f »'); o.fac = v.split(','); continue; }
+    if (nm) { const v = nm[1] ?? a[++i]; if (!v) return bad('l’option requiert un argument'); if (/^-n|console/.test(x)) o.n = v; continue; }
+    if (/^--color(=.*)?$/.test(x)) continue;
+    if (x.startsWith('--')) { const k = Object.keys(F).find(c => F[c] === x.slice(2)); if (!k) return bad(`option non reconnue « ${x} »`); o[k] = 1; continue; }
+    if (/^-[A-Za-z]+$/.test(x)) { for (const ch of x.slice(1)) { if (!F[ch]) return bad(`option invalide -- « ${ch} »`); o[ch] = 1; } continue; }
+    return bad('mauvais usage');
+  }
+  const no = t => { shellPrint(H(['dmesg: ', 'errc'], `${t}: Operation not permitted`)); if (KLOG.restrict) shellPrint(H(['(Vibian réserve le journal du noyau à root : kernel.dmesg_restrict = 1. ', 'dim'], [`sudo dmesg${a.length ? ' ' + a.join(' ') : ''}`, 'org'], [' : avec votre mot de passe.)', 'dim'])); return false; };
+  if ((o.c || o.C || o.n) && !root) return no('klogctl failed');
+  if (KLOG.restrict && !root) return no(o.w || o.W ? 'cannot open /dev/kmsg' : 'read kernel buffer failed');
+  if (o.n) return;                                 // le niveau de la console : rien ne s'affiche, c'est le but
+  const L = klogEnsure();
+  if (o.C) { L.length = 0; ach('dmesgc'); return; }
+  const show = e => !o.u && (!o.fac || o.fac.includes('kern')) && (!o.lv || o.lv.has(e.lv));
+  let last = null;
+  const line = e => {
+    let ts = '';
+    if (o.H && !o.t) {                             // -H : la date, puis l'écart avec la ligne d'avant (une nouvelle date après une minute)
+      const d = last ? e.t - last.t : 61;
+      ts = d > 60 ? (() => { const D = new Date(bootT + e.t * 1000); return `[${MOIS[D.getMonth()]} ${D.getDate()} ${D.toTimeString().slice(0, 5)}] `; })() : `[${('+' + d.toFixed(6)).padStart(11)}] `;
+      last = e;
+    } else if (!o.t) ts = o.T ? `[${kCtime(bootT + e.t * 1000)}] ` : `[${e.t.toFixed(6).padStart(12)}] `;
+    const pre = o.r ? `<${e.lv}>` : o.x ? `kern  :${KLV[e.lv].padEnd(6)}: ` : '', sub = o.r ? null : /^([^:="]{1,48}?:)(?= )/.exec(e.m);
+    const cls = e.lv <= 3 ? 'errc' : e.lv === 4 ? 'b' : '';
+    return [H(pre, [ts, 'okc'], ...(sub ? [[sub[1], 'wrn'], [e.m.slice(sub[1].length), cls]] : [[e.m, cls]])), '', 0];
+  };
+  if (!o.W) await printLines(L.filter(show).map(line));
+  if (o.c) { L.length = 0; ach('dmesgc'); }
+  ach('dmesg');
+  if (!o.w && !o.W) return;
+  const J = startJob(), q = [], f = e => q.push(e);   // -w : jusqu'à Ctrl+C
+  KLOG.w.add(f);
+  try { while (!J.abort) { while (q.length) { const e = q.shift(); if (show(e)) shellPrint(line(e)[0]); } await sleep(100); } } finally { KLOG.w.delete(f); endJob(J, true); }
+  if (J.abort) shellPrint('^C');
+}
+function remoteKlog(host) {                        // dmesg en root sur un serveur (P91) : ce que le noyau a vu là-bas
+  const up = host === 'gpu-01' ? 41 * 86400 : 9 * 86400, T = x => `[${(up * x + R()).toFixed(6).padStart(12)}] `;
+  return host === 'gpu-01' ? [`${T(.1)}NVRM: loading NVIDIA UNIX x86_64 Kernel Module  575.42`, `${T(.3)}NVRM: Xid (PCI:0000:13:00): 79, pid=4410, name=python, GPU has fallen off the bus.`,
+    `${T(.3)}NVRM: GPU 0000:13:00.0: GPU has fallen off the bus (elle est revenue toute seule, personne n’a regardé)`, `${T(.7)}python[4410]: page allocation failure: order:10, mode:0x40cc0(GFP_KERNEL|__GFP_COMP)`,
+    `${T(.95)}EXT4-fs warning (device nvme0n1p2): ext4_end_bio:343: I/O error 10 writing to inode 4410 (checkpoints/epoch-41.pt)`]
+    : [`${T(.2)}EXT4-fs (vda1): mounted filesystem with ordered data mode. Quota mode: none.`, `${T(.5)}node invoked oom-killer: gfp_mask=0x140cca(GFP_HIGHUSER_MOVABLE|__GFP_COMP), order=0, oom_score_adj=0`,
+      `${T(.5)}Out of memory: Killed process 2211 (node) total-vm:4194304kB, anon-rss:1931008kB, file-rss:0kB, shmem-rss:0kB, UID:1000 pgtables:8192kB oom_score_adj:0`,
+      `${T(.8)}TCP: request_sock_TCP: Possible SYN flooding on port 443. Sending cookies.  Check SNMP counters.`];
+}
 
 /* ---------- le matériel de prod-01 : en mode idle, on démarre sur un PC patate, et matos.vibe vend mieux ----------
    Chaque agent charge le processeur et la mémoire (plus le terminal va vite, plus il en demande). La carte graphique fait
@@ -11315,6 +11527,7 @@ function xfPanelCrash() {                          // la RAM manque : le tableau
   if (!xfOn || xfPanelGone) return false;
   xfPanelStop();
   xfPanelGone = xfPanelCrashed = true;
+  klog(6, kSegv('xfce4-panel', ri(1200, 2400), 'libgtk-3.so.0.2409.32'));   // P91
   xfPanelApply();
   shellPrint(H([`(xfce4-panel:${ri(1200, 1999)}): `, 'errc'], 'GLib-CRITICAL **: g_malloc : impossible d’allouer 48 octets. Le tableau de bord s’est arrêté.'));
   xfDlg('<p class="ttl">xfce4-panel</p><p>Le tableau de bord s’est fermé de manière inattendue. Voulez-vous le redémarrer ?</p>'
@@ -19174,6 +19387,7 @@ function ecoCrash(p, now, down, why) {
   const back = now + down * 1000 * (.6 + R() * .8);
   if (provider === 'mistral') { miCrash(p, now); p.restartAt = back; return; }   // le crash Mistral, traceback compris
   Object.assign(p, { state: 'down', q: [], typing: null, restartAt: back });
+  if (!why && chance(.5)) klog(6, kSegv());     // P91 : un crash sur deux laisse un segfault dans dmesg
   emit(p, { k: 'done', c: 'errc', t: `✗ ${why || pick(provider === 'local' ? LOCAL_CRASH : ECO_CRASH)}` }, true);
   p.ps.classList.add('crash');
   p.sp.textContent = '✗';
@@ -20531,26 +20745,10 @@ async function biosBoot(o = {}) {
   add(`Loading Linux ${kv} ...`);
   add('Loading initial ramdisk ...');
   await wait(320 * slow);
-  let t = 0;
-  for (const k of [
-    `Linux version ${kv} (agents@prod-01) (gcc 14.2.0, vibes 3.0) #1 SMP PREEMPT_DYNAMIC`,
-    `Command line: BOOT_IMAGE=/boot/vmlinuz-${kv} ${kl}`,
-    `DMI: Vibe Coding Inc. prod-01/agents, BIOS AMIVIBES ${biosV().n} ${biosV().date}`,
-    `Memory: ${frx((r.go * .94).toFixed(1))}G/${r.go}G available (0K tests, 412K vibes)`,
-    `smpboot: CPU0: ${c.n}`,
-    `smpboot: Total of ${c.thr} processors activated`,
-    `pci 0000:01:00.0: ${g.n}${g.llm ? ` (réservée par ${g.llm})` : ''}`,
-    d.raid ? 'md0: RAID 0 assemblé : 4 disques, 0 sauvegarde, 100 % de confiance' : `ata1.00: ${d.dev}`,
-    'EXT4-fs (sda1): mounted filesystem with ordered data mode. Quota mode: none.',
-    'usb 1-4: new device: clavier mécanique RGB (les agents tapent plus fort que vous)',
-    'r8169 0000:03:00.0 enp3s0: Link is Up - 1Gbps/Full (l’API répond, pour l’instant)',
-    ...(pc.cool === 0 ? ['thermal: CPU0 déjà à 58 °C au démarrage (poussière détectée)'] : []),
-    ...(ps.noname ? ['power_supply psu0: sifflement à 15 kHz (normal, d’après le vendeur)'] : []),
-    ...(/^(sh|bad):/.test(rk) ? [`Run ${rk.slice(rk.indexOf(':') + 1)} as init process`]
-      : ['systemd[1]: systemd 256 running in system mode (+PAM +VIBES -TESTS)', 'systemd[1]: Hostname set to <prod-01>.']),
-  ]) {
-    t += .02 + R() * .3;
-    add(esc(`[${t.toFixed(6).padStart(12)}] ${k}`), 'dim');
+  const KB = klogNew(kv, kl, rk);                 // P91 : le même démarrage que dmesg (l'écran n'en montre qu'une partie)
+  KLOG.next = KB; KLOG.kv = kv; KLOG.kl = kl;
+  for (const k of KB.filter(x => x.s)) {
+    add(esc(`[${k.t.toFixed(6).padStart(12)}] ${k.m}`), 'dim');
     await wait(34 * slow);
   }
   if (rk && (await rescueStage(rk, kl, kv)) === 'reboot') {   // P86 : redémarrer depuis le shell de secours : tout recommence, POST et GRUB
@@ -20948,6 +21146,8 @@ async function pcCrash(kind, L, opt = {}) {
     : kind === 'psu' ? `Fatal Machine Check: alimentation dépassée (${Math.round(L.draw)} W demandés, ${ps.w} W disponibles)`
     : kind === 'oom' ? `System is deadlocked on memory (${frx(L.used.toFixed(1))} Go demandés, ${L.ram} Go de RAM + ${SWAP_GO} Go de swap)`
     : 'psu0: l’alim no-name a sifflé à 15 kHz, puis plus rien';
+  klog(0, `Kernel panic - not syncing: ${panic}`);   // P91 : dans le tampon de ce démarrage (dmesg ne le montrera plus : il repart de zéro)
+  klog(0, `---[ end Kernel panic - not syncing: ${panic} ]---`);
   let chk = pcCheck(G.pc), safe = pcSafe(chk), dropped = [];
   if (!safe && bgTeams().length) {               // sans l'arrière-plan, la config tiendrait : il ne repart pas
     const k2 = pcCheck(G.pc, { bg: 0, plats: 0 });
@@ -21012,6 +21212,9 @@ async function pcReboot() {                      // reboot : un redémarrage pro
 }
 function raidFail() {                            // RAID 0 : quatre fois plus vite, quatre fois plus de risques
   G.prog = 0;
+  klog(3, 'ata3.00: failed command: READ FPDMA QUEUED');   // P91
+  klog(3, `I/O error, dev sdc, sector ${ri(1e6, 9e8)} op 0x0:(READ) flags 0x80700 phys_seg 1 prio class 2`);
+  klog(2, 'md/raid0:md0: Disk failure on sdc, the array is gone (RAID 0 : pas de redondance, comme promis)');
   hudNote('✗ Un disque du RAID 0 a lâché : le projet en cours est perdu (aucune sauvegarde, comme promis)', 'bug');
   panes.forEach(p => { if (p.state !== 'down') emit(p, { k: 'done', c: 'errc', t: '✗ md0 : disque 3 mort · le RAID 0 emporte le projet en cours avec lui' }, true); });
 }
@@ -21061,6 +21264,7 @@ function ocGlitch(g) {                           // une bouffée de glitchs : ba
 function ocError(kind, x, now) {                 // une erreur matérielle : chez un agent (qui plante parfois), sinon dans le terminal
   const o = ocSt(), ecc = kind === 'ecc';
   const msg = ecc ? `EDAC MC0: 1 CE memory read error on DIMM_A${ri(1, 4)} (corrigée par l’ECC)` : pick(kind === 'cpu' ? OC_CPU_ERR : OC_RAM_ERR)();
+  if (/^(mce|node\[|traps|watchdog|EDAC|BUG|general protection)/.test(msg)) klog(/^watchdog/.test(msg) ? 0 : /^(node|traps)/.test(msg) ? 6 : ecc ? 4 : 3, msg);   // P91 : ce qui vient du noyau
   const what = kind === 'cpu' ? `processeur à ${frMhz(cpuMhz())}` : `RAM à ${frMhz(ramMhz())}`;
   const act = claudeOn && mode === 'idle' && !paused ? panes.filter(p => p.state !== 'down') : [];
   if (ecc) {
@@ -21091,6 +21295,8 @@ function ocError(kind, x, now) {                 // une erreur matérielle : che
 function pcTick(dt, now) {                       // température, alimentation, mémoire : le PC peut tomber (mode idle)
   const L = hwState();
   PCS.temp += (L.tTarget - PCS.temp) * (1 - Math.exp(-dt / 12));
+  klogHeat();                                    // P91 : le throttling, dans dmesg
+  klogTick(dt);
   if (!IDLE || !claudeOn || paused || mode !== 'idle' || pcDown || !panicEl.hidden || !titleEl.hidden || booting) return;
   const V = localNeed();
   if (V.need > gpuVram()) return pcCrash('vram', { ...L, ...V });   // le modèle local ne rentre pas dans la VRAM
@@ -21102,7 +21308,9 @@ function pcTick(dt, now) {                       // température, alimentation, 
     PCS.oomAt = now + 7000 + R() * 5000;
     const p = pick(panes.filter(x => x.state !== 'down'));
     if (p) {
-      ecoCrash(p, now, ecoRates().down, `Out of memory: Killed process ${ri(31337, 39999)} (node) · ${frx(L.used.toFixed(1))} Go demandés pour ${L.ram} Go`);
+      const kp = ri(31337, 39999);
+      klogOom(kp, 'node', L.used / Math.max(1, panes.length));   // P91
+      ecoCrash(p, now, ecoRates().down, `Out of memory: Killed process ${kp} (node) · ${frx(L.used.toFixed(1))} Go demandés pour ${L.ram} Go`);
       hudNote(`✗ OOM killer : ${agentName(p)} tué (mémoire pleine : ${frx(L.used.toFixed(1))} Go pour ${L.ram} Go)`, 'bug');
     }
   }
