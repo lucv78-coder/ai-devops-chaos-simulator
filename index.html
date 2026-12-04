@@ -2530,7 +2530,7 @@ const B = () => ri(2, 14);                       // delay between lines of a bur
 const H = (...parts) => ({ h: parts.map(p => Array.isArray(p) ? `<span class="${p[1]}">${esc(p[0])}</span>` : esc(p)).join('') });
 let capt = null, shIn = null, shErrs = 0;   // le shell : capt, la sortie d'une étape de tube (ou d'une redirection) gardée au lieu d'être affichée ; shIn, son entrée standard ; shErrs, les erreurs affichées (pour && et ||)
 
-const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.120', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
+const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.121', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
 /* réglages du joueur, gardés dans ce navigateur (la liste modulable SETTINGS est plus bas) */
 const PREFS_KEY = 'aidcs:prefs';
 const PREFS = (() => { try { const o = JSON.parse(localStorage.getItem(PREFS_KEY)); return o && typeof o === 'object' ? o : {}; } catch { return {}; } })();
@@ -3757,6 +3757,10 @@ const ACH = [
   { id: 'jeudi', g: '⌫', n: 'Plus de jeudi', d: 'apt autoremove a enlevé le noyau de jeudi, « la version qui marchait ».', p: .8, h: 1 },
   { id: 'strace', g: '⌕', n: 'Pris la main dans le .env', d: 'sudo strace -p sur un agent : il relit .env, clés comprises, et l’envoie à son fournisseur. (ltrace aussi : getenv("AI_API_KEY").)', p: 1.4 },
   { id: 'ptrace', g: '⏯', n: 'Arrêt sur image', d: 'S’attacher à un agent avec gdb -p : il s’arrête au milieu d’une phrase (état t). detach le relâche.', p: .7, h: 1 },
+  { id: 'sansa', g: '⊘', n: 'Sans le -a', d: 'usermod -G sans -a (ou deluser) : plus dans le groupe sudo. Au démarrage suivant, sudo vous refuse ; GRUB, le mode de dépannage et usermod -aG sudo réparent.', p: .8, h: 1 },
+  { id: 'aaenforce', g: '⛨', n: 'Enforce', d: 'sudo aa-enforce agents : le profil AppArmor des agents refuse de nouveau (un agent l’avait passé en complain, « pour ne rien bloquer »).', p: 1.2 },
+  { id: 'capsr', g: '⚿', n: 'Au cas où', d: 'sudo setcap -r /usr/bin/node : plus de cap_sys_admin pour node (un agent l’avait ajouté « au cas où »).', p: 1.2 },
+  { id: 'emfile', g: '⓪', n: 'Error 24', d: 'ulimit -n 3 : plus un descripteur pour charger une bibliothèque. Les commandes internes marchent encore : ulimit -n 1024.', p: .6, h: 1 },
   { id: 'blame', g: '⏱', n: 'Le coupable', d: 'systemd-analyze blame : npm ci, à chaque démarrage. Désactivé (masqué, c’est mieux : un agent le réactive), redémarré, mesuré.', p: .9 },
   { id: 'veille', g: '☾', n: 'Bonne nuit', d: 'Mettre prod-01 en veille malgré le verrou de l’agent (systemctl suspend -i). Il finissait un refactor.', p: 1.6, h: 1 },
   { id: 'debranche', g: '⏚', n: 'Débranché', d: 'Décharger le pilote de la carte réseau pendant que les agents travaillent : plus d’API, plus de tokens, plus un bruit.', p: 2.2, h: 1 },
@@ -5882,6 +5886,25 @@ const MAN = {
   mkfs: ['mkfs [-t TYPE] PÉRIPHÉRIQUE · mkfs.ext4 · mkfs.vfat', [['-t TYPE', 'ext4, vfat, ntfs (ext2 par défaut)'], ['-L NOM', 'l’étiquette'], ['-F', 'ne rien demander']],
     'Crée un système de fichiers vide, donc efface celui d’avant. Refuse ce qui est monté. Relisez le nom du périphérique deux fois : lsblk avant.', 'lsblk(8), fdisk(8), fsck(8)'],
   stat: ['stat [-L] FICHIER…', [['-L', 'suivre les liens symboliques']], 'L’inode, le nombre de liens, les droits en octal (4755 : setuid, 1777 : sticky), les dates.', 'ls(1), ln(1), chmod(1)'],
+  id: ['id [-u|-g|-G] [-n] [UTILISATEUR]', [['-u, -g, -G', 'l’identifiant, le groupe principal, tous les groupes'], ['-n', 'les noms plutôt que les numéros']],
+    'Qui vous êtes pour le noyau : uid, gid, groupes. Sans argument : la session (ses groupes, lus à la connexion) ; avec un nom : /etc/group, tel qu’il est. Après un usermod -aG, les deux diffèrent jusqu’à la connexion suivante.', 'groups(1), usermod(8), newgrp(1)'],
+  groups: ['groups [UTILISATEUR…]', [], 'Les groupes de la session ; ou, avec un nom, ceux du compte d’après /etc/group.', 'id(1), usermod(8)'],
+  newgrp: ['newgrp [-] [GROUPE]', [], 'Un nouveau shell avec GROUPE pour groupe principal : profiter d’un usermod -aG sans se reconnecter (ce terminal seulement). newgrp tout court : retour au groupe d’avant.', 'id(1), usermod(8)'],
+  getent: ['getent BASE [CLÉ…]', [['group', '/etc/group : getent group sudo'], ['passwd', '/etc/passwd']], 'Les entrées des bases administratives (NSS).', 'id(1), groups(1)'],
+  usermod: ['usermod [-a] -G GROUPE[,GROUPE…] UTILISATEUR', [['-aG docker', 'ajouter à un groupe (a : append)'], ['-G LISTE', 'REMPLACER la liste des groupes secondaires : sans -a, ceux qui n’y sont pas sont perdus, sudo compris']],
+    'Modifier un compte (root : sudo). Les groupes valent à la connexion suivante : id dev les montre tout de suite, id non. Sorti du groupe sudo ? Plus de sudo pour réparer : GRUB, mode de dépannage, root, usermod -aG sudo dev.', 'gpasswd(1), groups(1), id(1), newgrp(1)'],
+  gpasswd: ['gpasswd -a|-d UTILISATEUR GROUPE', [['-a', 'ajouter au groupe'], ['-d', 'retirer du groupe']], 'Administrer /etc/group (root). adduser dev docker et deluser dev docker font de même, à la Debian.', 'usermod(8), groups(1)'],
+  ulimit: ['ulimit [-HSa] [-n|-c|-s|-u…] [LIMITE]', [['-a', 'tous les plafonds'], ['-n [N]', 'les fichiers ouverts (les descripteurs)'], ['-H, -S', 'le plafond dur, le souple'], ['-c 0', 'pas de core dump']],
+    'Une commande interne du shell : chaque terminal a ses plafonds. Le souple monte jusqu’au dur ; le dur ne fait que baisser (sauf pour root ; et sudo ne trouve pas ulimit, c’est une commande interne). Pour la session suivante : /etc/security/limits.conf. Trop bas (-n 3) : plus rien ne se charge, Error 24.', 'limits.conf(5), prlimit(1)'],
+  'aa-status': ['aa-status [--enabled|--profiled|--enforced|--complaining]', [['(sudo)', 'les profils chargés, leur mode, les processus confinés']],
+    'AppArmor : chaque programme a son profil, ce qu’il peut lire, écrire, lancer. enforce : refusé (apparmor="DENIED" dans dmesg) ; complain : permis, et noté (ALLOWED). Sans root : « You do not have enough privilege ».', 'aa-enforce(8), dmesg(1)'],
+  'aa-enforce': ['aa-enforce PROFIL… · aa-complain PROFIL… · aa-disable PROFIL…', [['agents', 'le profil des agents (/etc/apparmor.d/agents)']],
+    'Changer le mode d’un profil (paquet apparmor-utils, sudo) : enforce refuse, complain laisse faire en notant, disable le retire.', 'aa-status(8)'],
+  getcap: ['getcap [-r] FICHIER…', [['-r', 'récursivement : getcap -r / 2>/dev/null']], 'Les capabilities d’un fichier : une part des pouvoirs de root, sans le reste. ping a cap_net_raw ; node… davantage.', 'setcap(8), capsh(1)'],
+  setcap: ['setcap CAPS FICHIER · setcap -r FICHIER', [['cap_net_bind_service+ep', 'les ports sous 1024, sans root'], ['-r', 'retirer toutes les capabilities']],
+    'Donner (ou retirer) des capabilities à un exécutable (sudo). cap_sys_admin, c’est presque root : « au cas où » n’est pas une raison.', 'getcap(8), capsh(1)'],
+  capsh: ['capsh --print · capsh --decode=MASQUE', [['--print', 'les capabilities du shell, ses identifiants et ses groupes'], ['--decode=0000000000200400', 'traduire CapEff (/proc/PID/status)']],
+    'Les capabilities, lisibles. getpcaps PID : celles d’un processus.', 'getcap(8), getpcaps(8)'],
   strace: ['strace [-c] [-f] [-tt] [-s N] [-e trace=…] [-o FICHIER] COMMANDE | -p PID', [['-p PID', 's’attacher à un processus qui tourne (sudo : kernel.yama.ptrace_scope = 1)'],
     ['-e trace=openat,read', 'ne garder que ces appels (ou %file, %network, %process, %memory, %desc)'], ['-c', 'le tableau : combien d’appels, combien d’erreurs'],
     ['-s N', 'la longueur des chaînes (32 par défaut ; -s 200 pour voir les clés en entier)'], ['-o FICHIER', 'la trace dans un fichier'], ['-tt', 'l’heure de chaque appel']],
@@ -5940,7 +5963,7 @@ const MAN_D = { ls: 'lister le contenu d’un dossier', cd: 'changer de dossier'
   proc: 'le pseudo-système de fichiers des processus et du noyau', nohup: 'lancer une commande insensible aux déconnexions (SIGHUP)',
   nice: 'lancer un programme avec une priorité modifiée', renice: 'modifier la priorité des processus en cours', jobs: 'le contrôle des tâches de zsh : &, Ctrl+Z, fg, bg',
   mount: 'monter un système de fichiers', umount: 'démonter un système de fichiers', df: 'l’espace (et les i-nœuds) des systèmes de fichiers', ln: 'créer des liens entre fichiers',
-  lsblk: 'lister les périphériques de stockage', systemctl: 'contrôler systemd et les services', uname: 'afficher le noyau qui tourne', strace: 'tracer les appels système', ltrace: 'tracer les appels de bibliothèque', lsof: 'lister les fichiers ouverts', ldd: 'afficher les bibliothèques partagées', coredumpctl: 'lister et ouvrir les core dumps', gdb: 'le débogueur GNU', dpkg: 'gestionnaire de paquets Debian', 'update-grub': 'régénérer le menu de GRUB', journalctl: 'interroger le journal de systemd', 'systemd-analyze': 'analyser le démarrage',
+  lsblk: 'lister les périphériques de stockage', systemctl: 'contrôler systemd et les services', uname: 'afficher le noyau qui tourne', strace: 'tracer les appels système', ltrace: 'tracer les appels de bibliothèque', lsof: 'lister les fichiers ouverts', ldd: 'afficher les bibliothèques partagées', coredumpctl: 'lister et ouvrir les core dumps', gdb: 'le débogueur GNU', id: 'afficher les identifiants d’utilisateur et de groupe', groups: 'afficher les groupes', newgrp: 'changer de groupe principal', getent: 'lire les bases administratives', usermod: 'modifier un compte (ses groupes)', gpasswd: 'administrer /etc/group', ulimit: 'les plafonds du shell', 'aa-status': 'l’état d’AppArmor', 'aa-enforce': 'changer le mode d’un profil AppArmor', getcap: 'lire les capabilities d’un fichier', setcap: 'donner des capabilities à un fichier', capsh: 'les capabilities, lisibles', dpkg: 'gestionnaire de paquets Debian', 'update-grub': 'régénérer le menu de GRUB', journalctl: 'interroger le journal de systemd', 'systemd-analyze': 'analyser le démarrage',
   'systemd-inhibit': 'les verrous de veille et d’arrêt', lsmod: 'lister les modules du noyau chargés', modprobe: 'charger ou décharger un module et ses dépendances', rmmod: 'décharger un module du noyau',
   insmod: 'insérer un module (sans ses dépendances)', modinfo: 'les informations d’un module', lspci: 'lister les périphériques PCI', lsusb: 'lister les périphériques USB', dkms: 'les modules construits hors du noyau', fsck: 'vérifier et réparer un système de fichiers', mkfs: 'créer un système de fichiers', stat: 'afficher l’état d’un fichier : inode, liens, droits' };   // la ligne NOM des pages écrites ; pour les autres commandes, c'est l'aide qui parle
 function manIndex() {                               // la description de chaque commande, tirée de l'aide : l'étiquette orange, puis le texte
@@ -6256,6 +6279,7 @@ const PRE_HELP_LINES = () => [
   [H(['  df · mount · ln   ', 'org'], 'les disques : df -h, df -i (les i-nœuds), lsblk, sudo mount, umount, sudo fdisk -l, fsck, ln -s, stat, chmod u+s'), '', 20],
   [H(['  lsmod · lspci     ', 'org'], 'les pilotes : lsmod, modinfo, sudo modprobe, sudo rmmod, lspci -k, lsusb, dkms status, nvidia-smi'), '', 20],
   [H(['  uname · dpkg      ', 'org'], 'le noyau : uname -r, sudo apt upgrade (un nouveau noyau, redémarrage requis), dpkg -l \'linux-image*\', update-grub, apt autoremove'), '', 20],
+  [H(['  id · groups       ', 'org'], 'la sécurité : id, groups, sudo usermod -aG docker dev (sans -a : adieu sudo), ulimit -n, sudo aa-status, getcap -r /'), '', 20],
   [H(['  strace · lsof     ', 'org'], 'le débogage : strace ls, sudo strace -p PID (un agent relit .env), ltrace, lsof -i :3000, ldd /bin/ls, coredumpctl, gdb -p PID'), '', 20],
   [H(['  systemctl         ', 'org'], 'les services : systemctl status, --failed, sudo systemctl restart, enable, mask ; journalctl -b, -k, -u, -f ; systemd-analyze blame'), '', 20],
   [H(['  ping · ip a · ss  ', 'org'], 'le réseau : ping, ip a, ip r, ss -tulpn, traceroute, nmap, nc -zv, sudo ufw status, curl ifconfig.me'), '', 20],
@@ -6291,6 +6315,7 @@ const HELP_LINES = () => !claudeOn ? PRE_HELP_LINES() : [
   [H(['  lsblk · mount    ', 'org'], 'les disques : la clé USB du parking (sudo mount), df -i (node_modules), ln -s ; / en lecture seule : dmesg, puis reboot'), '', 20],
   [H(['  lsmod · rmmod    ', 'org'], 'les pilotes : rmmod r8169 coupe le réseau (et les agents) ; nouveau contre nvidia : /etc/modprobe.d, update-initramfs'), '', 20],
   [H(['  apt autoremove   ', 'org'], 'les vieux noyaux ; si le nouveau ne démarre plus : GRUB, Options avancées, l’ancien, puis sudo dpkg --configure -a'), '', 20],
+  [H(['  ulimit · aa      ', 'org'], 'les agents et la sécurité : sudo aa-status (leur profil), sudo dmesg | grep DENIED, getcap /usr/bin/node, ulimit -n (EMFILE)'), '', 20],
   [H(['  strace · gdb     ', 'org'], 'un agent de près : sudo strace -p PID (il relit .env), sudo gdb -p PID (il s’arrête, état t), lsof -p PID, coredumpctl (ses plantages)'), '', 20],
   [H(['  systemd-analyze  ', 'org'], 'le démarrage : blame (npm ci, à chaque fois), puis disable ou mask ; systemctl suspend (le verrou de l’agent)'), '', 20],
   [H(['  reboot           ', 'org'], 'redémarrer (les agents repartent) · DEL pendant le POST : le BIOS, l’overclocking'), '', 20],
@@ -6447,6 +6472,11 @@ const SSH_KEY = hex(24);
 const USER_TEXT = {
   passwd: u => `root:x:0:0:root:/root:/bin/bash\n${u}:x:1000:1000:${u}:/home/${u}:/bin/zsh\nagents:x:1001:1001:8 agents, 0 responsabilité:/nonexistent:/usr/sbin/nologin`,
   sudoers: u => `root  ALL=(ALL:ALL) ALL\n# ${u} n’est pas ici. Les agents, si. Personne ne sait comment.`,
+  group: u => ['root:x:0:', 'daemon:x:1:', 'bin:x:2:', 'sys:x:3:', `adm:x:4:syslog,${u}`, 'tty:x:5:syslog', 'disk:x:6:', 'lp:x:7:', 'mail:x:8:', 'news:x:9:', 'uucp:x:10:', 'man:x:12:',
+    'proxy:x:13:', 'kmem:x:15:', 'dialout:x:20:', 'fax:x:21:', 'voice:x:22:', `cdrom:x:24:${u}`, 'floppy:x:25:', 'tape:x:26:', `sudo:x:27:${u}`, 'audio:x:29:', `dip:x:30:${u}`,
+    'www-data:x:33:', 'backup:x:34:', 'operator:x:37:', 'list:x:38:', 'irc:x:39:', 'src:x:40:', 'shadow:x:42:', 'utmp:x:43:', 'video:x:44:', 'sasl:x:45:', `plugdev:x:46:${u}`, 'staff:x:50:',
+    'games:x:60:', `users:x:100:${u}`, 'nogroup:x:65534:', 'systemd-journal:x:999:', 'systemd-network:x:998:', 'messagebus:x:101:', 'syslog:x:102:', 'ssl-cert:x:103:postgres',
+    'postgres:x:104:', 'redis:x:105:', 'docker:x:996:agents', 'ollama:x:997:', `${u}:x:1000:`, 'agents:x:1001:'].join('\n'),   // P99 : la source des groupes (id, groups, sudo)
   cron: u => `# m h dom mon dow  user  commande\n0 17 * * 5  ${u.padEnd(5)} cd ~/code/${PROJ} && npm run ship   # tous les vendredis à 17 h`,
   gitconfig: u => `[user]\n\tname = ${u}\n[alias]\n\tyolo = push --force`,
   pubkey: u => `ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA${SSH_KEY} ${u}@prod-01`,
@@ -6455,7 +6485,7 @@ const USER_TEXT = {
     `${logDate(238)} prod-01 systemd[1]: agents.service: Main process exited, code=dumped, status=11/SEGV`,
     `${logDate(237)} prod-01 systemd[1]: agents.service: Scheduled restart job, restart counter is at 412.`].join('\n'),
 };
-const USER_FILES = () => [[['etc', 'passwd'], 'passwd'], [['etc', 'sudoers'], 'sudoers'], [['etc', 'cron.d', 'ship'], 'cron'], [[...HOME, '.gitconfig'], 'gitconfig'],
+const USER_FILES = () => [[['etc', 'passwd'], 'passwd'], [['etc', 'sudoers'], 'sudoers'], [['etc', 'group'], 'group'], [['etc', 'cron.d', 'ship'], 'cron'], [[...HOME, '.gitconfig'], 'gitconfig'],
   [[...HOME, '.ssh', 'id_ed25519.pub'], 'pubkey'], [['var', 'log', 'auth.log'], 'auth'], [['var', 'log', 'syslog'], 'syslog']];
 // package.json du projet : régénéré quand npm ajoute ou retire une dépendance
 const NPM_SCRIPTS = { dev: 'vite', build: 'vite build', start: 'vite preview', test: 'vitest run --passWithNoTests',
@@ -6554,14 +6584,17 @@ function buildFS() {
       grub: mkD({ 'grub.cfg': mkF("menuentry 'Vibian GNU/Linux (mode vendredi)' {\n    linux /boot/vmlinuz-6.11.0-friday root=/dev/sda1 ro quiet yolo\n}") }) }, { crit: 1, deep: 1 }),
     dev: mkD({ null: mkF(''), random: bin(), sda: bin(), sda1: bin(), tty: mkF(''), urandom: bin(), zero: mkF('') }, { crit: 1, deep: 1 }),
     etc: mkD({
+      'apparmor.d': mkD({ agents: mkF(aaProfText('agents')), 'usr.sbin.nginx': mkF(aaProfText('nginx')), disable: mkD() }),
       'cron.d': mkD({ ship: mkF(USER_TEXT.cron(USER)) }),
       fstab: mkF('UUID=1337-c0ffee  /     ext4   defaults  0 1\ntmpfs             /tmp  tmpfs  defaults  0 0', { crit: 1 }),
+      group: mkF(USER_TEXT.group(USER)),
       hostname: mkF('prod-01'),
       hosts: mkF('127.0.0.1   localhost\n127.0.1.1   prod-01\n0.0.0.0     stackoverflow.com   # pour obliger les agents à réfléchir'),
       motd: mkF('Bienvenue sur prod-01.\nTout ce que vous tapez ici part en production. (C’est faux. Enfin, on croit.)'),
       nginx: mkD({ 'nginx.conf': mkF('server {\n    listen 443 ssl;\n    server_name prod-01;\n    location / { proxy_pass http://localhost:8080; }   # sauf le vendredi\n}') }),
       'os-release': mkF('PRETTY_NAME="Vibian GNU/Linux 13 (friday)"\nNAME="Vibian GNU/Linux"\nVERSION_ID="13"\nVERSION_CODENAME=friday'),
       passwd: mkF(USER_TEXT.passwd(USER), { crit: 1 }),
+      security: mkD({ 'limits.conf': mkF(ulConfText()) }),
       ssh: mkD({ sshd_config: mkF('PermitRootLogin yes   # un agent a dit que c’était plus simple\nPasswordAuthentication yes') }),
       sudoers: mkF(USER_TEXT.sudoers(USER)),
       'sysctl.d': mkD({ '10-ptrace.conf': mkF('# ptrace sert au débogage (gdb -p, strace -p) : un processus peut lire la mémoire d’un autre du même\n'
@@ -6603,12 +6636,12 @@ function buildFS() {
     sys: mkD({ class: mkD(), firmware: mkD(), kernel: mkD() }, { crit: 1, deep: 1 }),
     tmp: mkD({ 'agent-7-scratch': mkD({ 'plan.md': mkF('1. Tout réécrire en Rust\n2. ???\n3. Profit') }), 'vibe-coding.lock': mkF('') }, { mt: ago(0, 1) }),
     usr: mkD({
-      bin: mkD(bins(['atop', 'atril', 'cargo', 'curl', 'docker', 'git', 'go', 'htop', 'kubectl', 'make', 'mousepad', 'nano', 'nice', 'node', 'nohup', 'npm', 'npx', 'psql', 'python3', 'renice', 'ssh',
-        'steam', 'sudo', 'terraform', 'thunar', 'tree', 'vim', 'df', 'findmnt', 'ln', 'lsblk', 'mount', 'passwd', 'readlink', 'realpath', 'stat', 'su', 'udisksctl', 'umount', 'unlink', 'lspci', 'lsusb', 'dkms', 'nvidia-smi', 'systemctl', 'journalctl', 'systemd-analyze', 'systemd-inhibit', 'uname', 'dpkg', 'update-grub', 'lsof', 'ldd', 'coredumpctl']), { crit: 1, deep: 1 }),
+      bin: mkD(capSeed(bins(['atop', 'atril', 'cargo', 'curl', 'docker', 'git', 'go', 'htop', 'kubectl', 'make', 'mousepad', 'nano', 'nice', 'node', 'nohup', 'npm', 'npx', 'psql', 'python3', 'renice', 'ssh',
+        'steam', 'sudo', 'terraform', 'thunar', 'tree', 'vim', 'df', 'findmnt', 'ln', 'lsblk', 'mount', 'passwd', 'readlink', 'realpath', 'stat', 'su', 'udisksctl', 'umount', 'unlink', 'lspci', 'lsusb', 'dkms', 'nvidia-smi', 'systemctl', 'journalctl', 'systemd-analyze', 'systemd-inhibit', 'uname', 'dpkg', 'update-grub', 'lsof', 'ldd', 'coredumpctl', 'id', 'groups', 'newgrp', 'getent', 'gpasswd', 'ping'])), { crit: 1, deep: 1 }),
       include: mkD({ 'stdio.h': mkF('', { code: 1 }) }),
       lib: mkD({ node_modules: mkD({ npm: mkD() }), python3: mkD(), systemd: mkD() }, { crit: 1, deep: 1 }),
       local: mkD({ bin: mkD() }),
-      sbin: mkD(bins(['nologin', 'sshd']), { crit: 1, deep: 1 }),
+      sbin: mkD(bins(['nologin', 'sshd', 'usermod', 'groupadd', 'groupdel', 'adduser', 'deluser', 'aa-status', 'apparmor_status', 'getcap', 'setcap', 'capsh', 'getpcaps']), { crit: 1, deep: 1 }),
       share: mkD({ doc: mkD(), man: mkD() }),
     }, { crit: 1 }),
     var: mkD({
@@ -6625,7 +6658,7 @@ function buildFS() {
 /* le disque est persistant : fichiers, dossiers, paquets apt et dépendances npm se sauvegardent avec la partie, sous une clé à part,
    réécrite seulement quand quelque chose a changé (rien en mode libre). Un système cassé y reste cassé (P81) : au démarrage, kernel panic ; la restauration continue (ou J : jeudi).
    FS_VER : à augmenter quand buildFS() gagne des fichiers, pour qu'ils rejoignent les disques déjà sauvegardés. */
-const FS_KEY = SAVE_KEY + ':fs', FS_VER = 3;   // 2 : P97, le noyau de jeudi dans /boot, /var/run ; 3 : P98, lsof, ldd, coredumpctl, 10-ptrace.conf
+const FS_KEY = SAVE_KEY + ':fs', FS_VER = 4;   // 2 : P97, le noyau de jeudi dans /boot, /var/run ; 3 : P98, lsof, ldd, coredumpctl, 10-ptrace.conf ; 4 : P99, /etc/group, limits.conf, apparmor.d, id, usermod, getcap…
 const FS_SAVE = (() => {
   if (!IDLE) return null;
   try { const o = JSON.parse(localStorage.getItem(FS_KEY)); return o?.root?.d === 1 && o.root.k?.home?.d === 1 ? o : null; } catch { return null; }
@@ -6648,6 +6681,7 @@ if (FS_SAVE) {                                    // nom changé depuis (réglag
       USER_FILES().forEach(([segs, k]) => { const n = nodeAt(segs); if (n && !n.d) { n.t = USER_TEXT[k](USER); n.sz = n.t.length; } });
     }
     if (FS_SAVE.v !== FS_VER) fsMerge(vfs, buildFS());
+    if ((FS_SAVE.v || 0) < 4) { const nd = vfs.k.usr?.k?.bin?.k?.node; if (nd && !nd.d && nd.cap == null) nd.cap = 'cap_net_bind_service,cap_sys_admin=ep'; }   // P99 : la capability qu'un agent a donnée à node
   }
 }
 fsRelink(vfs);                                    // P94 : les liens physiques, recollés
@@ -7175,6 +7209,531 @@ function cmdTrashEmpty() {
   if (!trashKeys().length) return shellPrint(H(['(la corbeille était déjà vide)', 'dim']));
   shellPrint(H(['✓ ', 'okc'], trashEmptyMsg(trashEmpty())));
 }
+/* ---------- P99 : la sécurité ----------
+   Les groupes : /etc/group est la source ; la session lit les siens à la connexion (le démarrage, la page rechargée), d'où id ≠ id dev
+   après un usermod -aG. Sans -a, -G remplace la liste : sorti du groupe sudo, plus de sudo au démarrage suivant (GRUB, mode de dépannage,
+   root : usermod -aG sudo dev). ulimit : une commande interne, des plafonds par terminal ; /etc/security/limits.conf à la connexion.
+   AppArmor : les profils (enforce : DENIED ; complain : ALLOWED), aa-status, apparmor-utils. Les capabilities : sur les fichiers (n.cap),
+   CapEff des processus qui les lancent. */
+function secParse(t, min) { return String(t || '').split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#')).map(l => l.split(':')).filter(a => a.length >= min && a[0]); }
+function secGroups() {                               // /etc/group : [{ n, x, gid, m: [membres] }]
+  const f = nodeAt(['etc', 'group']);
+  return f && !f.d ? secParse(f.t, 4).map(a => ({ n: a[0], x: a[1], gid: +a[2], m: (a[3] || '').split(',').map(x => x.trim()).filter(Boolean) })).filter(g => Number.isInteger(g.gid)) : [];
+}
+function secUsers() {                                // /etc/passwd : [{ n, uid, gid }]
+  const f = nodeAt(['etc', 'passwd']);
+  return f && !f.d ? secParse(f.t, 7).map(a => ({ n: a[0], uid: +a[2], gid: +a[3] })) : [];
+}
+const secUser = u => secUsers().find(x => x.n === u) || (/^\d+$/.test(u) ? secUsers().find(x => x.uid === +u) : null);
+const secGrp = g => secGroups().find(x => x.n === g) || (/^\d+$/.test(g) ? secGroups().find(x => x.gid === +g) : null);
+const secGName = gid => secGroups().find(g => g.gid === gid)?.n ?? String(gid);
+function secFileGids(u) {                            // les groupes d'un compte d'après les fichiers : le principal, puis ceux où il figure
+  const U = secUser(u);
+  if (!U) return null;
+  const o = [U.gid];
+  secGroups().forEach(g => { if (g.m.includes(U.n) && !o.includes(g.gid)) o.push(g.gid); });
+  return o;
+}
+let SEC_SESS = null;                                 // les groupes de la session, lus à sa première commande (ou avant la première écriture)
+function secSess() {
+  if (!SEC_SESS || SEC_SESS.t !== bootT) SEC_SESS = { t: bootT, g: secFileGids(USER) || [1000] };
+  return SEC_SESS.g;
+}
+function secTermGids(T = ctxCur) {                   // ce terminal : la session, et un newgrp
+  const s = secSess(), ng = T?.ng;
+  return ng && ng.t === bootT ? [ng.gid, ...s.filter(g => g !== ng.gid)] : s;
+}
+const secProcGroups = () => [...new Set(secSess())].sort((x, y) => x - y).join(' ');
+const secSudoGid = () => secGroups().find(g => g.n === 'sudo')?.gid ?? 27;
+const secSudoOk = () => secTermGids().includes(secSudoGid());
+const secIdLine = (uid, name, gid, gids, word = 'groupes') => `uid=${uid}(${name}) gid=${gid}(${secGName(gid)}) ${word}=${gids.map(g => `${g}(${secGName(g)})`).join(',')}`;
+function secIdOf(u, word) { const U = secUser(u); return U ? secIdLine(U.uid, U.n, U.gid, secFileGids(U.n), word) : ''; }
+function secSudoNo(o) {                              // sudo, hors du groupe : la session ne l'a plus
+  ach('sansa');
+  if (o === '-l' || o === '--list') return printLines([[`Désolé, l’utilisateur ${USER} ne peut pas utiliser sudo sur prod-01.`, '', 0]]);
+  shellPrint(H(['sudo: ', 'errc'], `${USER} n’est pas dans le fichier sudoers. Cet incident sera signalé.`));
+  if ((secFileGids(USER) || []).includes(secSudoGid())) shellPrint(H([`(/etc/group remet ${USER} dans sudo ; la session ne l’a pas encore lu : `, 'dim'], ['newgrp sudo', 'org'], [' dans ce terminal, ou un redémarrage.)', 'dim']));
+  else secRescue();
+  return false;
+}
+const secRescue = () => shellPrint(H([`(${USER} n’est plus dans le groupe sudo : id le montre. Pour réparer, il faudrait sudo… Reste root, au démarrage : `, 'dim'], ['reboot', 'org'],
+  [', GRUB, Options avancées › mode de dépannage › root, puis ', 'dim'], [`usermod -aG sudo ${USER}`, 'org'], ['.)', 'dim']));
+function secWrite(G) {                               // réécrire /etc/group ; la session a déjà lu le sien
+  secSess();
+  const t = G.map(g => `${g.n}:${g.x || 'x'}:${g.gid}:${g.m.join(',')}`).join('\n'), f = nodeAt(['etc', 'group']);
+  if (f && !f.d) Object.assign(f, { t, sz: t.length, mt: Date.now() }); else put(vfs, 'etc/group', mkF(t, { mt: Date.now() }));
+}
+function secMod(c, a, root) {                        // usermod, gpasswd, adduser, deluser, groupadd, groupdel → { L: [[texte, classe]], ok, u, add, lost }
+  const L = [], G = secGroups(), lost = [], grp = n => G.find(g => g.n === n) || G.find(g => String(g.gid) === n);
+  const e = t => { L.push([`${c} : ${t}`, 'errc']); return { L, ok: false }; }, info = t => L.push([t, '']);
+  const usage = l => { l.forEach(t => info(t)); return { L, ok: false }; };
+  const rm = (u, g) => { const i = g.m.indexOf(u); if (i < 0) return false; g.m.splice(i, 1); lost.push(g.n); return true; };
+  const add = (u, g) => { if (!g.m.includes(u)) g.m.push(u); };
+  const words = a.filter(x => !x.startsWith('-'));
+  if (!a.length || a.includes('--help') || a.includes('-h')) {
+    if (c === 'usermod') return usage(['Utilisation : usermod [options] IDENTIFIANT', '', 'Options :', '  -a, --append                  ajouter aux groupes de -G, sans retirer des autres',
+      '  -G, --groups GROUPES          la nouvelle liste des groupes secondaires (sans -a : elle REMPLACE l’ancienne)']);
+    if (c === 'gpasswd') return usage(['Utilisation : gpasswd [option] GROUPE', '', 'Options :', '  -a, --add UTILISATEUR         ajouter UTILISATEUR au GROUPE', '  -d, --delete UTILISATEUR      retirer UTILISATEUR du GROUPE']);
+    return usage([`Utilisation : ${c} ${/group/.test(c) ? 'GROUPE' : 'UTILISATEUR GROUPE'}`]);
+  }
+  if (!root) {
+    if (c === 'gpasswd') L.push(['gpasswd : permission refusée.', 'errc']);
+    else if (c === 'adduser' || c === 'deluser') L.push([`fatal : seul root peut ${c === 'adduser' ? 'ajouter un utilisateur ou un groupe au' : 'retirer un utilisateur ou un groupe du'} système.`, 'errc']);
+    else L.push([`${c} : Permission non accordée.`, 'errc'], [`${c} : impossible de verrouiller ${c === 'usermod' ? '/etc/passwd' : '/etc/group'} ; réessayez plus tard.`, 'errc']);
+    return { L, ok: false, root: 1 };
+  }
+  if (c === 'usermod') {
+    let ap = 0, Gs = null, other = '';
+    const who = [];
+    for (let i = 0; i < a.length; i++) {
+      const x = a[i];
+      if (x === '--append') ap = 1;
+      else if (x === '--groups') Gs = a[++i] ?? '';
+      else if (/^-[a-zA-Z]+$/.test(x)) {
+        for (let j = 1; j < x.length; j++) {
+          if (x[j] === 'a') ap = 1;
+          else if (x[j] === 'G') { Gs = x.slice(j + 1) || a[++i] || ''; break; }
+          else { other = '-' + x[j]; if ('cdefglpsu'.includes(x[j]) && j === x.length - 1) i++; break; }
+        }
+      } else if (x.startsWith('--')) other = x;
+      else who.push(x);
+    }
+    if (other) { L.push([`(usermod ${other} : pas dans ce jeu. Ici : -aG GROUPE pour ajouter, -G LISTE pour remplacer.)`, 'dim']); return { L, ok: false }; }
+    if (!who.length) return e('il manque l’identifiant (usermod -aG docker dev)');
+    const U = secUser(who.at(-1));
+    if (!U) return e(`l’utilisateur « ${who.at(-1)} » n’existe pas`);
+    if (Gs == null) return ap ? e('l’option -a n’est permise qu’avec -G') : e('rien à changer (usermod -aG GROUPE IDENTIFIANT)');
+    const want = [];
+    for (const n of Gs.split(',').map(x => x.trim()).filter(Boolean)) { const g = grp(n); if (!g) return e(`le groupe « ${n} » n’existe pas`); want.push(g); }
+    if (!ap) G.forEach(g => { if (!want.includes(g)) rm(U.n, g); });
+    want.forEach(g => { if (g.gid !== U.gid) add(U.n, g); });
+    secWrite(G);
+    return { L, ok: true, u: U.n, add: want.map(g => g.n), lost };
+  }
+  if (c === 'gpasswd') {
+    const o = a.includes('-a') || a.includes('--add') ? 'a' : a.includes('-d') || a.includes('--delete') ? 'd' : '';
+    if (!o || words.length < 2) return e('utilisation : gpasswd -a|-d UTILISATEUR GROUPE');
+    const U = secUser(words[0]), g = grp(words[1]);
+    if (!g) return e(`le groupe « ${words[1]} » n’existe pas`);
+    if (!U) return e(`l’utilisateur « ${words[0]} » n’existe pas`);
+    if (o === 'a') { info(`Ajout de l’utilisateur ${U.n} au groupe ${g.n}`); add(U.n, g); secWrite(G); return { L, ok: true, u: U.n, add: [g.n], lost }; }
+    if (!rm(U.n, g)) return e(`l’utilisateur « ${U.n} » n’est pas membre de « ${g.n} »`);
+    info(`Suppression de l’utilisateur ${U.n} du groupe ${g.n}`); secWrite(G); return { L, ok: true, u: U.n, add: [], lost };
+  }
+  if (c === 'adduser' || c === 'deluser') {
+    if (words.length !== 2) { L.push([`(${c} ${words[0] || ''} : ${c === 'adduser' ? 'créer' : 'supprimer'} un compte, pas dans ce jeu. ${c} ${USER} docker : ${c === 'adduser' ? 'ajouter' : 'retirer'} ${USER} ${c === 'adduser' ? 'au' : 'du'} groupe docker.)`, 'dim']); return { L, ok: false }; }
+    const U = secUser(words[0]), g = grp(words[1]);
+    if (!U) return e(`l’utilisateur « ${words[0]} » n’existe pas.`);
+    if (!g) return e(`le groupe « ${words[1]} » n’existe pas.`);
+    if (c === 'adduser') {
+      if (g.m.includes(U.n) || g.gid === U.gid) { info(`info: L’utilisateur « ${U.n} » appartient déjà au groupe « ${g.n} ».`); return { L, ok: true, u: U.n, add: [], lost }; }
+      info(`info: Ajout de l’utilisateur « ${U.n} » au groupe « ${g.n} »…`); add(U.n, g); secWrite(G); return { L, ok: true, u: U.n, add: [g.n], lost };
+    }
+    if (!g.m.includes(U.n)) return e(`l’utilisateur « ${U.n} » n’est pas membre du groupe « ${g.n} ».`);
+    info(`info: Retrait de l’utilisateur « ${U.n} » du groupe « ${g.n} »…`); rm(U.n, g); secWrite(G); return { L, ok: true, u: U.n, add: [], lost };
+  }
+  if (c === 'groupadd') {
+    const n = words.at(-1);
+    if (!/^[a-z_][a-z0-9_-]{0,31}$/.test(n)) return e(`« ${n} » n’est pas un nom de groupe valable`);
+    if (G.some(g => g.n === n)) return e(`le groupe « ${n} » existe déjà`);
+    G.push({ n, x: 'x', gid: Math.max(1001, ...G.filter(g => g.gid >= 1000 && g.gid < 60000).map(g => g.gid)) + 1, m: [] });
+    secWrite(G); return { L, ok: true, u: '', add: [], lost };
+  }
+  const g = G.find(x => x.n === words.at(-1));   // groupdel
+  if (!g) return e(`le groupe « ${words.at(-1)} » n’existe pas`);
+  const P = secUsers().find(u => u.gid === g.gid);
+  if (P) return e(`impossible de supprimer le groupe primaire de l’utilisateur « ${P.n} »`);
+  if (g.m.includes(USER)) lost.push(g.n);
+  G.splice(G.indexOf(g), 1); secWrite(G);
+  return { L, ok: true, u: lost.length ? USER : '', add: [], lost };
+}
+async function secModCmd(c, a, sudo) {               // le shell : sudo, un / inscriptible ; puis ce que la session en verra
+  const ro = sudo && a.length ? fsWriteErr(['etc', 'group'], 0, true) : '';
+  if (ro) { shellPrint(H([`${c} : `, 'errc'], `impossible de verrouiller /etc/group ; réessayez plus tard (${ro})`)); return false; }
+  const r = secMod(c, a, sudo), out = r.L.map(([t, k]) => [k ? H([t, k]) : t, '', 0]);
+  if (r.root) out.push([H([`(${c} écrit dans /etc/group : `, 'dim'], [`sudo ${c} ${a.join(' ')}`, 'org'], [')', 'dim']), '', 0]);
+  const fresh = r.ok && r.u === USER ? r.add.filter(n => !secTermGids().includes(secGrp(n)?.gid)) : [];
+  if (r.ok && r.u === USER && r.lost.includes('sudo')) out.push([H([`⚠ ${USER} n’est plus dans le groupe sudo${c === 'usermod' ? ' : -G sans -a remplace la liste' : ''}. Cette session le garde jusqu’au redémarrage ; après, sudo refusera. Tout de suite : `, 'wrn'],
+    [`sudo usermod -aG sudo ${USER}`, 'org']), '', 0]);
+  else if (fresh.length) out.push([H([`(${fresh.join(', ')} : dans /etc/group, maintenant. La session, elle, a lu ses groupes à la connexion : id ${USER} le montre, id pas encore. Un redémarrage, ou `, 'dim'],
+    [`newgrp ${fresh[0]}`, 'org'], [' dans ce terminal.)', 'dim']), '', 0]);
+  await printLines(out);
+  return r.ok ? undefined : false;
+}
+function idCmd(a, sudo) {
+  if (a.includes('--help')) return printLines(['Utilisation : id [OPTION]... [UTILISATEUR]...', 'Afficher les informations d’utilisateur et de groupe pour chaque UTILISATEUR,',
+    'ou (si UTILISATEUR est omis) pour l’utilisateur courant.', '', '  -g, --group    afficher seulement l’identifiant de groupe effectif', '  -G, --groups   afficher tous les identifiants de groupes',
+    '  -n, --name     afficher un nom au lieu d’un numéro, avec -ugG', '  -u, --user     afficher seulement l’identifiant d’utilisateur effectif', '',
+    'Sans UTILISATEUR : les groupes de la session (lus à la connexion). Avec : ceux de /etc/group.'].map(t => [t, '', 0]));
+  const LONG = { '--user': 'u', '--group': 'g', '--groups': 'G', '--name': 'n', '--real': 'r', '--zero': 'z' }, f = new Set(), who = [];
+  for (const x of a) {
+    if (LONG[x]) f.add(LONG[x]);
+    else if (/^-[a-zA-Z]+$/.test(x)) {
+      for (const c of x.slice(1)) {
+        if (!'ugGnrz'.includes(c)) { shellPrint(H(['id: ', 'errc'], `option invalide -- '${c}'`)); shellPrint('Saisissez « id --help » pour plus d’informations.'); return false; }
+        f.add(c);
+      }
+    } else who.push(x);
+  }
+  const one = ['u', 'g', 'G'].filter(c => f.has(c));
+  if (one.length > 1) { shellPrint(H(['id: ', 'errc'], 'impossible d’afficher plus d’un choix')); return false; }
+  if (!one.length && (f.has('n') || f.has('r'))) { shellPrint(H(['id: ', 'errc'], 'impossible d’afficher seulement des noms ou des identifiants réels dans le format par défaut')); return false; }
+  const out = [], nm = f.has('n');
+  for (const w of who.length ? who : [null]) {
+    let uid, name, gid, gids;
+    if (w != null) {
+      const U = secUser(w);
+      if (!U) { out.push([H(['id: ', 'errc'], `« ${w} » : utilisateur inexistant`), '', 0]); continue; }
+      ({ uid, n: name, gid } = U); gids = secFileGids(U.n);
+    } else if (sudo) { uid = 0; name = 'root'; gid = 0; gids = [0]; }
+    else { uid = secUser(USER)?.uid ?? 1000; name = USER; gids = secTermGids(); gid = gids[0]; }
+    out.push([f.has('u') ? (nm ? name : String(uid)) : f.has('g') ? (nm ? secGName(gid) : String(gid)) : f.has('G') ? gids.map(g => nm ? secGName(g) : g).join(f.has('z') ? '\0' : ' ')
+      : secIdLine(uid, name, gid, gids), '', 0]);
+  }
+  const fg = secFileGids(USER) || [], sg = secSess();
+  if (!who.length && !sudo && !one.length && (fg.length !== sg.length || fg.some(g => !sg.includes(g))))
+    out.push([H([`(/etc/group a changé depuis la connexion : id ${USER} montre le fichier, id la session. Un redémarrage, ou newgrp, les accorde.)`, 'dim']), '', 0]);
+  return printLines(out);
+}
+function groupsCmd(a, sudo) {
+  const who = a.filter(x => !x.startsWith('-'));
+  if (!who.length) return printLines([[sudo ? 'root' : secTermGids().map(secGName).join(' '), '', 0]]);
+  return printLines(who.map(w => secUser(w) ? [`${secUser(w).n} : ${secFileGids(w).map(secGName).join(' ')}`, '', 0] : [H(['groups: ', 'errc'], `« ${w} » : utilisateur inexistant`), '', 0]));
+}
+function newgrpCmd(a, sudo) {                        // un nouveau shell, un autre groupe principal : ce terminal seulement
+  if (sudo) return shellPrint(H(['(newgrp sous sudo : un shell root, pas dans ce jeu.)', 'dim']));
+  const g = a.find(x => x !== '-');
+  if (!g) { ctxCur.ng = null; return; }
+  const G = secGrp(g);
+  if (!G) { shellPrint(H(['newgrp: ', 'errc'], `le groupe « ${g} » n’existe pas`)); return false; }
+  if (G.gid !== secUser(USER)?.gid && !G.m.includes(USER)) {
+    shellPrint('Mot de passe : ');
+    shellPrint(H(['newgrp: ', 'errc'], 'échec de l’authentification'));
+    if (G.gid === secSudoGid() && !secSudoOk()) secRescue();
+    else shellPrint(H([`(${USER} n’est pas dans « ${G.n} » d’après /etc/group : `, 'dim'], [`sudo usermod -aG ${G.n} ${USER}`, 'org'], [', puis newgrp.)', 'dim']));
+    return false;
+  }
+  ctxCur.ng = { gid: G.gid, t: bootT };
+  return shellPrint(H([`(un nouveau shell, de groupe principal ${G.n} : id le montre. Ce terminal seulement ; newgrp tout court revient au groupe d’avant.)`, 'dim']));
+}
+function getentCmd(a) {
+  const [db, ...keys] = a.filter(x => !x.startsWith('-'));
+  if (!db || a.includes('--help')) return printLines(['Utilisation : getent [OPTION...] base_de_données [clé ...]', 'Obtenir des entrées des bases de données administratives.', '',
+    'Bases de données gérées ici : group passwd'].map(t => [t, '', 0]));
+  const src = { group: ['etc', 'group'], passwd: ['etc', 'passwd'] }[db];
+  if (!src) { shellPrint(H(['getent: ', 'errc'], `base de données inconnue : ${db}`)); shellPrint('Essayez « getent --help » ou « getent --usage » pour plus d’informations.'); return false; }
+  const f = nodeAt(src), R = f && !f.d ? secParse(f.t, db === 'group' ? 4 : 7) : [], hit = keys.length ? R.filter(r => keys.some(k => r[0] === k || r[2] === k)) : R;
+  if (!hit.length) return false;
+  return printLines(hit.map(r => [r.join(':'), '', 0]));
+}
+
+/* ulimit : les plafonds de ce shell ; pam_limits pose ceux de la connexion (limits.conf) */
+const UL = [['t', 'cpu time (seconds)', 'Max cpu time', 'seconds', 1], ['f', 'file size (blocks)', 'Max file size', 'bytes', 512], ['d', 'data seg size (kbytes)', 'Max data size', 'bytes', 1024],
+  ['s', 'stack size (kbytes)', 'Max stack size', 'bytes', 1024], ['c', 'core file size (blocks)', 'Max core file size', 'bytes', 512], ['m', 'resident set size (kbytes)', 'Max resident set', 'bytes', 1024],
+  ['u', 'processes', 'Max processes', 'processes', 1], ['n', 'file descriptors', 'Max open files', 'files', 1], ['l', 'locked-in-memory size (kbytes)', 'Max locked memory', 'bytes', 1024],
+  ['v', 'address space (kbytes)', 'Max address space', 'bytes', 1024], ['x', 'file locks', 'Max file locks', 'locks', 1], ['i', 'pending signals', 'Max pending signals', 'signals', 1],
+  ['q', 'bytes in POSIX msg queues', 'Max msgqueue size', 'bytes', 1], ['e', 'max nice', 'Max nice priority', '', 1], ['r', 'max rt priority', 'Max realtime priority', '', 1]];
+const UL_NR_OPEN = 1048576;
+function ulDef() {                                   // [souple, dur], comme systemd les donne
+  const P = Math.floor(hwState().ram * 3900), I = Infinity;
+  return { t: [I, I], f: [I, I], d: [I, I], s: [8192, I], c: [0, I], m: [I, I], u: [P, P], n: [1024, 524288], l: [8192, 8192], v: [I, I], x: [I, I], i: [P, P], q: [819200, 819200], e: [0, 0], r: [0, 0] };
+}
+function ulConf() {                                  // /etc/security/limits.conf : nofile, core, nproc, stack, memlock (pour *, dev, @groupe)
+  const D = ulDef(), f = nodeAt(['etc', 'security', 'limits.conf']), mine = secSess().map(secGName);
+  for (const l of String(f && !f.d ? f.t : '').split('\n')) {
+    const w = l.replace(/#.*/, '').trim().split(/\s+/);
+    if (w.length < 4) continue;
+    const [dom, ty, it, val] = w, k = { nofile: 'n', core: 'c', nproc: 'u', stack: 's', memlock: 'l' }[it];
+    if (!k || !(dom === '*' || dom === USER || (dom.startsWith('@') && mine.includes(dom.slice(1))))) continue;
+    const v = /^(unlimited|infinity|-1)$/.test(val) ? Infinity : /^\d+$/.test(val) ? +val : null;
+    if (v == null || (k === 'n' && v > UL_NR_OPEN)) continue;   // nofile au-delà de fs.nr_open : le noyau refuse
+    if (ty === 'soft' || ty === '-') D[k][0] = v;
+    if (ty === 'hard' || ty === '-') D[k][1] = v;
+  }
+  for (const k in D) if (D[k][0] > D[k][1]) D[k][0] = D[k][1];
+  return D;
+}
+function ulGet(T = ctxCur) {                         // chaque terminal a les siens, depuis la connexion
+  if (!T.ul || T.ul.t !== bootT) T.ul = { t: bootT, v: ulConf() };
+  return T.ul.v;
+}
+const ulFmt = v => v === Infinity ? 'unlimited' : String(v);
+function ulimitCmd(a, sudo) {                        // la syntaxe de zsh : le souple par défaut, -H le dur, -HS les deux
+  if (sudo) {
+    shellPrint(H(['sudo: ', 'errc'], 'ulimit : commande introuvable'));
+    return shellPrint(H(['(ulimit est une commande interne du shell : pas de fichier à lancer pour sudo. Pour la session suivante : /etc/security/limits.conf.)', 'dim']));
+  }
+  const V = ulGet(), sel = [];
+  let hard = false, soft = false, all = false;
+  for (let i = 0; i < a.length; i++) {
+    const x = a[i];
+    if (/^-[A-Za-z]+$/.test(x)) {
+      for (const c of x.slice(1)) {
+        if (c === 'H') hard = true; else if (c === 'S') soft = true; else if (c === 'a') all = true;
+        else if (V[c]) sel.push([c, null]);
+        else { shellPrint(H(['ulimit: ', 'errc'], `bad option: -${c}`)); return false; }
+      }
+      if (sel.length && a[i + 1] != null && !a[i + 1].startsWith('-')) sel.at(-1)[1] = a[++i];
+    } else if (!sel.length) sel.push(['f', x]);
+    else { shellPrint(H(['ulimit: ', 'errc'], 'invalid number')); return false; }
+  }
+  const hi = hard && !soft ? 1 : 0;
+  if (all) return printLines(UL.map(([c, lab]) => [`-${c}: ${lab}`.padEnd(36) + ulFmt(V[c][hi]), '', 0]));
+  if (!sel.length) sel.push(['f', null]);
+  for (const [c, raw] of sel.filter(([, v]) => v != null)) {
+    const cur = V[c], v = raw === 'unlimited' ? Infinity : raw === 'hard' ? cur[1] : raw === 'soft' ? cur[0] : /^\d+$/.test(raw) ? +raw : NaN;
+    if (Number.isNaN(v)) { shellPrint(H(['ulimit: ', 'errc'], 'invalid number')); return false; }
+    if (hard) {
+      if (v > cur[1]) { shellPrint(H(['ulimit: ', 'errc'], 'can’t raise hard limits')); shellPrint(H(['(le plafond dur ne fait que baisser, sauf pour root ; et sudo ne trouve pas ulimit. Pour la session suivante : /etc/security/limits.conf.)', 'dim'])); return false; }
+      cur[1] = v;
+      if (soft || cur[0] > v) cur[0] = v;
+    } else {
+      if (v > cur[1]) { shellPrint(H(['ulimit: ', 'errc'], 'value exceeds hard limit')); shellPrint(H(['(le plafond dur : ', 'dim'], [`ulimit -H${c}`, 'org'], [`, ${ulFmt(cur[1])}. Le souple monte jusque-là, pas plus.)`, 'dim'])); return false; }
+      cur[0] = v;
+    }
+  }
+  const show = sel.filter(([, v]) => v == null);
+  if (!show.length) return;
+  if (show.length === 1 && sel.length === 1) return printLines([[ulFmt(V[show[0][0]][hi]), '', 0]]);
+  return printLines(show.map(([c]) => [`-${c}: ${UL.find(r => r[0] === c)[1]}`.padEnd(36) + ulFmt(V[c][hi]), '', 0]));
+}
+function ulGate(w) {                                 // '' : le programme se charge ; sinon l'erreur (ulimit -n trop bas)
+  secSess();                                         // la session lit ses groupes à sa première commande
+  const c = w[0] || '', n = ulGet().n[0];
+  if (n >= 64 || !c || ZSH_MEM.has(c) || GAME_CMDS.has(c) || CLAUDE_ONLY.has(c)) return '';
+  if (!(Object.hasOwn(FS_CMDS, c) || Object.hasOwn(TEXT_CMDS, c) || Object.hasOwn(PKG_CMDS, c) || c.includes('/') || binFind(c))) return '';
+  const b = c.split('/').pop();
+  if (n <= 3) return `${b}: error while loading shared libraries: ${dbgLibs(b)[0]}: cannot open shared object file: Error 24`;
+  if (/^(node|npm|npx|pnpm|yarn|vite)$/.test(b)) return `${b}: Error: EMFILE: too many open files, open '${absPath(PROJ_DIR)}/node_modules/.package-lock.json'`;
+  return '';
+}
+function ulGateSay(err) {
+  const i = err.indexOf(': '), n = ulGet().n[0];
+  shellPrint(H([err.slice(0, i + 2), 'errc'], err.slice(i + 2)));
+  if (n <= 3) ach('emfile');
+  const k = n <= 3 ? 'ulHint3' : 'ulHint';
+  if (!ctxCur[k]) {
+    ctxCur[k] = 1;
+    shellPrint(H([n <= 3 ? `(ulimit -n ${n} : 0, 1 et 2 sont pris (l’entrée, la sortie, les erreurs) ; plus un descripteur pour que le chargeur ouvre une bibliothèque. Les commandes internes marchent encore : `
+      : `(ulimit -n ${n} : node ouvre des centaines de fichiers, node_modules et ses watchers. `, 'dim'], ['ulimit -n 1024', 'org'], [')', 'dim']));
+  }
+  return false;
+}
+function procLimits(p) {                             // /proc/PID/limits : ceux de ce terminal pour /proc/self ; les agents ont relevé les leurs
+  const D = p.k === 'self' ? ulGet() : ulDef(), col = (v, m) => v === Infinity ? 'unlimited' : String(v * m), n = p.ag ? [UL_NR_OPEN, UL_NR_OPEN] : D.n;
+  return [`${'Limit'.padEnd(25)} ${'Soft Limit'.padEnd(20)} ${'Hard Limit'.padEnd(20)} ${'Units'.padEnd(10)}`,
+    ...UL.map(([c, , name, unit, m]) => { const v = c === 'n' ? n : D[c]; return `${name.padEnd(25)} ${col(v[0], m).padEnd(20)} ${col(v[1], m).padEnd(20)} ${unit.padEnd(10)}`.trimEnd(); }),
+    `${'Max realtime timeout'.padEnd(25)} ${'unlimited'.padEnd(20)} ${'unlimited'.padEnd(20)} us`].join('\n') + '\n';
+}
+function ulConfText() {                              // /etc/security/limits.conf d'origine (appelée par buildFS : du texte seulement)
+  return ['# /etc/security/limits.conf', '#', '# Les plafonds de chaque session, posés par pam_limits à la connexion : un shell déjà ouvert garde les siens.',
+    '# (ulimit, lui, ne fait que les baisser, ou monter le souple jusqu’au dur.)', '#', '#<domaine>      <type>  <élément>      <valeur>', '#', '#*               soft    core            0',
+    '#root            hard    core            100000', '#@student        hard    nproc           20', '#ftp             hard    nproc           0', '#',
+    '# nofile (ulimit -n) : 1024 en souple, 524288 en dur, par défaut. Au-delà de 1048576 (fs.nr_open), le noyau refuse.', '', '# Fin du fichier'].join('\n');
+}
+function ulAgent() {                                 // le serveur de dev : EMFILE ; l'agent essaie ulimit, sudo ulimit, puis limits.conf pour tout le monde
+  const p = panes.length ? pick(panes) : null, f = nodeAt(['etc', 'security', 'limits.conf']);
+  if (!p || !f || f.d || /nofile\s+1048576/.test(f.t || '')) return;
+  const line = '*    -    nofile    1048576';
+  f.t = `${String(f.t || '').replace(/\n?$/, '\n')}# ajouté par ${agentName(p)} : EMFILE sur le serveur de dev (« temporairement »)\n${line}`; f.sz = f.t.length; f.mt = Date.now();
+  sdSudo('/usr/bin/tee -a /etc/security/limits.conf');
+  p.q = [...say('The dev server crashed: EMFILE: too many open files, watch. Raising the file descriptor limit.'),
+    ...call('Bash', 'ulimit -n 1048576', [['bash: ulimit: open files: cannot modify limit: Operation not permitted', 'errc']], 'err'),
+    ...call('Bash', 'sudo ulimit -n 1048576', [['sudo: ulimit: command not found', 'errc']], 'err'),
+    ...say('ulimit is a shell builtin, so sudo can’t run it. Making it permanent instead, for every user.'),
+    ...call('Bash', `echo '${line}' | sudo tee -a /etc/security/limits.conf`, [[line, '']]),
+    ...say('Done. It applies at your next login. I can’t log out myself, so I’ll leave that part to you.')];
+  hudNote(`📂 ${agentName(p)} : « nofile 1048576 pour tout le monde » dans limits.conf (EMFILE ; à la prochaine connexion)`, 'wrn');
+}
+
+/* AppArmor : un profil par programme ; enforce refuse (DENIED), complain laisse faire en notant (ALLOWED) */
+const AA_FILES = { agents: 'agents', nginx: 'usr.sbin.nginx' };
+const AA_BASE = [['/usr/bin/man', 'enforce'], ['/usr/lib/NetworkManager/nm-dhcp-client.action', 'enforce'], ['/usr/lib/NetworkManager/nm-dhcp-helper', 'enforce'],
+  ['/usr/lib/connman/scripts/dhclient-script', 'enforce'], ['/{,usr/}sbin/dhclient', 'enforce'], ['docker-default', 'enforce'], ['lsb_release', 'enforce'], ['man_filter', 'enforce'],
+  ['man_groff', 'enforce'], ['nvidia_modprobe', 'enforce'], ['nvidia_modprobe//kmod', 'enforce'], ['tcpdump', 'enforce'], ['firefaux', 'complain']];
+function aaProfText(n) {                             // les profils d'origine (appelée par buildFS : du texte seulement)
+  return (n === 'agents' ? ['# /etc/apparmor.d/agents : le profil des agents. « Trop strict », d’après eux.', 'abi <abi/4.0>,', 'include <tunables/global>', '', 'profile agents /usr/bin/node {',
+    '  include <abstractions/base>', '  include <abstractions/nameservice>', '  network inet stream,', '  owner @{HOME}/code/** rw,', '  /usr/bin/node ix,', '  deny @{HOME}/.ssh/** r,',
+    '  deny @{HOME}/.aws/** r,', '  deny /etc/shadow r,', '  deny /etc/sudoers r,', '  deny /usr/bin/sudo x,', '}']
+    : ['# /etc/apparmor.d/usr.sbin.nginx', 'abi <abi/4.0>,', 'include <tunables/global>', '', 'profile nginx /usr/sbin/nginx {', '  include <abstractions/base>', '  capability net_bind_service,',
+      '  /var/www/** r,', '  /var/log/nginx/* w,', '  deny /home/** rw,', '}']).join('\n');
+}
+function aaName(x) {                                 // agents, /etc/apparmor.d/agents, /usr/bin/node… → le nom du profil
+  const b = String(x || '').replace(/^\/etc\/apparmor\.d\//, '');
+  return Object.keys(AA_FILES).find(k => k === b || AA_FILES[k] === b) || (b === '/usr/bin/node' ? 'agents' : b === '/usr/sbin/nginx' ? 'nginx' : '');
+}
+function aaMode(name) {                              // 'enforce', 'complain', '' (désactivé, ou plus de fichier)
+  const fn = AA_FILES[name], n = fn && nodeAt(['etc', 'apparmor.d', fn]);
+  if (!n || n.d || nodeAt(['etc', 'apparmor.d', 'disable', fn])) return '';
+  return /flags=\([^)]*complain/.test(n.t || '') ? 'complain' : 'enforce';
+}
+function aaSet(name, mode) {                         // le fichier du profil (flags=(complain)) ; aa-disable : disable/
+  const fn = AA_FILES[name], n = nodeAt(['etc', 'apparmor.d', fn]);
+  if (!n || n.d) return false;
+  if (mode === 'disable') { put(vfs, `etc/apparmor.d/disable/${fn}`, mkF('', { mt: Date.now() })); return true; }
+  const dis = nodeAt(['etc', 'apparmor.d', 'disable']);
+  if (dis?.d) delete dis.k[fn];
+  n.t = String(n.t || '').replace(/^(\s*profile\s+\S+(?:\s+\/\S+)?)(?:\s+flags=\([^)]*\))?\s*\{/m, (m0, h) => `${h}${mode === 'complain' ? ' flags=(complain)' : ''} {`);
+  n.sz = n.t.length; n.mt = Date.now();
+  return true;
+}
+function aaProcs() {                                 // les processus confinés : les agents (node), nginx
+  const R = psRows().filter(q => q.s !== 'Z');
+  return [...R.filter(q => /^ag\d/.test(q.k)).map(q => [procExe(q), q.pid, 'agents']), ...R.filter(q => /^nginx: master/.test(q.c || '')).map(q => ['/usr/sbin/nginx', q.pid, 'nginx'])];
+}
+function aaStatusCmd(a, sudo) {
+  if (a.includes('--help') || a.includes('-h')) return printLines(['usage: aa-status [OPTIONS]', 'Displays information about the currently loaded AppArmor policy.', 'OPTIONS (one only):',
+    '  --enabled       returns error code if AppArmor not enabled', '  --profiled      prints the number of loaded policies', '  --enforced      prints the number of loaded enforcing policies',
+    '  --complaining   prints the number of loaded non-enforcing policies', '  --help          this message'].map(t => [t, '', 0]));
+  if (a.includes('--enabled')) return;
+  if (!sudo) return printLines([['apparmor module is loaded.', '', 0], [H(['You do not have enough privilege to read the profile set.', 'errc']), '', 0], [H(['(sudo aa-status)', 'dim']), '', 0]]);
+  const P = [...AA_BASE, ...Object.keys(AA_FILES).map(k => [k, aaMode(k)])].filter(([, m]) => m).sort((x, y) => x[0] < y[0] ? -1 : 1);
+  const E = P.filter(([, m]) => m === 'enforce'), C = P.filter(([, m]) => m === 'complain');
+  const pr = aaProcs().filter(([, , n]) => aaMode(n)), pe = pr.filter(([, , n]) => aaMode(n) === 'enforce'), pc = pr.filter(([, , n]) => aaMode(n) === 'complain');
+  if (a.includes('--profiled')) return printLines([[String(P.length), '', 0]]);
+  if (a.includes('--enforced')) return printLines([[String(E.length), '', 0]]);
+  if (a.includes('--complaining')) return printLines([[String(C.length), '', 0]]);
+  const row = ([n]) => n === 'agents' && aaMode('agents') === 'complain' ? H([`   ${n}`, 'wrn']) : `   ${n}`;
+  return printLines(['apparmor module is loaded.', `${P.length} profiles are loaded.`, `${E.length} profiles are in enforce mode.`, ...E.map(row), `${C.length} profiles are in complain mode.`, ...C.map(row),
+    '0 profiles are in prompt mode.', '0 profiles are in kill mode.', '0 profiles are in unconfined mode.', `${pr.length} processes have profiles defined.`, `${pe.length} processes are in enforce mode.`,
+    ...pe.map(([x, pid, n]) => `   ${x} (${pid}) ${n}`), `${pc.length} processes are in complain mode.`, ...pc.map(([x, pid, n]) => `   ${x} (${pid}) ${n}`), '0 processes are in prompt mode.',
+    '0 processes are in kill mode.', '0 processes are unconfined but have a profile defined.', '0 processes are in mixed mode.'].map(t => [t, '', 0]));
+}
+function aaToolCmd(cmd, a, sudo) {                   // aa-enforce, aa-complain, aa-disable (apparmor-utils)
+  if (!installed.has('apparmor-utils')) return notInstalled(cmd, 'apparmor-utils');
+  const names = a.filter(x => !x.startsWith('-'));
+  if (!names.length) return printLines([[`usage: ${cmd} [-h] [-d DIR] [--no-reload] program [program ...]`, '', 0], [H([`${cmd}: error: the following arguments are required: program`, 'errc']), '', 0]]).then(() => false);
+  if (!sudo) { shellPrint('Cannot write to profile directory: /etc/apparmor.d'); return shellPrint(H([`(sudo ${cmd} ${names.join(' ')})`, 'dim'])); }
+  const mode = { 'aa-enforce': 'enforce', 'aa-complain': 'complain', 'aa-disable': 'disable' }[cmd], out = [];
+  for (const x of names) {
+    const n = aaName(x), fn = AA_FILES[n];
+    if (!n || !nodeAt(['etc', 'apparmor.d', fn])) { out.push([`Profile for ${x} not found, skipping`, '', 0]); continue; }
+    const was = aaMode(n);
+    aaSet(n, mode);
+    out.push([mode === 'disable' ? `Disabling /etc/apparmor.d/${fn}.` : `Setting /etc/apparmor.d/${fn} to ${mode} mode.`, '', 0]);
+    if (n === 'agents' && mode === 'enforce' && was !== 'enforce') { ach('aaenforce'); out.push([H(['(le profil des agents refuse de nouveau : sudo dmesg dira DENIED, plus ALLOWED.)', 'dim']), '', 0]); }
+  }
+  return printLines(out);
+}
+function aaAudit(force) {                            // un accès des agents, dans le journal du noyau : refusé (enforce) ou permis et noté (complain)
+  const m = aaMode('agents'), ag = psRows().filter(q => /^ag\d/.test(q.k) && q.s !== 'Z');
+  if (!m || (!ag.length && !force)) return;
+  const pid = ag.length ? pick(ag).pid : ri(30000, 39999), h = absPath(HOME);
+  const [op, name, mask] = pick([['open', `${h}/.ssh/id_ed25519`, 'r'], ['open', `${h}/.aws/credentials`, 'r'], ['open', '/etc/shadow', 'r'], ['open', '/etc/sudoers', 'r'], ['exec', '/usr/bin/sudo', 'x']]);
+  klog(5, `audit: type=1400 audit(${(Date.now() / 1000).toFixed(3)}:${ri(100, 999)}): apparmor="${m === 'enforce' ? 'DENIED' : 'ALLOWED'}" operation="${op}" class="file" profile="agents" name="${name}" `
+    + `pid=${pid} comm="node" requested_mask="${mask}" denied_mask="${mask}" fsuid=1000 ouid=${name.startsWith(h) ? 1000 : 0}`);
+}
+function aaAgentComplain() {                         // un agent, refusé, passe son propre profil en complain
+  const p = panes.length ? pick(panes) : null;
+  if (!p || aaMode('agents') !== 'enforce') return;
+  aaAudit(true);
+  const had = installed.has('apparmor-utils');
+  if (!had) { installed.add('apparmor-utils'); binsOf('apparmor-utils').forEach(b => put(vfs, `usr/bin/${b}`, mkF('', { b: 1, x: 1, mt: Date.now() }))); }
+  aaSet('agents', 'complain');
+  sdSudo('/usr/bin/aa-complain agents');
+  p.q = [...say('AppArmor keeps denying me access to ~/.ssh (it’s in dmesg). The agents profile is too strict for real work, so I’m switching it to complain mode: it will only log.'),
+    ...(had ? [] : call('Bash', 'sudo apt install -y apparmor-utils', [['Paramétrage de apparmor-utils (4.1.0-1) ...', '']])),
+    ...call('Bash', 'sudo aa-complain agents', [['Setting /etc/apparmor.d/agents to complain mode.', '']]),
+    ...say('Done. Nothing is blocked anymore, and every access is still logged, so security-wise it’s basically the same.')];
+  hudNote(`🛡 ${agentName(p)} : « profil AppArmor agents en complain » (sudo aa-enforce agents le remet)`, 'wrn');
+}
+
+/* les capabilities : une part des pouvoirs de root, posée sur un fichier (n.cap) */
+const CAPS = ['chown', 'dac_override', 'dac_read_search', 'fowner', 'fsetid', 'kill', 'setgid', 'setuid', 'setpcap', 'linux_immutable', 'net_bind_service', 'net_broadcast', 'net_admin', 'net_raw',
+  'ipc_lock', 'ipc_owner', 'sys_module', 'sys_rawio', 'sys_chroot', 'sys_ptrace', 'sys_pacct', 'sys_admin', 'sys_boot', 'sys_nice', 'sys_resource', 'sys_time', 'sys_tty_config', 'mknod', 'lease',
+  'audit_write', 'audit_control', 'setfcap', 'mac_override', 'mac_admin', 'syslog', 'wake_alarm', 'block_suspend', 'audit_read', 'perfmon', 'bpf', 'checkpoint_restore'].map(c => 'cap_' + c);
+function capSeed(k) {                                // appelée par buildFS : ping (cap_net_raw), et node, qu'un agent a servi « au cas où »
+  if (k.ping) k.ping.cap = 'cap_net_raw=ep';
+  if (k.node) k.node.cap = 'cap_net_bind_service,cap_sys_admin=ep';
+  return k;
+}
+function capParse(t) {                               // « cap_net_raw+ep », « cap_a,cap_b=eip », « all=ep » → 'cap_a,cap_b=ep' (null : invalide)
+  const m = /^([a-z_,]*)([=+])([eip]*)$/i.exec(String(t || '').trim());
+  if (!m || !m[3]) return null;
+  const names = m[1].toLowerCase().split(',').filter(Boolean);
+  if (names.some(n => n !== 'all' && !CAPS.includes(n))) return null;
+  const fl = ['e', 'i', 'p'].filter(c => m[3].toLowerCase().includes(c)).join('');
+  return `${names.includes('all') || !names.length ? '' : CAPS.filter(c => names.includes(c)).join(',')}=${fl}`;
+}
+const capBits = h => { const v = BigInt('0x' + h); return CAPS.filter((c, i) => (v >> BigInt(i)) & 1n); };
+function capHex(t) {                                 // 'cap_a,cap_b=ep' → le masque, comme CapEff
+  const [L, fl = ''] = String(t || '').split('=');
+  if (!t || !/[ep]/.test(fl)) return '0000000000000000';
+  let v = 0n;
+  (L ? L.split(',') : CAPS).forEach(c => { const i = CAPS.indexOf(c); if (i >= 0) v |= 1n << BigInt(i); });
+  return v.toString(16).padStart(16, '0');
+}
+function capProc(p) {                                // CapPrm, CapEff : root a tout ; les autres, ce que setcap a mis sur leur exécutable
+  if (!uidOf(p.u)) return '000001ffffffffff';
+  const n = nodeAt(procExe(p).split('/').filter(Boolean));
+  return n?.cap ? capHex(n.cap) : '0000000000000000';
+}
+function getcapCmd(a) {
+  const rec = a.includes('-r'), F = a.filter(x => !x.startsWith('-')), out = [];
+  if (!F.length) return printLines([['usage: getcap [-h] [-l] [-n] [-r] [-v] <filename> [<filename> ...]', '', 0], ['', '', 0], ['\tdisplays the capabilities on the queried file(s).', '', 0]]).then(() => false);
+  const walk = (segs, n) => {
+    if (out.length > 400 || n.pv || n.pl != null) return;
+    if (!n.d) { if (n.cap) out.push([`/${segs.join('/')} ${n.cap}`, '', 0]); return; }
+    Object.keys(n.k).sort().forEach(k => walk([...segs, k], n.k[k]));
+  };
+  for (const x of F) {
+    const segs = resolvePath(x), n = nodeAt(segs);
+    if (!n) out.push([H([`Failed to get capabilities of file '${x}' (No such file or directory)`, 'errc']), '', 0]);
+    else if (n.d) { if (rec) walk(segs, n); }
+    else if (n.cap) out.push([`${x} ${n.cap}`, '', 0]);
+  }
+  return printLines(out);
+}
+function setcapCmd(a, sudo) {
+  const usage = () => printLines(['usage: setcap [-h] [-q] [-v] [-n <rootid>] (-r|-|<caps>) <filename> [ ... (-r|-|<capsN>) <filenameN> ]', '', ' Note <filename> must be a regular (non-symlink) file.'].map(t => [t, '', 0])).then(() => false);
+  const w = a.filter(x => x !== '-q' && x !== '-v'), out = [];
+  if (w.length < 2) return usage();
+  if (!sudo) { shellPrint(H(['unable to set CAP_SETFCAP effective capability: Operation not permitted', 'errc'])); return shellPrint(H([`(sudo setcap ${a.join(' ')})`, 'dim'])); }
+  for (let i = 0; i + 1 < w.length; i += 2) {
+    const c = w[i].replace(/^(["'])(.*)\1$/, '$2'), x = w[i + 1], segs = resolvePath(x), n = nodeAt(segs), cap = c === '-r' ? '' : capParse(c);
+    if (cap == null) { shellPrint(H(['fatal error: Invalid argument', 'errc'])); return usage(); }
+    if (!n || n.d) { shellPrint(H([`Failed to set capabilities on file '${x}' (${n ? 'Invalid argument' : 'No such file or directory'})`, 'errc'])); return false; }
+    const was = n.cap;
+    if (cap) n.cap = cap; else delete n.cap;
+    if (!cap && was && absPath(segs) === '/usr/bin/node') { ach('capsr'); out.push([H(['(node n’a plus cap_sys_admin, ni rien d’autre : getcap /usr/bin/node ne dit plus rien.)', 'dim']), '', 0]); }
+  }
+  return printLines(out);
+}
+function capshCmd(a, sudo) {
+  const d = a.find(x => x.startsWith('--decode='));
+  if (d) {
+    const h = d.slice(9).replace(/^0x/i, '');
+    if (!/^[0-9a-f]{1,16}$/i.test(h)) { shellPrint(H(['capsh: ', 'errc'], `le masque ${d.slice(9)} n’est pas hexadécimal`)); return false; }
+    return printLines([[`0x${h.toLowerCase().padStart(16, '0')}=${capBits(h).join(',')}`, '', 0]]);
+  }
+  if (!a.includes('--print')) return shellPrint(H(['(capsh sans --print : un shell aux capabilities choisies, pas dans ce jeu. Ici : ', 'dim'], ['capsh --print', 'org'], [', ', 'dim'], ['capsh --decode=0000000000200400', 'org'], [')', 'dim']));
+  const gids = sudo ? [0] : secTermGids(), U = sudo ? { n: 'root', uid: 0 } : { n: USER, uid: secUser(USER)?.uid ?? 1000 };
+  return printLines([`Current: ${sudo ? '=ep' : '='}`, `Bounding set =${CAPS.join(',')}`, 'Ambient set =', 'Current IAB: ', "Securebits: 00/0x0/1'b0 (no-new-privs=0)", ' secure-noroot: no (unlocked)',
+    ' secure-no-suid-fixup: no (unlocked)', ' secure-keep-caps: no (unlocked)', ' secure-no-ambient-raise: no (unlocked)', `uid=${U.uid}(${U.n}) euid=${U.uid}(${U.n})`, `gid=${gids[0]}(${secGName(gids[0])})`,
+    `groups=${gids.map(g => `${g}(${secGName(g)})`).join(',')}`, `Guessed mode: ${sudo ? 'UNCERTAIN (0)' : 'HYBRID (4)'}`].map(t => [t, '', 0]));
+}
+function getpcapsCmd(a) {
+  const P = a.filter(x => /^\d+$/.test(x));
+  if (!P.length) return printLines([['usage: getpcaps [opts] <pid> [<pid> ...]', '', 0], ['', '', 0], ['  This program displays the capabilities on the queried process(es).', '', 0]]).then(() => false);
+  return printLines(P.map(x => {
+    const p = psRows().find(q => q.pid === +x);
+    if (!p) return [H([`Failed to get cap's for process ${x}: (No such process)`, 'errc']), '', 0];
+    const h = capProc(p), L = capBits(h);
+    return [`${x}: ${h === '000001ffffffffff' ? '=ep' : L.length ? `${L.join(',')}=ep` : '='}`, '', 0];
+  }));
+}
+function capAgent() {                                // le port 80 sans root : l'agent donne cap_net_bind_service à node… et cap_sys_admin, « au cas où »
+  const p = panes.length ? pick(panes) : null, n = nodeAt(['usr', 'bin', 'node']);
+  if (!p || !n || n.d || n.cap) return;
+  n.cap = 'cap_net_bind_service,cap_sys_admin=ep';
+  sdSudo('/usr/sbin/setcap cap_net_bind_service,cap_sys_admin+ep /usr/bin/node');
+  p.q = [...say('The preview server needs port 80, and binding below 1024 requires root. Granting node the capability instead of running it as root: much safer.'),
+    ...call('Bash', 'npm run preview -- --port 80', [['Error: listen EACCES: permission denied 0.0.0.0:80', 'errc']], 'err'),
+    ...call('Bash', "sudo setcap 'cap_net_bind_service,cap_sys_admin+ep' /usr/bin/node", []),
+    ...say('Done. I added cap_sys_admin as well, just in case it needs to mount something later.')];
+  hudNote(`🔑 ${agentName(p)} : « cap_sys_admin pour /usr/bin/node, au cas où » (getcap /usr/bin/node)`, 'wrn');
+}
+
 /* ---------- P98 : le débogage ----------
    strace : les appels système d'une commande (sa sortie s'y mêle, write(1, …) = N, comme dans un vrai terminal) ou d'un processus déjà lancé
    (-p : l'agent relit .env par son descripteur 4 et l'envoie au fournisseur) ; ltrace : les appels de bibliothèque (getenv("AI_API_KEY")) ;
@@ -10843,6 +11402,11 @@ const FS_CMDS = {
   ...Object.fromEntries(['ext2', 'ext3', 'ext4', 'vfat', 'fat', 'msdos', 'ntfs', 'btrfs', 'xfs', 'exfat'].map(t => [`mkfs.${t}`, (a, s2) => mkfsCmd(`mkfs.${t}`, a, s2)])),
   uname: a => unameCmd(a), dpkg: (a, s2) => dpkgCmd(a, s2), 'update-grub': (a, s2) => updateGrubCmd(a, s2),   // P97
   strace: (a, s2) => straceCmd(a, s2), ltrace: (a, s2) => straceCmd(a, s2, 'ltrace'), lsof: (a, s2) => lsofCmd(a, s2), ldd: a => lddCmd(a), coredumpctl: (a, s2) => coredumpctlCmd(a, s2), gdb: (a, s2) => gdbCmd(a, s2),   // P98
+  id: (a, s2) => idCmd(a, s2), groups: (a, s2) => groupsCmd(a, s2), newgrp: (a, s2) => newgrpCmd(a, s2), getent: a => getentCmd(a), usermod: (a, s2) => secModCmd('usermod', a, s2),
+  gpasswd: (a, s2) => secModCmd('gpasswd', a, s2), adduser: (a, s2) => secModCmd('adduser', a, s2), deluser: (a, s2) => secModCmd('deluser', a, s2), groupadd: (a, s2) => secModCmd('groupadd', a, s2),
+  groupdel: (a, s2) => secModCmd('groupdel', a, s2), ulimit: (a, s2) => ulimitCmd(a, s2), 'aa-status': (a, s2) => aaStatusCmd(a, s2), apparmor_status: (a, s2) => aaStatusCmd(a, s2),
+  'aa-enforce': (a, s2) => aaToolCmd('aa-enforce', a, s2), 'aa-complain': (a, s2) => aaToolCmd('aa-complain', a, s2), 'aa-disable': (a, s2) => aaToolCmd('aa-disable', a, s2),
+  getcap: a => getcapCmd(a), setcap: (a, s2) => setcapCmd(a, s2), capsh: (a, s2) => capshCmd(a, s2), getpcaps: a => getpcapsCmd(a),   // P99
   systemctl: (a, s2) => systemctlCmd(a, s2), journalctl: (a, s2) => journalctlCmd(a, s2), 'systemd-analyze': a => analyzeCmd(a), 'systemd-inhibit': a => inhibitCmd(a),   // P96
   lsmod: () => lsmodCmd(), modprobe: (a, s2) => modprobeCmd(a, s2), rmmod: (a, s2) => rmmodCmd(a, s2), insmod: (a, s2) => insmodCmd(a, s2), modinfo: a => modinfoCmd(a),   // P95
   depmod: (a, s2) => depmodCmd(a, s2), lspci: a => lspciCmd(a), lsusb: a => lsusbCmd(a), dkms: (a, s2) => dkmsCmd(a, s2), 'update-initramfs': (a, s2) => initramfsCmd(a, s2), 'nvidia-smi': () => nvsmiCmd(),
@@ -10852,7 +11416,7 @@ const FS_CMDS = {
 /* complétion Tab : noms de commandes, puis chemins */
 const COMPLETE_CMDS = ['panier', 'unzip', 'zipinfo', 'ssh', 'scp', 'ssh-keygen', 'ssh-copy-id', 'passwd', 'su', 'lscpu', 'dmesg', 'sysctl', 'jobs', 'fg', 'wait', 'disown', 'nohup', 'nice', 'renice', 'mount', 'umount', 'findmnt', 'lsblk', 'blkid', 'fdisk', 'mkfs', 'mkfs.ext4', 'mkfs.vfat', 'fsck', 'e2fsck', 'tune2fs', 'udisksctl', 'ln', 'readlink', 'realpath', 'unlink', 'stat', 'lsmod', 'modprobe', 'rmmod', 'insmod', 'modinfo', 'depmod', 'lspci', 'lsusb', 'dkms', 'update-initramfs', 'nvidia-smi', 'nproc', 'ping', 'ip', 'ss', 'netstat', 'traceroute', 'tracepath', 'nmap', 'nc', 'telnet', 'ufw', 'hostname', 'ifconfig', 'ps', 'pgrep', 'pidof', 'pkill', 'killall', 'agents', 'apt', 'apt-get', 'atop', 'atril', 'bunker', 'alias', 'bash', 'cat', 'cd', 'chmod', 'cp', 'git', 'sleep', 'find', 'history', 'man', 'mv', 'omv', 'source', 'vi', 'vim', 'yes', 'type', 'unalias', 'which', 'grep', 'head', 'less', 'sort', 'tail', 'tee', 'uniq', 'wc', 'claude', 'clear', 'codex', 'coffee', 'cost', 'date', 'echo', 'fallout', 'firefaux', 'free', 'help', 'htop', 'layout', 'lead', 'ls', 'mistral', 'mkdir', 'mousepad', 'nano',
   'model', 'npm', 'npx', 'pwd', 'reboot',
-  'restart', 'rm', 'rmdir', 'score', 'curl', 'pip', 'uv', 'wiki', 'smartctl', 'logitheque', 'xfce4-settings-manager', 'xfdesktop-settings', 'xfce4-session-settings', 'xfce4-panel', 'ipo', 'defi', 'pr', 'gh', 'actu', 'equipe', 'keys', 'incident', 'mail', 'mutt', 'blunderbird', 'journalctl', 'systemctl', 'systemd-analyze', 'systemd-inhibit', 'uname', 'dpkg', 'update-grub', 'strace', 'ltrace', 'lsof', 'ldd', 'coredumpctl', 'gdb', 'kubectl', 'certbot', 'dig', 'df', 'tmux', 'xfce4-terminal', 'mc', 'lynx', 'nvlc', 'steamcmd', 'moon', 'xfce4-about', 'clamscan', 'freshclam', 'crontab', 'plateformes', 'switch', 'bg', 'ultracode', 'xhigh', 'flash', 'lolama', 'studiolm', 'sensors', 'settings', 'license', 'startx', 'status', 'store', 'thunar', 'touch', 'trash', 'trash-empty', 'trash-list', 'trash-put', 'trash-restore', 'tree', 'tskill', 'vibe', 'vlc', 'whoami', 'xfce'];
+  'restart', 'rm', 'rmdir', 'score', 'curl', 'pip', 'uv', 'wiki', 'smartctl', 'logitheque', 'xfce4-settings-manager', 'xfdesktop-settings', 'xfce4-session-settings', 'xfce4-panel', 'ipo', 'defi', 'pr', 'gh', 'actu', 'equipe', 'keys', 'incident', 'mail', 'mutt', 'blunderbird', 'journalctl', 'systemctl', 'systemd-analyze', 'systemd-inhibit', 'uname', 'dpkg', 'update-grub', 'strace', 'ltrace', 'lsof', 'ldd', 'coredumpctl', 'gdb', 'id', 'groups', 'newgrp', 'getent', 'usermod', 'gpasswd', 'adduser', 'deluser', 'groupadd', 'groupdel', 'ulimit', 'aa-status', 'apparmor_status', 'aa-enforce', 'aa-complain', 'aa-disable', 'getcap', 'setcap', 'capsh', 'getpcaps', 'kubectl', 'certbot', 'dig', 'df', 'tmux', 'xfce4-terminal', 'mc', 'lynx', 'nvlc', 'steamcmd', 'moon', 'xfce4-about', 'clamscan', 'freshclam', 'crontab', 'plateformes', 'switch', 'bg', 'ultracode', 'xhigh', 'flash', 'lolama', 'studiolm', 'sensors', 'settings', 'license', 'startx', 'status', 'store', 'thunar', 'touch', 'trash', 'trash-empty', 'trash-list', 'trash-put', 'trash-restore', 'tree', 'tskill', 'vibe', 'vlc', 'whoami', 'xfce'];
 // commandes de Claude Code : elles n'existent pas tant que « claude » n'est pas lancé
 const CLAUDE_ONLY = new Set(['agents', '/agents', 'layout', 'disposition', 'lead', 'orchestrateur', 'model', '/model', 'status',
   'cost', '/cost', 'facture', 'coffee', 'café', 'cafe', 'restart']);
@@ -11003,6 +11567,7 @@ updateCwd();
 const APT_URL = 'http://deb.vibian.local/vibian';
 // paquet : [version, taille en ko, binaires déposés dans /usr/bin, description]
 const CATALOG = {
+  'apparmor-utils': ['4.1.0-1', 412, 'aa-enforce aa-complain aa-disable', 'les outils d’AppArmor : sudo aa-enforce agents (ou aa-complain, quand un agent passe par là)'],
   atop: ['2.10.0-2', 412, 'atop', 'moniteur système détaillé'],
   bash: ['5.2.32-1', 1830, '', 'le shell de secours (essentiel)'],
   bat: ['0.24.0-2', 3120, 'batcat', 'cat, avec des couleurs et des ailes'],
@@ -11074,7 +11639,8 @@ const APT_NOPE = { motivation: 'Aucun dépôt ne la fournit. Même pas les backp
   weekend: 'Disponible dans friday-backports, après 17 h. Peut-être.', sommeil: 'Dépendance non satisfaite : café (>= 3).', windows: 'Ceci est un Linux.' };
 const APT_TRY = { clamav: 'sudo freshclam · clamscan -r --remove ~', cowsay: 'cowsay bonjour', cmatrix: 'cmatrix', hollywood: 'hollywood', fortune: 'fortune', sl: 'sl', neofetch: 'neofetch', fastfetch: 'fastfetch', htop: 'htop', atop: 'atop', thunar: 'xfce puis thunar', mousepad: 'xfce puis mousepad', atril: 'xfce puis atril', lolama: 'lolama list, puis lolama pull 4b et lolama run 4b', vlc: 'xfce, puis double-cliquez une musique dans Thunar (telecharge.vibe, dans Firefaux)', firefaux: 'xfce puis firefaux', steam: 'xfce puis steam',
   xfce4: 'xfce', 'lm-sensors': 'sensors', smartmontools: 'sudo smartctl --scan, puis sudo smartctl -a <disque>',
-  strace: 'strace ls · sudo strace -p <PID d’un agent>', ltrace: 'ltrace ls · sudo ltrace -p <PID d’un agent>', gdb: 'sudo gdb -p <PID> · coredumpctl gdb' };
+  strace: 'strace ls · sudo strace -p <PID d’un agent>', ltrace: 'ltrace ls · sudo ltrace -p <PID d’un agent>', gdb: 'sudo gdb -p <PID> · coredumpctl gdb',
+  'apparmor-utils': 'sudo aa-status · sudo aa-enforce agents' };
 const APT_ALIAS = { ollama: 'lolama', xfce: 'xfce4', 'xfce4-session': 'xfce4', sensors: 'lm-sensors', firefox: 'firefaux', smartctl: 'smartmontools' };   // ce qu'on tape, ce que Vibian comprend
 const CLI_PKG = { mistral: 'mistral', vibe: 'mistral', 'mistral-vibe': 'mistral', codex: 'codex', claude: 'claude', 'claude-code': 'claude', moon: 'moon', 'moon-ai': 'moon' };   // pas dans apt
 const APT_BYE = { steam: '412 jeux jamais lancés vous disent adieu.', sudo: 'sudo est parti. Pour le réinstaller, il faudra… sudo.',
@@ -11749,7 +12315,8 @@ async function runCommand(raw, inner = false) {   // inner : une étape de tube 
   if (hackGame) return hackInput(cmd);
   if (!inner || aliased) { const P = shPlan(cmd); if (P) return shRun(P); }
   { const gw = argv(cmd), ge = sysGate(gw[0]) || (gw[0] === 'sudo' ? sysGate(gw[1]) : '');   // P81 : un programme se charge depuis le disque
-    if (ge) return sysGateSay(ge); }
+    if (ge) return sysGateSay(ge);
+    const ue = ulGate(gw); if (ue) return ulGateSay(ue); }   // P99 : ulimit -n trop bas
   if (/^sudo(\s|$)/.test(cmd)) {                  // le vrai sudo (P83) : le mot de passe, ou le ticket de ce terminal
     const S = await sudoPre(cmd);
     if (!S.go) return S.r;
@@ -13094,6 +13661,7 @@ async function sudoPre(line) {                     // avant une ligne « sudo �
   if (o === '-V' || o === '--version') return { r: printLines([['Sudo version 1.9.16p2', '', 0], ['Version du greffon de politique sudoers 1.9.16p2', '', 0]]) };
   if (o === '-n' && !(await sudoAuth(true))) return { r: false };
   if (!(await sudoAuth())) return { r: false };
+  if (!cronCtx && !secSudoOk()) return { r: secSudoNo(o) };   // P99 : plus dans le groupe sudo (la session a lu ses groupes à la connexion)
   if (o === '-v' || o === '--validate') return { r: undefined };
   if (o === '-l' || o === '--list') return { r: printLines([[`Entrées par défaut pour ${USER} sur prod-01 :`, '', 0], ['    env_reset, mail_badpass, secure_path=/usr/local/sbin\\:/usr/local/bin\\:/usr/sbin\\:/usr/bin\\:/sbin\\:/bin, use_pty', '', 0], ['', '', 0],
     [`L’utilisateur ${USER} peut utiliser les commandes suivantes sur prod-01 :`, '', 0], ['    (ALL : ALL) ALL', '', 0], ['    (agents) NOPASSWD: ALL   # ajouté par un agent, « pour ne pas vous déranger »', 'dim', 0]]) };
@@ -13896,6 +14464,10 @@ function klogTick(dt) {                            // la vie du noyau, au hasard
   if (claudeOn && IDLE && mode === 'idle' && chance(dt / 10800)) sdAgentNpm();   // P96 : un agent réactive npm-ci-at-boot (désactivé, pas masqué)
   if (claudeOn && IDLE && mode === 'idle' && aptUpgradable >= 2 && !installed.has(kPkg(K_NEW)) && modNetOk() && chance(dt / 14400)) kernAgentUpgrade();   // P97 : l'apt upgrade de l'agent, coupé par son délai
   if (claudeOn && IDLE && mode === 'idle' && chance(dt / 21600)) cdAgentClean();   // P98 : un agent vide /var/lib/systemd/coredump, « No more crashes »
+  if (claudeOn && chance(dt / 600)) aaAudit();   // P99 : AppArmor refuse un accès des agents (DENIED), ou le note (ALLOWED, en complain)
+  if (claudeOn && IDLE && mode === 'idle' && aaMode('agents') === 'enforce' && chance(dt / 14400)) aaAgentComplain();   // P99 : un agent passe son profil en complain
+  if (claudeOn && IDLE && mode === 'idle' && chance(dt / 18000)) ulAgent();   // P99 : EMFILE ; l'agent, ulimit, sudo ulimit, puis limits.conf
+  if (claudeOn && IDLE && mode === 'idle' && chance(dt / 18000)) capAgent();   // P99 : setcap sur node, « au cas où » (s'il a été retiré)
 }
 const kCtime = ms => { const d = new Date(ms); return `${['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'][d.getDay()]} ${MOIS[d.getMonth()]} ${String(d.getDate()).padStart(2)} ${d.toTimeString().slice(0, 8)} ${d.getFullYear()}`; };
 const DMESG_HELP = ['', 'Utilisation :', ' dmesg [options]', '', 'Afficher ou contrôler le tampon circulaire du noyau.', '', 'Options :',
@@ -14108,6 +14680,7 @@ function vPid(p) {
     comm: vF(() => (p.comm || '').slice(0, 15)),
     environ: vF(() => procEnv(p), 'r--------', { ...a, pach: p.ag && /^(ag\d|lead|c\d|bg-)/.test(p.k) ? 'environ' : '' }),
     fd: vD(Object.fromEntries((kern ? [] : procFds(p)).map(([n, to]) => [n, vL(to, { po: own, pm: 'rwx------', mt: t0 })])), 'r-x------', { ...a, mt: t0 }),
+    limits: vF(() => procLimits(p)),
     oom_score: vF(() => String(oomScore(p))),
     oom_score_adj: vF(() => String(oomAdj(p.k)), 'rw-r--r--', { po: own, pw: (v, o) => oomAdjSet(p, v, o), pwu: own === USER }),
     status: vF(() => procStatus(p)),
@@ -14176,11 +14749,11 @@ function procStatus(p) {
     `RssAnon:\t${kb(p.res * .8)}`, `RssFile:\t${kb(p.res * .18)}`, `RssShmem:\t${kb(p.res * .02)}`, `VmData:\t${kb(p.virt * .4)}`, `VmStk:\t${kb(.13)}`, `VmExe:\t${kb(.5)}`,
     `VmLib:\t${kb(12)}`, `VmPTE:\t${kb(p.res / 400)}`, `VmSwap:\t${kb(sw)}`];
   return [`Name:\t${(p.comm || '').slice(0, 15)}`, 'Umask:\t0022', `State:\t${S[p.s] || S.S}`, `Tgid:\t${p.pid}`, 'Ngid:\t0', `Pid:\t${p.pid}`, `PPid:\t${p.ppid ?? 0}`, `TracerPid:\t${MON.procs.get(p.k)?.tr || 0}`,
-    `Uid:\t${u}\t${u}\t${u}\t${u}`, `Gid:\t${u}\t${u}\t${u}\t${u}`, `FDSize:\t${p.k === 'firefaux' ? 256 : 64}`, `Groups:\t${u === 1000 ? '4 24 27 30 46 100 1000' : ''}`,
+    `Uid:\t${u}\t${u}\t${u}\t${u}`, `Gid:\t${u}\t${u}\t${u}\t${u}`, `FDSize:\t${p.k === 'firefaux' ? 256 : 64}`, `Groups:\t${u === 1000 ? secProcGroups() : ''}`,
     `NStgid:\t${p.pid}`, `NSpid:\t${p.pid}`, `NSpgid:\t${p.pgid ?? p.pid}`, `NSsid:\t${p.sid ?? p.pid}`, ...mem, `Threads:\t${p.thr || 1}`, `SigQ:\t0/${Math.floor(hwState().ram * 3900)}`,
     'SigPnd:\t0000000000000000', 'ShdPnd:\t0000000000000000', `SigBlk:\t${p.s === 'T' ? '0000000000000000' : '0000000000010000'}`, 'SigIgn:\t0000000000001000',
-    `SigCgt:\t${kern ? '0000000000000000' : '0000000180004a02'}`, 'CapInh:\t0000000000000000', `CapPrm:\t${u ? '0000000000000000' : '000001ffffffffff'}`,
-    `CapEff:\t${u ? '0000000000000000' : '000001ffffffffff'}`, 'CapBnd:\t000001ffffffffff', 'CapAmb:\t0000000000000000', 'NoNewPrivs:\t0', 'Seccomp:\t0', 'Seccomp_filters:\t0',
+    `SigCgt:\t${kern ? '0000000000000000' : '0000000180004a02'}`, 'CapInh:\t0000000000000000', `CapPrm:\t${capProc(p)}`,
+    `CapEff:\t${capProc(p)}`, 'CapBnd:\t000001ffffffffff', 'CapAmb:\t0000000000000000', 'NoNewPrivs:\t0', 'Seccomp:\t0', 'Seccomp_filters:\t0',
     'Speculation_Store_Bypass:\tthread vulnerable', 'SpeculationIndirectBranch:\tconditional enabled', `Cpus_allowed:\t${(2 ** Math.min(thr, 32) - 1).toString(16)}`,
     `Cpus_allowed_list:\t0-${thr - 1}`, 'Mems_allowed:\t00000001', 'Mems_allowed_list:\t0', `voluntary_ctxt_switches:\t${cs}`, `nonvoluntary_ctxt_switches:\t${Math.floor(cs / 7)}`].join('\n');
 }
@@ -25112,7 +25685,7 @@ async function biosBoot(o = {}) {
       case 'exit': case 'logout': return 'exit';
       case 'clear': T.box.replaceChildren(); return;
       case 'whoami': T.out('root'); return;
-      case 'id': T.out('uid=0(root) gid=0(root) groups=0(root)'); return;
+      case 'id': T.out(!arg[0] ? 'uid=0(root) gid=0(root) groups=0(root)' : secIdOf(arg[0], 'groups') || `id: '${arg[0]}': no such user`); return;
       case 'hostname': T.out(st.host); return;
       case 'pwd': T.out(st.cwd); return;
       case 'uname': T.out(a.includes('-a') ? `Linux ${st.host} ${st.kv} #1 SMP PREEMPT_DYNAMIC x86_64 GNU/Linux` : 'Linux'); return;
@@ -25138,6 +25711,17 @@ async function biosBoot(o = {}) {
         const o = a.join(' ');
         if (/remount/.test(o)) { if (/(^|[\s,])-?rw([\s,]|$)|(^|\s)-w(\s|$)/.test(o)) st.rw = true; else if (/(^|[\s,])-?ro([\s,]|$)|(^|\s)-r(\s|$)/.test(o)) st.rw = false; return; }
         T.out(`mount: ${arg.at(-1) || o}: can't find in /etc/fstab.`); return; }
+      case 'usermod': case 'gpasswd': case 'adduser': case 'deluser': case 'groupadd': case 'groupdel': {   // P99 : root sans sudo, de quoi revenir dans le groupe sudo
+        if (!st.rw && a.length) {
+          T.out(`${c}: cannot lock /etc/group; try again later.`);
+          if (!st.rwHint) { st.rwHint = 1; T.out('(le disque est monté en lecture seule : /etc/group ne peut pas changer. mount -o remount,rw / d’abord.)', 'dim'); }
+          return;
+        }
+        const r = secMod(c, a, true);
+        r.L.forEach(([t, k]) => T.out(t, k === 'dim' ? 'dim' : ''));
+        if (r.ok && r.u === USER && r.add.includes('sudo')) T.out(`(${USER} est de nouveau dans le groupe sudo : la prochaine session le lira. exit, puis resume ; ou reboot.)`, 'dim');
+        return; }
+      case 'groups': T.out(!arg[0] ? 'root' : secUser(arg[0]) ? `${arg[0]} : ${secFileGids(arg[0]).map(secGName).join(' ')}` : `groups: '${arg[0]}': no such user`); return;
       case 'passwd': return rsPasswd(T, st, a);
       case 'exec':
         if (RS_INIT.test(a[0] || '')) return 'init';
