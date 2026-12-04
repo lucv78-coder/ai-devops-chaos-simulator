@@ -2004,6 +2004,11 @@ body:has(.wb[data-tone="clair"])::after { background: repeating-linear-gradient(
 .bi-prog { width: 40ch; max-width: 80vw; height: .7em; border: 1px solid var(--dim2); }
 .bi-prog i { display: block; width: 0; height: 100%; background: var(--orange); transition: width .15s cubic-bezier(.2, .7, .3, 1); }
 .bi-ok { color: var(--green); } .bi-fail { color: var(--red); } .bi-warn { color: var(--yellow); }
+.sd-sleep { position: fixed; inset: 0; background: #000; z-index: 2147483000; cursor: none; }
+.sd-sleep .sd-led { position: absolute; right: 18px; bottom: 14px; width: 6px; height: 6px; border-radius: 50%; background: #f5a623; animation: sdled 2.4s ease-in-out infinite; }
+.sd-sleep p { position: absolute; left: 0; right: 0; top: 46%; margin: 0; text-align: center; color: #777; font: 13px/1.5 monospace; }
+@keyframes sdled { 0%, 100% { opacity: .12; } 50% { opacity: 1; } }
+.jerr { color: var(--red); }   /* P96 : rouge, mais la sortie normale (journalctl -p err | grep) */
 .bi-amih { display: flex; align-items: center; gap: 2ch; margin-bottom: .7em; }
 .bi-qc { position: absolute; top: 1em; right: 2ch; padding: 0 .5ch; border: 1px solid #5a1a14; background: #1a0604; color: #ff4a3a; font-size: 2.4em; font-weight: 700; letter-spacing: .12em; line-height: 1.2; }   /* l'afficheur Q-Code de la carte mère */
 #bios .bi-fl { position: absolute; left: 2ch; right: 2ch; bottom: 1em; height: auto; white-space: pre-wrap; }
@@ -2525,7 +2530,7 @@ const B = () => ri(2, 14);                       // delay between lines of a bur
 const H = (...parts) => ({ h: parts.map(p => Array.isArray(p) ? `<span class="${p[1]}">${esc(p[0])}</span>` : esc(p)).join('') });
 let capt = null, shIn = null, shErrs = 0;   // le shell : capt, la sortie d'une étape de tube (ou d'une redirection) gardée au lieu d'être affichée ; shIn, son entrée standard ; shErrs, les erreurs affichées (pour && et ||)
 
-const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.117', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
+const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.118', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
 /* réglages du joueur, gardés dans ce navigateur (la liste modulable SETTINGS est plus bas) */
 const PREFS_KEY = 'aidcs:prefs';
 const PREFS = (() => { try { const o = JSON.parse(localStorage.getItem(PREFS_KEY)); return o && typeof o === 'object' ? o : {}; } catch { return {}; } })();
@@ -3748,6 +3753,8 @@ const ACH = [
   { id: 'environ', g: 'env', n: 'Tout est fichier', d: 'Lire la clé d’API dans /proc/PID/environ d’un agent. Sous Linux, tout est fichier ; les secrets des agents aussi.', p: 6.2 },
   { id: 'sysrqc', g: '↯', n: 'Crash sur commande', d: 'Écrire « c » dans /proc/sysrq-trigger. Le noyau a obéi : kernel panic, sans poser de question.', p: 1.9, h: 1 },
   { id: 'ctrlz', g: '⏸', n: 'Suspendu', d: 'Ctrl+Z sur une commande, puis fg pour la reprendre. Le contrôle des tâches, inventé pour csh, toujours là.', p: 4.4 },
+  { id: 'blame', g: '⏱', n: 'Le coupable', d: 'systemd-analyze blame : npm ci, à chaque démarrage. Désactivé (masqué, c’est mieux : un agent le réactive), redémarré, mesuré.', p: .9 },
+  { id: 'veille', g: '☾', n: 'Bonne nuit', d: 'Mettre prod-01 en veille malgré le verrou de l’agent (systemctl suspend -i). Il finissait un refactor.', p: 1.6, h: 1 },
   { id: 'debranche', g: '⏚', n: 'Débranché', d: 'Décharger le pilote de la carte réseau pendant que les agents travaillent : plus d’API, plus de tokens, plus un bruit.', p: 2.2, h: 1 },
   { id: 'nouveau', g: 'nv', n: 'Pas si nouveau', d: 'nouveau avait pris la carte graphique ; blacklist, update-initramfs, redémarrage : le pilote NVIDIA est revenu, et le relecteur local avec lui.', p: .9 },
   { id: 'rofs', g: 'ro', n: 'Lecture seule', d: 'Une erreur EXT4 a remonté / en lecture seule ; un redémarrage, et fsck a tout réparé. Le noyau préfère ne plus rien écrire que mal écrire.', p: 1.9 },
@@ -5736,7 +5743,7 @@ async function cronExec(j, who, vars) {
   mailAdd({ k: 'cron', from: 'Cron Daemon', addr: 'root@prod-01', subj, body: `${body}\n\n-- \ncron (${new Date().getDay() === 5 ? 'un vendredi, comme les autres jours' : 'il ne sait pas quel jour on est'})` });
 }
 function cronTick() {                               // chaque seconde : crontab -e refermé ? une nouvelle minute ?
-  if (!IDLE || !G.cron) return;
+  if (!IDLE || !G.cron || !sdUp('cron.service')) return;   // P96 : cron arrêté, plus de crontab
   if (cronEdit && !tabs.includes('nano')) cronEditDone();
   if (!cronBoot) { cronBoot = true; cronFire(new Date(), true); }
   const k = Math.floor(Date.now() / 60000);
@@ -5871,6 +5878,16 @@ const MAN = {
   mkfs: ['mkfs [-t TYPE] PÉRIPHÉRIQUE · mkfs.ext4 · mkfs.vfat', [['-t TYPE', 'ext4, vfat, ntfs (ext2 par défaut)'], ['-L NOM', 'l’étiquette'], ['-F', 'ne rien demander']],
     'Crée un système de fichiers vide, donc efface celui d’avant. Refuse ce qui est monté. Relisez le nom du périphérique deux fois : lsblk avant.', 'lsblk(8), fdisk(8), fsck(8)'],
   stat: ['stat [-L] FICHIER…', [['-L', 'suivre les liens symboliques']], 'L’inode, le nombre de liens, les droits en octal (4755 : setuid, 1777 : sticky), les dates.', 'ls(1), ln(1), chmod(1)'],
+  systemctl: ['systemctl [status|start|stop|restart|enable|disable|mask] UNITÉ · systemctl --failed · list-units · list-timers', [['status', 'l’état, le PID, les dernières lignes du journal'],
+    ['--failed', 'ce qui a échoué (unit-tests.service, depuis toujours)'], ['enable --now', 'au démarrage, et tout de suite'], ['mask', 'interdire pour de bon (un agent peut réactiver ce qui est seulement désactivé)'],
+    ['cat', 'le fichier de l’unité'], ['suspend', 'la veille (le verrou de l’agent la bloque : -i pour passer outre)']],
+    'systemd démarre et surveille les services de prod-01 : NetworkManager, cron, docker, ollama (le relecteur local), et ceux que les agents ont ajoutés. Arrêter NetworkManager laisse l’adresse ; le désactiver la retire au démarrage suivant.', 'journalctl(1), systemd-analyze(1), systemd-inhibit(1)'],
+  journalctl: ['journalctl [-b [-1]] [-k] [-u UNITÉ] [-f] [-p err] [-n N] [-e] [-x] [-g MOTIF] [--since …]', [['-b', 'ce démarrage ; -b -1 le précédent ; --list-boots'], ['-k', 'le noyau (comme dmesg, mais sans sudo : vous êtes dans le groupe adm)'],
+    ['-u UNITÉ', 'une unité'], ['-f', 'suivre (Ctrl+C pour arrêter)'], ['-p err', 'les erreurs seulement'], ['-xeu UNITÉ', 'la fin, expliquée, pour une unité']],
+    'Le journal de systemd : le noyau, les services, sudo. Persistant : le démarrage précédent aussi.', 'systemctl(1), dmesg(1)'],
+  'systemd-analyze': ['systemd-analyze [time|blame|critical-chain|security]', [['time', 'firmware, chargeur, noyau, espace utilisateur'], ['blame', 'les unités, de la plus lente à la plus rapide'], ['critical-chain', 'ce que le démarrage a attendu']],
+    'Combien de temps prend le démarrage, et à cause de qui. (plymouth-quit-wait attend la fin : il est toujours en haut, il n’y est pour rien.)', 'systemctl(1)'],
+  'systemd-inhibit': ['systemd-inhibit --list', [['--list', 'qui retient la veille, et pourquoi']], 'Les verrous sur la veille et l’arrêt : NetworkManager, ModemManager, et l’agent qui « finit ce refactor ».', 'systemctl(1)'],
   lsmod: ['lsmod', [], 'Les modules chargés, leur taille et qui s’en sert (Used by) : un module utilisé ne se décharge pas. La même chose que /proc/modules, en plus lisible.', 'modprobe(8), rmmod(8), modinfo(8)'],
   modprobe: ['modprobe [-r] [-v] MODULE [paramètre=valeur…]', [['-r', 'décharger (et ses dépendances devenues inutiles)'], ['-v', 'montrer les insmod'], ['--show-depends', 'les dépendances, sans rien charger']],
     'Charge un module et ce dont il dépend. /etc/modprobe.d décide de ce qui se charge seul au démarrage (blacklist) ; nouveau, lui, part de l’initramfs : sudo update-initramfs -u après une blacklist.', 'lsmod(8), rmmod(8), modprobe.d(5), update-initramfs(8)'],
@@ -5898,7 +5915,8 @@ const MAN_D = { ls: 'lister le contenu d’un dossier', cd: 'changer de dossier'
   proc: 'le pseudo-système de fichiers des processus et du noyau', nohup: 'lancer une commande insensible aux déconnexions (SIGHUP)',
   nice: 'lancer un programme avec une priorité modifiée', renice: 'modifier la priorité des processus en cours', jobs: 'le contrôle des tâches de zsh : &, Ctrl+Z, fg, bg',
   mount: 'monter un système de fichiers', umount: 'démonter un système de fichiers', df: 'l’espace (et les i-nœuds) des systèmes de fichiers', ln: 'créer des liens entre fichiers',
-  lsblk: 'lister les périphériques de stockage', lsmod: 'lister les modules du noyau chargés', modprobe: 'charger ou décharger un module et ses dépendances', rmmod: 'décharger un module du noyau',
+  lsblk: 'lister les périphériques de stockage', systemctl: 'contrôler systemd et les services', journalctl: 'interroger le journal de systemd', 'systemd-analyze': 'analyser le démarrage',
+  'systemd-inhibit': 'les verrous de veille et d’arrêt', lsmod: 'lister les modules du noyau chargés', modprobe: 'charger ou décharger un module et ses dépendances', rmmod: 'décharger un module du noyau',
   insmod: 'insérer un module (sans ses dépendances)', modinfo: 'les informations d’un module', lspci: 'lister les périphériques PCI', lsusb: 'lister les périphériques USB', dkms: 'les modules construits hors du noyau', fsck: 'vérifier et réparer un système de fichiers', mkfs: 'créer un système de fichiers', stat: 'afficher l’état d’un fichier : inode, liens, droits' };   // la ligne NOM des pages écrites ; pour les autres commandes, c'est l'aide qui parle
 function manIndex() {                               // la description de chaque commande, tirée de l'aide : l'étiquette orange, puis le texte
   const manIdx = new Map();
@@ -5929,7 +5947,7 @@ function manCmd(a) {
     [H(['NOM', 'b']), '', 0], [`       ${k} - ${d || 'une commande de prod-01'}`, '', 0], ['', '', 0]];
   if (M) {
     L.push([H(['SYNOPSIS', 'b']), '', 0], [`       ${M[0]}`, '', 0], ['', '', 0]);
-    if (M[1].length) L.push([H(['OPTIONS', 'b']), '', 0], ...M[1].map(([o, t]) => [H('       ', [o.padEnd(10), 'org'], t), '', 0]), ['', '', 0]);
+    if (M[1].length) L.push([H(['OPTIONS', 'b']), '', 0], ...M[1].map(([o, t]) => [H('       ', [o.length >= 10 ? o + ' ' : o.padEnd(10), 'org'], t), '', 0]), ['', '', 0]);
   }
   L.push([H(['BOGUES', 'b']), '', 0], [`       ${M?.[2] || 'Signalez-les à un agent. Il les corrigera en en ajoutant deux.'}`, '', 0], ['', '', 0],
     [H(['VOIR AUSSI', 'b']), '', 0], [`       ${M?.[3] || 'help(1), wiki(1)'}`, '', 0], ['', '', 0],
@@ -6212,6 +6230,7 @@ const PRE_HELP_LINES = () => [
   [H(['  cmd & · jobs · fg ', 'org'], 'les tâches : cmd & (en fond), Ctrl+Z (suspendre), jobs, fg, bg %1, kill %1, wait, disown, nohup cmd &, nice, renice'), '', 20],
   [H(['  df · mount · ln   ', 'org'], 'les disques : df -h, df -i (les i-nœuds), lsblk, sudo mount, umount, sudo fdisk -l, fsck, ln -s, stat, chmod u+s'), '', 20],
   [H(['  lsmod · lspci     ', 'org'], 'les pilotes : lsmod, modinfo, sudo modprobe, sudo rmmod, lspci -k, lsusb, dkms status, nvidia-smi'), '', 20],
+  [H(['  systemctl         ', 'org'], 'les services : systemctl status, --failed, sudo systemctl restart, enable, mask ; journalctl -b, -k, -u, -f ; systemd-analyze blame'), '', 20],
   [H(['  ping · ip a · ss  ', 'org'], 'le réseau : ping, ip a, ip r, ss -tulpn, traceroute, nmap, nc -zv, sudo ufw status, curl ifconfig.me'), '', 20],
   [H(['  xfce · startx     ', 'org'], 'bureau Xfce : fenêtres, menu, fichiers (thunar), éditeur (mousepad), PDF (atril), navigateur (firefaux), succès (steam), musique (vlc)'), '', 20],
   [H(['  settings          ', 'org'], 'réglages : couleurs, taille, graphismes, nom d’utilisateur'), '', 20],
@@ -6244,6 +6263,7 @@ const HELP_LINES = () => !claudeOn ? PRE_HELP_LINES() : [
   [H(['  & · Ctrl+Z · fg  ', 'org'], 'en fond (sleep 30 &), suspendue (Ctrl+Z), reprise (fg) ; nohup survit au terminal, renice 19 ralentit un agent'), '', 20],
   [H(['  lsblk · mount    ', 'org'], 'les disques : la clé USB du parking (sudo mount), df -i (node_modules), ln -s ; / en lecture seule : dmesg, puis reboot'), '', 20],
   [H(['  lsmod · rmmod    ', 'org'], 'les pilotes : rmmod r8169 coupe le réseau (et les agents) ; nouveau contre nvidia : /etc/modprobe.d, update-initramfs'), '', 20],
+  [H(['  systemd-analyze  ', 'org'], 'le démarrage : blame (npm ci, à chaque fois), puis disable ou mask ; systemctl suspend (le verrou de l’agent)'), '', 20],
   [H(['  reboot           ', 'org'], 'redémarrer (les agents repartent) · DEL pendant le POST : le BIOS, l’overclocking'), '', 20],
   ...(IDLE ? [[H(['  store · B        ', 'org'], 'agents, orchestrateur, modèles, skills, plateformes, matériel · la barre shippe toute seule'), '', 20],
     [H(['  panier           ', 'org'], 'le panier de matériel (matos.vibe) : panier ajouter gpu, panier vider, panier commander · panier 1clic : l’achat en 1 clic'), '', 20],
@@ -6551,7 +6571,7 @@ function buildFS() {
     tmp: mkD({ 'agent-7-scratch': mkD({ 'plan.md': mkF('1. Tout réécrire en Rust\n2. ???\n3. Profit') }), 'vibe-coding.lock': mkF('') }, { mt: ago(0, 1) }),
     usr: mkD({
       bin: mkD(bins(['atop', 'atril', 'cargo', 'curl', 'docker', 'git', 'go', 'htop', 'kubectl', 'make', 'mousepad', 'nano', 'nice', 'node', 'nohup', 'npm', 'npx', 'psql', 'python3', 'renice', 'ssh',
-        'steam', 'sudo', 'terraform', 'thunar', 'tree', 'vim', 'df', 'findmnt', 'ln', 'lsblk', 'mount', 'passwd', 'readlink', 'realpath', 'stat', 'su', 'udisksctl', 'umount', 'unlink', 'lspci', 'lsusb', 'dkms', 'nvidia-smi']), { crit: 1, deep: 1 }),
+        'steam', 'sudo', 'terraform', 'thunar', 'tree', 'vim', 'df', 'findmnt', 'ln', 'lsblk', 'mount', 'passwd', 'readlink', 'realpath', 'stat', 'su', 'udisksctl', 'umount', 'unlink', 'lspci', 'lsusb', 'dkms', 'nvidia-smi', 'systemctl', 'journalctl', 'systemd-analyze', 'systemd-inhibit']), { crit: 1, deep: 1 }),
       include: mkD({ 'stdio.h': mkF('', { code: 1 }) }),
       lib: mkD({ node_modules: mkD({ npm: mkD() }), python3: mkD(), systemd: mkD() }, { crit: 1, deep: 1 }),
       local: mkD({ bin: mkD() }),
@@ -7121,6 +7141,837 @@ function cmdTrashEmpty() {
   if (!trashKeys().length) return shellPrint(H(['(la corbeille était déjà vide)', 'dim']));
   shellPrint(H(['✓ ', 'okc'], trashEmptyMsg(trashEmpty())));
 }
+/* ---------- P96 : systemd sur le PC ----------
+   sdDb() : les unités de prod-01 (celles de Vibian ; celles du jeu : tokens, vibe-check, unit-tests, npm-ci-at-boot, agents.socket,
+   prod.target ; celles de l'astreinte : api, postgresql, pgbouncer, nginx, kubelet, que l'incident garde : svcStatus, svcJournal, incFix).
+   sdCompute(MB, kl) : l'état de chaque unité à un démarrage (activée, masquée, condition, échec) et ses durées (systemd-analyze) ; klogNew
+   le prépare, sdEnsure l'adopte (bootT). sdSt() : ce qui survit (enable, disable, mask ; combien de fois npm ci a tourné au démarrage).
+   SD.net : enp3s0 a une adresse. NetworkManager arrêté la laisse (le noyau la tient) ; désactivé, au démarrage suivant : pas d'adresse.
+   dev est dans le groupe adm : tout le journal sans sudo (dmesg, lui, reste à root). SLP : la veille ; personne ne travaille. */
+const SD = { boot: 0, gpuN: '', next: null, u: new Map(), dur: new Map(), at: new Map(), times: null, bid: '', pbid: '', prevT: 0, pEnd: 0, q: 1, j: [], pj: [], w: new Set(), net: true, net0: true, b0: new Map(), uu: new Map() };
+const SLP = { on: false, t0: 0, kind: '', el: null, wake: null };
+let SB_SD = null;
+function sdSt() {
+  const fresh = () => ({ en: {}, npm: 0 });
+  if (!IDLE) return SB_SD || (SB_SD = fresh());
+  return G.sd || (G.sd = fresh());
+}
+const sdHex = n => Array.from({ length: n }, () => '0123456789abcdef'[ri(0, 15)]).join('');
+const SD_DOW = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
+const sdTs = t => { const d = new Date(t), p = x => String(x).padStart(2, '0'); return `${SD_DOW[d.getDay()]} ${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${d.toTimeString().slice(0, 8)} CET`; };
+function sdSpan(ms, fine) {                          // 3h 15min, 27min, 2 days 4h ; fine (systemd-analyze) : 1min 18.412s, 4.912s, 412ms
+  if (fine && ms >= 3600e3) { const d = Math.floor(ms / 86400e3), h = Math.floor(ms % 86400e3 / 3600e3), m = Math.floor(ms % 3600e3 / 60e3); return `${d ? d + 'd ' : ''}${h}h ${m}min ${(ms % 60e3 / 1000).toFixed(3)}s`; }
+  if (fine) return ms >= 60000 ? `${Math.floor(ms / 60000)}min ${(ms % 60000 / 1000).toFixed(3)}s` : ms >= 1000 ? `${(ms / 1000).toFixed(3)}s` : `${Math.max(1, Math.round(ms))}ms`;
+  const t = Math.max(0, Math.round(ms / 1000)), d = Math.floor(t / 86400), h = Math.floor(t % 86400 / 3600), m = Math.floor(t % 3600 / 60);
+  return d ? `${d} day${d > 1 ? 's' : ''}${h ? ` ${h}h` : ''}` : h ? `${h}h${m ? ` ${m}min` : ''}` : m ? `${m}min` : `${t}s`;
+}
+const SD_TYPE = { s: 'service', o: 'service', i: 'service', k: 'socket', t: 'timer', m: 'mount', w: 'swap', g: 'target' };
+const SD_SUB = { s: 'running', o: 'exited', i: 'running', k: 'listening', t: 'waiting', m: 'mounted', w: 'active', g: 'active' };
+async function sdPrint(L) { for (const [t, c] of L) shellPrint(t, c); }   // d'un coup : un journal ne s'affiche pas ligne à ligne
+const sdName = x => { const n = String(x || '').trim(); return /\.(service|socket|timer|mount|swap|target|path|slice|scope|device|automount)$/.test(n) ? n : n + '.service'; };
+function sdDb() {                                    // les unités de prod-01, telles qu'elles existent maintenant (la carte graphique, les disques, les montages)
+  const g = part('gpu'), P = fsParts(), sw = P.find(p => p.swap), root = P.find(p => p.root) || { n: 'sda1' }, efi = P.find(p => p.efi), nv = kGpuDrv(g) === 'nvidia', U = [];
+  const u = (n, d, k, en, o = {}) => U.push({ n, d, k, en, ...o });
+  u('NetworkManager.service', 'Network Manager', 's', 'enabled', { pid: 712, ms: 412, exe: '/usr/sbin/NetworkManager --no-daemon', mem: '18.4M', cpu: '2.104s', doc: 'man:NetworkManager(8)',
+    log: (s, t) => [['NetworkManager[712]', `<info>  [${((t - SD.boot) / 1000).toFixed(4)}] NetworkManager (version 1.52.0) is starting... (boot:${SD.bid.slice(0, 8)}-${SD.bid.slice(8, 12)})`],
+      ['NetworkManager[712]', `<info>  [${((t - SD.boot) / 1000 + .3).toFixed(4)}] ${SD.net0 ? 'device (enp3s0): Activation: successful, device activated.' : 'manager: NetworkManager state is now DISCONNECTED'}`, 6, 300]] });
+  u('NetworkManager-wait-online.service', 'Network Manager Wait Online', 'o', 'enabled', { pid: 731, ms: 6204, exe: '/usr/bin/nm-online -s -q', doc: 'man:NetworkManager-wait-online.service(8)' });
+  u('systemd-journald.service', 'Journal Service', 's', 'static', { pid: 341, ms: 182, exe: '/usr/lib/systemd/systemd-journald', mem: '41.2M', cpu: '12.884s', doc: 'man:systemd-journald.service(8)',
+    sock: ['systemd-journald-dev-log.socket', 'systemd-journald.socket', 'systemd-journald-audit.socket'], keep: 1,
+    log: () => [['systemd-journald[341]', 'Journal started'], ['systemd-journald[341]', 'System Journal (/var/log/journal/4f2a1c9e7d3b4a0e9c1f2a3b4c5d6e7f) is 1.2G, max 4G, 2.8G free.', 6, 40]] });
+  u('systemd-udevd.service', 'Rule-based Manager for Device Events and Files', 's', 'static', { pid: 362, ms: 241, exe: '/usr/lib/systemd/systemd-udevd', mem: '6.1M', doc: 'man:systemd-udevd.service(8)' });
+  u('systemd-logind.service', 'User Login Management', 's', 'static', { pid: 698, ms: 163, exe: '/usr/lib/systemd/systemd-logind', mem: '3.2M', doc: 'man:sd-login(3)',
+    log: () => [['systemd-logind[698]', 'New seat seat0.'], ['systemd-logind[698]', 'Watching system buttons on /dev/input/event2 (Power Button)', 6, 2]] });
+  u('systemd-timesyncd.service', 'Network Time Synchronization', 's', 'enabled', { pid: 655, ms: 92, exe: '/usr/lib/systemd/systemd-timesyncd', mem: '1.9M', doc: 'man:systemd-timesyncd.service(8)',
+    log: () => [['systemd-timesyncd[655]', SD.net0 ? 'Contacted time server 162.159.200.123:123 (2.debian.pool.ntp.org).' : 'No network connectivity, watching for changes.', 6, 4000]] });
+  u('dbus.service', 'D-Bus System Message Bus', 's', 'static', { pid: 690, ms: 31, exe: '/usr/bin/dbus-daemon --system --address=systemd: --nofork --nopidfile --systemd-activation --syslog-only', mem: '4.4M', doc: 'man:dbus-daemon(1)', sock: ['dbus.socket'], keep: 1 });
+  u('polkit.service', 'Authorization Manager', 's', 'static', { pid: 702, ms: 214, exe: '/usr/lib/polkit-1/polkitd --no-debug', mem: '7.7M', doc: 'man:polkit(8)' });
+  u('cron.service', 'Regular background program processing daemon', 's', 'enabled', { pid: 688, ms: 18, exe: '/usr/sbin/cron -f', mem: '1.1M', doc: 'man:cron(8)',
+    log: () => [['cron[688]', '(CRON) INFO (pidfile fd = 3)'], ['cron[688]', '(CRON) INFO (Running @reboot jobs)', 6, 20]] });
+  u('ssh.service', 'OpenBSD Secure Shell server', 's', 'enabled', { pid: 811, ms: 121, exe: 'sshd: /usr/sbin/sshd -D [listener] 0 of 10-100 startups', mem: '2.3M', doc: 'man:sshd(8)',
+    log: () => [['sshd[811]', 'Server listening on 0.0.0.0 port 22.'], ['sshd[811]', 'Server listening on :: port 22.', 6, 1]] });
+  u('smartd.service', 'Self Monitoring and Reporting Technology (SMART) Daemon', 's', 'enabled', { pid: 701, ms: 384, exe: '/usr/sbin/smartd -n', mem: '2.0M', doc: 'man:smartd(8)',
+    log: () => [['smartd[701]', `smartd 7.4 2023-08-01 r5530 [x86_64-linux-${KLOG.kv}] (local build)`], ['smartd[701]', `Device: /dev/${fsDisks().find(d => d.key === 'm0')?.n || 'sda'}, opened`, 6, 30],
+      ...(SMART_DISKS[diskSt().tier].hdd ? [['smartd[701]', `Device: /dev/${fsDisks().find(d => d.key === 'm0')?.n || 'sda'} [SAT], 8 Currently unreadable (pending) sectors`, 2, 60]] : [])] });
+  u('bluetooth.service', 'Bluetooth service', 's', 'enabled', { pid: 705, ms: 141, exe: '/usr/libexec/bluetooth/bluetoothd', mem: '2.6M', doc: 'man:bluetoothd(8)',
+    log: () => [['bluetoothd[705]', 'Bluetooth daemon 5.82'], ['bluetoothd[705]', 'Bluetooth management interface 1.23 initialized', 6, 8]] });
+  u('ModemManager.service', 'Modem Manager', 's', 'enabled', { pid: 720, ms: 312, exe: '/usr/sbin/ModemManager', mem: '8.9M',
+    log: () => [['ModemManager[720]', '<msg> ModemManager (version 1.24.0) starting in system bus...'],
+      ['ModemManager[720]', "<wrn> [base-manager] couldn't check support for device '/sys/devices/pci0000:00/0000:00:1c.0/0000:03:00.0': not supported by any plugin", 4, 900]] });
+  u('cups.service', 'CUPS Scheduler', 's', 'enabled', { pid: 733, ms: 263, exe: '/usr/sbin/cupsd -l', mem: '3.0M', doc: 'man:cupsd(8)', sock: ['cups.socket', 'cups.path'] });
+  u('avahi-daemon.service', 'Avahi mDNS/DNS-SD Stack', 's', 'enabled', { pid: 684, ms: 152, exe: 'avahi-daemon: running [prod-01.local]', mem: '1.4M', sock: ['avahi-daemon.socket'],
+    log: () => [['avahi-daemon[684]', 'Server startup complete. Host name is prod-01.local. Local service cookie is 1337424242.', 6, 400]] });
+  u('udisks2.service', 'Disk Manager', 's', 'enabled', { pid: 707, ms: 521, exe: '/usr/libexec/udisks2/udisksd', mem: '9.6M', doc: 'man:udisks(8)',
+    log: () => [['udisksd[707]', 'udisks daemon version 2.10.1 starting'], ['udisksd[707]', 'Acquired the name org.freedesktop.UDisks2 on the system message bus', 6, 500]] });
+  u('upower.service', 'Daemon for power management', 's', 'enabled', { pid: 1201, ms: 113, exe: '/usr/libexec/upowerd', mem: '5.2M', doc: 'man:upowerd(8)' });
+  u('wpa_supplicant.service', 'WPA supplicant', 's', 'enabled', { pid: 709, ms: 96, exe: '/usr/sbin/wpa_supplicant -u -s -O DIR=/run/wpa_supplicant GROUP=netdev', mem: '3.4M' });
+  u('containerd.service', 'containerd container runtime', 's', 'enabled', { pid: 880, ms: 1204, exe: '/usr/bin/containerd', mem: '48.1M', doc: 'https://containerd.io',
+    log: () => [['containerd[880]', 'containerd successfully booted in 0.041322s', 6, 1100]] });
+  u('docker.service', 'Docker Application Container Engine', 's', 'enabled', { pid: 1024, ms: 4912, sf: 1, exe: '/usr/sbin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock', mem: '96.4M', doc: 'https://docs.docker.com',
+    sock: ['docker.socket'], log: () => [['dockerd[1024]', 'API listen on /run/docker.sock', 6, -2]] });
+  u('user@1000.service', 'User Manager for UID 1000', 's', 'static', { pid: 1188, ms: 290, exe: '/usr/lib/systemd/systemd --user', mem: '312.4M', doc: 'man:user@.service(5)' });
+  u('getty@tty1.service', 'Getty on tty1', 's', 'enabled', { pid: 1150, ms: 12, exe: `/sbin/agetty -o "-- \\u" --noclear --autologin ${USER} - linux`, mem: '216K', doc: 'man:agetty(8)', wants: 'getty.target.wants' });
+  u('tokens.service', 'Compteur de tokens (il tournait déjà)', 's', 'enabled', { pid: 4243, ms: 70, exe: '/opt/agents/bin/tokens --count --bill', mem: '12.0M', etc: 1,
+    log: () => [['tokens[4243]', 'compteur démarré : 0 token (pour l’instant)']] });
+  if (g.llm) u('ollama.service', `Relecteur local (${g.llm})`, 's', 'enabled', { pid: 1402, ms: 880, exe: '/usr/local/bin/ollama serve', mem: `${Math.round(g.vram * .6 * 10) / 10}G`, etc: 1,
+    log: s => s.st === 'failed' ? [['ollama[1402]', 'Error: no compatible GPUs were discovered (pas de pilote pour la carte)', 3, 300]] : [['ollama[1402]', 'Listening on 127.0.0.1:11434 (version 0.9.0)', 6, 200], ['ollama[1402]', `loaded model ${g.llm} into VRAM`, 6, -1]] });
+  if (nv) u('nvidia-persistenced.service', 'NVIDIA Persistence Daemon', 's', 'enabled', { pid: 1388, ms: 66, exe: '/usr/bin/nvidia-persistenced --user nvidia-persistenced --no-persistence-mode --verbose', mem: '580K',
+    log: s => s.st === 'failed' ? [['nvidia-persistenced[1388]', 'Failed to query NVIDIA devices. Please ensure that the NVIDIA device files (/dev/nvidia*) exist, and that user 1388 has read and write permissions for those files.', 3, 20],
+      ['nvidia-persistenced[1388]', 'nvidia-persistenced failed to initialize. Check syslog for more details.', 3, 30]] : [['nvidia-persistenced[1388]', 'Started (1388)', 6, 20]] });
+  u('systemd-fsck-root.service', 'File System Check on Root Device', 'o', 'static', { pid: 310, ms: 380, f: 1, exe: '/usr/lib/systemd/systemd-fsck', doc: 'man:systemd-fsck-root.service(8)',
+    log: () => [['systemd-fsck[310]', `/dev/${root.n}: clean, 412345/30392897 files, 81234567/121567232 blocks`, 6, -1]] });
+  u('systemd-remount-fs.service', 'Remount Root and Kernel File Systems', 'o', 'static', { pid: 318, ms: 61, exe: '/usr/lib/systemd/systemd-remount-fs' });
+  u('systemd-modules-load.service', 'Load Kernel Modules', 'o', 'static', { pid: 305, ms: 142, exe: '/usr/lib/systemd/systemd-modules-load', doc: 'man:systemd-modules-load.service(8)' });
+  u('systemd-sysctl.service', 'Apply Kernel Variables', 'o', 'static', { pid: 322, ms: 23, exe: '/usr/lib/systemd/systemd-sysctl', doc: 'man:systemd-sysctl.service(8)' });
+  u('systemd-tmpfiles-setup.service', 'Create System Files and Directories', 'o', 'static', { pid: 420, ms: 96, exe: '/usr/bin/systemd-tmpfiles --create --remove --boot' });
+  u('systemd-random-seed.service', 'Load/Save OS Random Seed', 'o', 'static', { pid: 330, ms: 12, exe: '/usr/lib/systemd/systemd-random-seed load' });
+  u('keyboard-setup.service', 'Set the console keyboard layout', 'o', 'enabled', { pid: 300, ms: 233, exe: '/lib/console-setup/keyboard-setup.sh' });
+  u('console-setup.service', 'Set console font and keymap', 'o', 'enabled', { pid: 455, ms: 74, exe: '/lib/console-setup/console-setup.sh' });
+  u('apparmor.service', 'Load AppArmor profiles', 'o', 'enabled', { pid: 480, ms: 487, exe: '/lib/apparmor/apparmor.systemd reload', doc: 'man:apparmor(7)',
+    log: () => [['apparmor.systemd[480]', 'Restarting AppArmor'], ['apparmor.systemd[480]', 'Reloading AppArmor profiles', 6, 2]] });
+  u('ufw.service', 'Uncomplicated firewall', 'o', 'enabled', { pid: 470, ms: 91, exe: '/lib/ufw/ufw-init start quiet', doc: 'man:ufw(8)' });
+  u('plymouth-quit-wait.service', 'Hold until boot process finishes up', 'o', 'static', { pid: 650, ms: 0, exe: '/bin/plymouth --wait' });
+  u('systemd-user-sessions.service', 'Permit User Sessions', 'o', 'static', { pid: 1140, ms: 21, exe: '/usr/lib/systemd/systemd-user-sessions start' });
+  u('vibe-check.service', 'Vérification des vibes', 'o', 'enabled', { pid: 1290, ms: 310, exe: '/opt/agents/bin/vibe-check --all --no-verify', etc: 1, log: () => [['vibe-check[1290]', 'vibes : bonnes (non vérifié)', 6, -1]] });
+  u('unit-tests.service', 'Aucun test trouvé', 'o', 'enabled', { pid: 1337, ms: 2104, exe: `/usr/bin/npm test --prefix /home/${USER}/code/${PROJ}`, etc: 1,
+    log: () => [['npm[1337]', `> ${PROJ}@0.0.0 test`, 6, 40], ['npm[1337]', 'No tests found, exiting with code 1', 3, -1]] });
+  u('npm-ci-at-boot.service', 'Réinstalle node_modules (au cas où)', 'o', 'enabled', { pid: 1500, ms: 18000, f: 1, exe: `/usr/bin/npm ci --prefix /home/${USER}/code/${PROJ}`, etc: 1, agent: 1,
+    log: s => s.st === 'failed' ? [['npm[1500]', 'npm error code EAI_AGAIN', 3, -2], ['npm[1500]', 'npm error request to https://registry.npmjs.org/left-pad failed, reason: getaddrinfo EAI_AGAIN registry.npmjs.org', 3, -1]]
+      : [['npm[1500]', 'npm warn deprecated left-pad@1.3.0: use String.prototype.padStart()', 4, 3000], ['npm[1500]', 'added 1337 packages, and audited 1338 packages in 1m', 6, -3],
+        ['npm[1500]', '412 vulnerabilities (12 low, 400 moderate)', 4, -2], ['npm[1500]', 'Run `npm audit` for details.', 6, -1]] });
+  u('agents.socket', 'Prise des agents (ils attendent)', 'k', 'enabled', { listen: '/run/agents.sock', etc: 1 });
+  u('dbus.socket', 'D-Bus System Message Bus Socket', 'k', 'static', { listen: '/run/dbus/system_bus_socket' });
+  u('docker.socket', 'Docker Socket for the API', 'k', 'enabled', { listen: '/run/docker.sock' });
+  u('systemd-journald.socket', 'Journal Socket', 'k', 'static', { listen: '/run/systemd/journal/socket' });
+  u('cups.socket', 'CUPS Scheduler', 'k', 'enabled', { listen: '/run/cups/cups.sock' });
+  u('avahi-daemon.socket', 'Avahi mDNS/DNS-SD Stack Activation Socket', 'k', 'enabled', { listen: '/run/avahi-daemon/socket' });
+  u('apt-daily.timer', 'Daily apt download activities', 't', 'enabled', { sch: ['12h'] });
+  u('apt-daily-upgrade.timer', 'Daily apt upgrade and clean activities', 't', 'enabled', { sch: ['day', 6, 12] });
+  u('dpkg-db-backup.timer', 'Daily dpkg database backup timer', 't', 'enabled', { sch: ['day', 0, 0] });
+  u('e2scrub_all.timer', 'Periodic ext4 Online Metadata Check for All Filesystems', 't', 'enabled', { sch: ['week', 0, 3, 10] });
+  u('fstrim.timer', 'Discard unused filesystem blocks once a week', 't', 'enabled', { sch: ['week', 1, 0, 0] });
+  u('logrotate.timer', 'Daily rotation of log files', 't', 'enabled', { sch: ['day', 0, 0] });
+  u('man-db.timer', 'Daily man-db regeneration', 't', 'enabled', { sch: ['day', 0, 27] });
+  u('systemd-tmpfiles-clean.timer', 'Daily Cleanup of Temporary Directories', 't', 'static', { sch: ['boot15'] });
+  u('agents-standup.timer', 'Le stand-up des agents (toutes les 15 minutes)', 't', 'enabled', { sch: ['15m'], etc: 1, agent: 1 });
+  u('-.mount', 'Root Mount', 'm', 'generated', { what: `/dev/${root.n}`, where: '/' });
+  if (efi) u('boot-efi.mount', '/boot/efi', 'm', 'generated', { what: `/dev/${efi.n}`, where: '/boot/efi', ms: 41 });
+  u('tmp.mount', 'Temporary Directory /tmp', 'm', 'static', { what: 'tmpfs', where: '/tmp', ms: 12 });
+  u(`home-${USER}-code.mount`, `/home/${USER}/code`, 'm', 'generated', { what: `/dev/${root.n}`, where: `/home/${USER}/code`, ms: 18 });
+  u('run-user-1000.mount', '/run/user/1000', 'm', 'static', { what: 'tmpfs', where: '/run/user/1000', ms: 4 });
+  for (const m of FSM.m) u(`${m.segs.join('-')}.mount`, m.dir, 'm', 'generated', { what: m.src, where: m.dir, rt: 1 });
+  if (sw) u(`dev-${sw.n}.swap`, `/dev/${sw.n}`, 'w', 'generated', { what: `/dev/${sw.n}`, ms: 24 });
+  [['sysinit.target', 'System Initialization'], ['basic.target', 'Basic System'], ['sockets.target', 'Socket Units'], ['timers.target', 'Timer Units'], ['local-fs.target', 'Local File Systems'],
+    ['swap.target', 'Swaps'], ['network.target', 'Network'], ['network-online.target', 'Network is Online'], ['getty.target', 'Login Prompts'], ['multi-user.target', 'Multi-User System'],
+    ['graphical.target', 'Graphical Interface']].forEach(([n, d]) => u(n, d, 'g', 'static', { doc: 'man:systemd.special(7)' }));
+  u('prod.target', 'Prod (vendredi)', 'g', 'enabled', { etc: 1 });
+  const SV = SVC_DESC();
+  for (const n of Object.keys(SV)) u(`${n}.service`, SV[n], 'i', 'enabled', { inc: n, etc: 1 });
+  return U;
+}
+function sdCompute(MB = (modEnsure(), MODS), kl = KLOG.kl || K_CMDLINE) {   // un démarrage : { u, dur, at, times, bid, net }
+  const st = sdSt(), g = part('gpu'), M = SMART_DISKS[diskSt().tier], f = M.hdd ? 4 : M.ata ? 1.6 : M.raid ? .7 : M.gen5 ? .8 : 1;
+  const D = sdDb(), u = new Map(), dur = new Map(), at = new Map(), J = () => .85 + R() * .3, na = /(^|\s)agents=off(\s|$)/.test(kl);
+  for (const d of D) {
+    if (d.rt) continue;
+    const e = st.en[d.n] || d.en;
+    let x = { st: 'active', sub: SD_SUB[d.k] };
+    if (e === 'masked') x = { st: 'inactive', sub: 'dead', masked: 1 };
+    else if (e === 'disabled') x = { st: 'inactive', sub: 'dead' };
+    else if (d.n === 'agents.socket' && na) x = { st: 'inactive', sub: 'dead' };
+    else if (d.n === 'bluetooth.service' && !MB.set.has('btusb')) x = { st: 'inactive', sub: 'dead', cond: 'ConditionPathIsDirectory=/sys/class/bluetooth' };
+    u.set(d.n, x);
+    dur.set(d.n, Math.round((d.ms || 0) * (d.f ? f : d.sf ? Math.sqrt(f) : 1) * J()));
+  }
+  const on = n => u.get(n)?.st === 'active', fail = (n, ms) => { if (on(n)) { u.set(n, { st: 'failed', sub: 'failed', res: 'exit-code' }); if (ms != null) dur.set(n, Math.round(ms * J())); } };
+  const net = MB.set.has('r8169') && on('NetworkManager.service');
+  if (!on('NetworkManager.service')) fail('NetworkManager-wait-online.service', 40);
+  if (!net) fail('npm-ci-at-boot.service', 8000);   // npm ci sans réseau : EAI_AGAIN
+  if (MB.gpu !== 'nvidia') fail('nvidia-persistenced.service');
+  if (g.vram > .5 && MB.gpu !== kGpuDrv(g)) fail('ollama.service');
+  fail('unit-tests.service');
+  const T = { fw: (ocSt().quick ?? 1) ? ri(4100, 5900) : ri(11000, 14200), ld: ri(2600, 3400), k: Math.round((1400 + 300 * f) * J()) };
+  const run = n => u.has(n) && u.get(n).st !== 'inactive' ? dur.get(n) || 0 : 0;
+  const lfs = 60 + run('systemd-fsck-root.service') + run('systemd-modules-load.service') + ri(10, 30), sys = lfs + 2 + run('systemd-tmpfiles-setup.service') + 3, basic = sys + 6;
+  for (const d of D) if (!d.rt) at.set(d.n, d.k === 'o' ? ri(20, Math.max(30, lfs - 20)) : d.k === 'm' || d.k === 'w' ? ri(40, Math.max(60, lfs - 4)) : d.k === 'k' || d.k === 't' ? sys + ri(1, 2) : basic + ri(10, 700));
+  const A = (n, t) => { at.set(n, t); return t + run(n); };
+  A('systemd-fsck-root.service', 40); A('systemd-tmpfiles-setup.service', lfs + 2); A('dbus.service', basic + 1); A('containerd.service', basic + 120);
+  const nm1 = A('NetworkManager.service', basic + 16), online = Math.max(nm1, A('NetworkManager-wait-online.service', nm1));
+  const ends = [basic + 1200, A('npm-ci-at-boot.service', online), A('docker.service', online + 3), A('ollama.service', online + 9), A('unit-tests.service', basic + 400),
+    A('vibe-check.service', basic + 300), A('tokens.service', basic + 320), A('nvidia-persistenced.service', basic + 50)];
+  const multi = Math.max(...ends) + 4, gr = multi + 2;
+  A('plymouth-quit-wait.service', basic + 30); dur.set('plymouth-quit-wait.service', multi - basic - 30);
+  [['sysinit.target', sys], ['basic.target', basic], ['sockets.target', basic - 2], ['timers.target', basic - 1], ['local-fs.target', lfs], ['swap.target', lfs + 1], ['network.target', nm1 + 1],
+    ['network-online.target', online], ['getty.target', multi - 3], ['multi-user.target', multi], ['graphical.target', gr], ['prod.target', gr + 1]].forEach(([n, t]) => at.set(n, t));
+  A('systemd-user-sessions.service', multi - 30); A('getty@tty1.service', multi - 5); A('user@1000.service', gr + 40); A('run-user-1000.mount', gr + 30);
+  Object.assign(T, { us: gr, multi, basic, sys, online, nm1 });
+  for (const [n, t] of at) at.set(n, T.k + t);
+  return { u, dur, at, times: T, bid: sdHex(32), net };
+}
+function sdEnsure() {                                // un démarrage, un jeu d'unités (celui que klogNew a préparé, sinon calculé maintenant)
+  if (SD.boot === bootT && SD.gpuN === part('gpu').n) return;
+  const nb = SD.boot !== bootT;
+  if (nb) { SD.prevT = SD.boot || bootT - ri(2, 6) * 86400e3; SD.pbid = SD.bid || sdHex(32); const lj = SD.j.at(-1)?.t || 0; SD.pEnd = Math.min(bootT - 1500, Math.max(bootT - ri(40, 90) * 1000, lj + 2500)); SD.pj = SD.j.map(e => e.t < SD.pEnd - 400 ? e : { ...e, t: SD.pEnd - 400 }); SD.j = []; SD.uu = new Map(); }
+  SD.boot = bootT; SD.gpuN = part('gpu').n;
+  const R = SD.next || sdCompute();
+  SD.next = null;
+  Object.assign(SD, { u: new Map(R.u), b0: R.u, dur: R.dur, at: R.at, times: R.times, net: R.net, net0: R.net });
+  if (nb || !SD.bid) SD.bid = R.bid;
+  if (nb) SD.q = Math.min(1, Math.max(.02, (Date.now() - SD.boot - SD.times.k - 300) / (SD.times.us + 100)));   // le journal tient avant maintenant (le jeu raccourcit le démarrage)
+  if (nb && R.u.get('npm-ci-at-boot.service')?.st === 'active') sdSt().npm = (sdSt().npm || 0) + 1;
+}
+const sdUp = n => { sdEnsure(); return SD.u.get(n)?.st === 'active'; };
+const sdNet = () => { sdEnsure(); return SD.net; };
+const sdLlm = () => modGpuOk() && (!part('gpu').llm || sdUp('ollama.service'));   // le relecteur local : son pilote, et son service
+function sdIncSt(n) {                                // l'astreinte : l'état que l'incident en cours impose
+  const k = IDLE && G.inc?.k;
+  return (k === 'oom' && n === 'api') ? { st: 'failed', sub: 'failed', res: 'oom-kill' } : (k === 'db' && n === 'pgbouncer') ? { st: 'inactive', sub: 'dead' } : { st: 'active', sub: 'running' };
+}
+function sdGet(n) {                                  // → { d, s, en } ou null
+  sdEnsure();
+  const d = sdDb().find(x => x.n === n);
+  if (!d) return null;
+  const s = d.inc ? sdIncSt(d.inc) : SD.u.get(n) || (d.rt ? { st: 'active', sub: 'mounted', t: Date.now() } : { st: 'inactive', sub: 'dead' });
+  return { d, s, en: sdSt().en[n] || d.en };
+}
+const sdAbs = rel => SD.boot + (rel <= SD.times.k ? rel : SD.times.k + (rel - SD.times.k) * SD.q);   // un instant du démarrage → l'heure du journal
+const sdSince = (n, s) => s.t ?? sdAbs(SD.at.get(n) || 0);
+const sdPath = d => d.en === 'generated' ? (d.k === 'm' || d.k === 'w' ? '/etc/fstab' : `/run/systemd/generator/${d.n}`) : d.etc ? `/etc/systemd/system/${d.n}` : `/usr/lib/systemd/system/${d.n}`;
+const sdWants = d => d.wants || (d.k === 'k' ? 'sockets.target.wants' : d.k === 't' ? 'timers.target.wants' : 'multi-user.target.wants');
+function sdLog(u, src, m, p = 6) {                   // une entrée du journal, maintenant (journalctl -f la voit passer)
+  const e = { t: Date.now(), src, m, p, u };
+  SD.j.push(e);
+  if (SD.j.length > 800) SD.j.splice(0, SD.j.length - 800);
+  SD.w.forEach(f => f(e));
+  return e;
+}
+function sdSudo(cmd) {                               // ce que sudo écrit dans le journal
+  const pid = ri(20000, 60000);
+  sdLog('', `sudo[${pid}]`, `    ${USER} : TTY=pts/0 ; PWD=/home/${USER}/code/${PROJ} ; USER=root ; COMMAND=${cmd}`, 5);
+  sdLog('', `sudo[${pid}]`, `pam_unix(sudo:session): session opened for user root(uid=0) by ${USER}(uid=1000)`, 6);
+}
+function sdWhy(n) {                                  // pourquoi un démarrage échouerait maintenant ('' : il marche)
+  const g = part('gpu');
+  if (n === 'unit-tests.service') return 'npm';
+  if (n === 'ollama.service' && g.vram > .5 && !modGpuOk()) return 'gpu';
+  if (n === 'nvidia-persistenced.service' && !(MODS.gpu === 'nvidia' && MODS.set.has('nvidia'))) return 'gpu';
+  if (n === 'NetworkManager-wait-online.service' && !sdUp('NetworkManager.service')) return 'nm';
+  if (n === 'npm-ci-at-boot.service' && !modNetOk()) return 'net';
+  return '';
+}
+function sdSet(n, x) { sdEnsure(); SD.u.set(n, { ...x, t: Date.now() }); }
+function sdGpuGone() {                               // le pilote de la carte déchargé : ce qui s'en servait meurt
+  sdEnsure();
+  for (const [n, pid, m] of [['ollama.service', 1402, 'Error: no compatible GPUs were discovered (pas de pilote pour la carte)'], ['nvidia-persistenced.service', 1388, 'device 0000:01:00.0 - lost: the NVIDIA kernel module was unloaded']]) {
+    if (SD.u.get(n)?.st !== 'active') continue;
+    sdLog(n, `${n.split('.')[0]}[${pid}]`, m, 3);
+    sdLog(n, 'systemd[1]', `${n}: Main process exited, code=exited, status=1/FAILURE`, 5);
+    sdLog(n, 'systemd[1]', `${n}: Failed with result 'exit-code'.`, 4);
+    sdSet(n, { st: 'failed', sub: 'failed', res: 'exit-code' });
+  }
+}
+function sdGpuBack() {                               // le pilote revient : ollama redémarre de lui-même (nvidia-persistenced, non)
+  sdEnsure();
+  const n = 'ollama.service', d = sdDb().find(x => x.n === n);
+  if (!d || SD.u.get(n)?.st !== 'failed' || (sdSt().en[n] || d.en) !== 'enabled') return;
+  sdLog(n, 'systemd[1]', `${n}: Scheduled restart job, restart counter is at ${ri(3, 9)}.`);
+  sdLog(n, 'systemd[1]', `Started ${n} - ${d.d}.`);
+  sdLog(n, 'ollama[1402]', `loaded model ${part('gpu').llm} into VRAM`);
+  sdSet(n, { st: 'active', sub: 'running' });
+}
+function sdStopOne(R, out) {                         // arrêter (déjà vérifié : root, chargée)
+  const { d, s } = R, n = d.n, U = `${n} - ${d.d}`;
+  if (s.st !== 'active' && s.st !== 'failed') return;
+  if (d.sock) out.push([`Warning: Stopping ${n}, but it can still be activated by:`, 'wrn'], ...d.sock.map(x => [`  ${x}`, 'wrn']));
+  sdLog(n, 'systemd[1]', `Stopping ${U}...`);
+  if (n === 'NetworkManager.service') sdLog(n, 'NetworkManager[712]', '<info>  caught SIGTERM, shutting down normally.');
+  if (d.keep) { sdLog(n, 'systemd[1]', `${n}: Deactivated successfully.`); sdLog(n, 'systemd[1]', `Stopped ${U}.`); sdLog(n, 'systemd[1]', `Starting ${U}...`); sdLog(n, 'systemd[1]', `Started ${U}.`); sdSet(n, { st: 'active', sub: SD_SUB[d.k] }); return; }   // relancée aussitôt par sa prise
+  sdSet(n, { st: 'inactive', sub: 'dead', ran: sdSince(n, s) });
+  sdLog(n, 'systemd[1]', `${n}: Deactivated successfully.`);
+  sdLog(n, 'systemd[1]', `Stopped ${U}.`);
+  if (n === 'NetworkManager.service') out.push([H(['  (NetworkManager arrêté : enp3s0 garde son adresse, le noyau la tient. Désactivé, au prochain démarrage : plus de réseau.)', 'dim']), '']);
+  if (n === 'cron.service') out.push([H(['  (cron arrêté : plus aucune crontab ne tourne, celle des agents non plus.)', 'dim']), '']);
+  if (n === 'tokens.service') hudNote('tokens.service arrêté : le compteur s’arrête. La facture, non.', 'wrn');
+  if (n === 'ollama.service') hudNote('ollama arrêté : plus de relecteur local (sudo systemctl start ollama)', 'wrn');
+}
+async function sdStartOne(R, verb, out) {           // démarrer (déjà vérifié : root, chargée, pas masquée) → faux : échec
+  const { d } = R, n = d.n, U = `${n} - ${d.d}`, why = sdWhy(n);
+  if (d.k === 'g') { sdSet(n, { st: 'active', sub: 'active' }); sdLog(n, 'systemd[1]', `Reached target ${U}.`); return true; }
+  if (n === 'bluetooth.service' && !modOn('btusb')) { sdSet(n, { st: 'inactive', sub: 'dead', cond: 'ConditionPathIsDirectory=/sys/class/bluetooth' }); sdLog(n, 'systemd[1]', `${U} was skipped because of an unmet condition check (ConditionPathIsDirectory=/sys/class/bluetooth).`); return true; }
+  sdLog(n, 'systemd[1]', `Starting ${U}...`);
+  if (n === 'npm-ci-at-boot.service' && !why) await sleep(2200);   // un oneshot : systemctl attend qu'il ait fini
+  if (n === 'unit-tests.service') await sleep(600);
+  if (why) {
+    const L = d.log ? d.log({ st: 'failed' }, Date.now()).filter(x => x[2] <= 3) : [];
+    L.forEach(([src, m, p]) => sdLog(n, src, m, p));
+    if (why === 'npm') sdLog(n, 'npm[1337]', 'No tests found, exiting with code 1', 3);
+    if (why === 'nm') sdLog(n, 'nm-online[731]', 'Connecting...............   30s [offline]', 3);
+    sdLog(n, 'systemd[1]', `${n}: Main process exited, code=exited, status=1/FAILURE`, 5);
+    sdLog(n, 'systemd[1]', `${n}: Failed with result 'exit-code'.`, 4);
+    sdLog(n, 'systemd[1]', `Failed to start ${U}.`, 3);
+    sdSet(n, { st: 'failed', sub: 'failed', res: 'exit-code' });
+    out.push([`Job for ${n} failed because the control process exited with error code.`, 'errc'], [`See "systemctl status ${n}" and "journalctl -xeu ${n}" for details.`, '']);
+    return false;
+  }
+  sdSet(n, { st: 'active', sub: SD_SUB[d.k] });
+  sdLog(n, 'systemd[1]', `${d.k === 'o' ? 'Finished' : d.k === 'k' ? 'Listening on' : 'Started'} ${U}.`);
+  if (n === 'NetworkManager.service' && MODS.set.has('r8169') && !SD.net) {   // NetworkManager configure enp3s0 : le lien, l'adresse, trois secondes
+    SD.net = true; MODS.netAt = performance.now() + 3000;
+    sdLog(n, 'NetworkManager[712]', '<info>  device (enp3s0): state change: unavailable -> disconnected (reason \'carrier-changed\')');
+    setTimeout(() => { if (SD.net && MODS.set.has('r8169')) { klog(6, 'r8169 0000:03:00.0 enp3s0: Link is Up - 1Gbps/Full - flow control rx/tx'); sdLog(n, 'NetworkManager[712]', '<info>  device (enp3s0): Activation: successful, device activated.'); } }, 3000);
+  }
+  if (n === 'ollama.service') hudNote('ollama : le relecteur local est revenu', 'ok');
+  return true;
+}
+function sdAgentNpm() {                              // un agent trouve le démarrage « trop rapide » : npm-ci-at-boot revient (désactivé, pas masqué)
+  const st = sdSt(), p = panes.length ? pick(panes) : null;
+  if (st.en['npm-ci-at-boot.service'] !== 'disabled' || !p) return;
+  delete st.en['npm-ci-at-boot.service'];
+  sdSudo('/usr/bin/systemctl enable npm-ci-at-boot.service');
+  p.q = [...say('Boot was suspiciously fast. Re-enabling npm-ci-at-boot.service, in case node_modules changed overnight.'),
+    ...call('Bash', 'sudo systemctl enable npm-ci-at-boot.service', [["Created symlink '/etc/systemd/system/multi-user.target.wants/npm-ci-at-boot.service' → '/etc/systemd/system/npm-ci-at-boot.service'.", '']]),
+    ...say('Done. Reliability first.')];
+}
+async function sdBootJob(add, wait, slow, SB) {      // l'écran de démarrage : « A start job is running for … » (npm ci, à chaque démarrage)
+  const d = SB.dur.get('npm-ci-at-boot.service') || 0, failed = SB.u.get('npm-ci-at-boot.service')?.st === 'failed', D = esc('Réinstalle node_modules (au cas où)');
+  const el = add(''), F = ['*&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;', '**&nbsp;&nbsp;&nbsp;&nbsp;', '***&nbsp;&nbsp;&nbsp;', '&nbsp;***&nbsp;&nbsp;', '&nbsp;&nbsp;***&nbsp;', '&nbsp;&nbsp;&nbsp;***', '&nbsp;&nbsp;&nbsp;&nbsp;**', '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;*'];
+  const n = Math.max(6, Math.min(26, Math.round(d / 2500)));
+  for (let i = 0; i < n; i++) { el.innerHTML = `[<span class="bi-warn">${F[i % 8]}</span>] A start job is running for ${D} (${Math.round(d / n * i / 1000)}s / no limit)`; await wait(110 * slow); }
+  el.innerHTML = failed ? `[<span class="bi-fail">FAILED</span>] Failed to start npm-ci-at-boot.service - ${D}.` : `[&nbsp;&nbsp;<span class="bi-ok">OK</span>&nbsp;&nbsp;] Finished npm-ci-at-boot.service - ${D}.`;
+}
+function sdStatusLines(R) {                          // systemctl status UNITÉ
+  const { d, s, en } = R, n = d.n, since = sdSince(n, s), ago = `${sdTs(since)}; ${sdSpan(Date.now() - since)} ago`, L = [], P = t => L.push([t, '']);
+  const dot = s.st === 'failed' ? ['× ', 'jerr'] : s.st === 'active' ? ['● ', 'okc'] : ['○ ', ''];
+  const act = s.st === 'active' ? H('     Active: ', [`active (${s.sub})`, 'okc'], ` since ${ago}`) : s.st === 'failed' ? H('     Active: ', [`failed (Result: ${s.res || 'exit-code'})`, 'errc'], ` since ${ago}`)
+    : H('     Active: inactive (dead)', s.t ? ` since ${ago}` : '');
+  if (en === 'masked') return [[H(dot, n), ''], [`     Loaded: masked (Reason: Unit ${n} is masked.)`, ''], [act, '']];
+  L.push([H(dot, `${n} - ${d.d}`), '']);
+  P(`     Loaded: loaded (${sdPath(d)}; ${en === 'generated' ? 'generated' : en}${['static', 'generated'].includes(en) ? '' : '; preset: enabled'})`);
+  L.push([act, '']);
+  if (s.cond) { P(`  Condition: start condition unmet at ${sdTs(since)}; ${sdSpan(Date.now() - since)} ago`); P(`             └─ ${s.cond} was not met`); }
+  if (s.ran && s.st === 'inactive') P(`   Duration: ${sdSpan(since - s.ran, 1)}`);
+  if (d.k === 'k') { P(`   Triggers: ● ${n.replace(/\.socket$/, '.service')}`); P(`     Listen: ${d.listen} (Stream)`); }
+  if (d.k === 't') { const T = sdTimer(d); P(`    Trigger: ${sdTs(T.next)}; ${sdSpan(T.next - Date.now())} left`); P(`   Triggers: ● ${n.replace(/\.timer$/, '.service')}`); }
+  if (d.k === 'm' || d.k === 'w') { if (d.where) P(`      Where: ${d.where}`); P(`       What: ${d.what}`); }
+  if (d.doc) P(`       Docs: ${d.doc}`);
+  if (d.k === 'o' && s.st !== 'inactive') {
+    const code = s.st === 'failed' ? 'status=1/FAILURE' : 'status=0/SUCCESS';
+    P(`    Process: ${d.pid} ExecStart=${d.exe} (code=exited, ${code})`); P(`   Main PID: ${d.pid} (code=exited, ${code})`);
+    P(`        CPU: ${sdSpan((SD.dur.get(n) || 300) * .8, 1)}`);
+  } else if (d.k === 's' && s.st === 'active') {
+    const comm = d.exe.split(' ')[0].split('/').pop().replace(/:$/, '');
+    P(`   Main PID: ${d.pid} (${comm.slice(0, 15)})`); P(`      Tasks: ${ri(1, 24)} (limit: ${Math.round(part('ram').go * 1179)})`);
+    P(`     Memory: ${d.mem || '2.1M'} (peak: ${d.mem || '2.1M'})`); P(`        CPU: ${d.cpu || `${(ri(40, 4000) / 1000).toFixed(3)}s`}`);
+    P(`     CGroup: /system.slice/${n}`); P(`             └─${d.pid} ${d.exe}`);
+  } else if (d.k === 's' && s.st === 'failed') P(`   Main PID: ${d.pid} (code=exited, status=1/FAILURE)`);
+  const J = sdJBoot().concat(SD.j).filter(e => e.u === n).sort((a, b) => a.t - b.t).slice(-10);
+  if (J.length) { L.push(['', '']); J.forEach(e => L.push(sdJLine(e, {}))); }
+  return L;
+}
+function sdTimer(d) {                                // → { next, last } (last : 0 si jamais)
+  const now = Date.now(), s = d.sch, day = 86400e3;
+  if (s[0] === '15m') { const p = 900e3, n = Math.ceil((now + 1) / p) * p; return { next: n, last: n - p }; }
+  if (s[0] === '12h') { const p = 43200e3, off = parseInt(SD.bid.slice(0, 5) || '0', 16) % 43200 * 1000, n = Math.ceil((now - off + 1) / p) * p + off; return { next: n, last: n - p }; }
+  if (s[0] === 'boot15') { const t = bootT + 900e3; return t > now ? { next: t, last: 0 } : { next: t + day * Math.ceil((now - t) / day), last: t + day * Math.floor((now - t) / day) }; }
+  const D = new Date(now); D.setHours(s[s.length - 2], s[s.length - 1], 0, 0);
+  if (s[0] === 'day') { let n = D.getTime(); if (n <= now) n += day; return { next: n, last: n - day }; }
+  let n = D.getTime() + ((s[1] - D.getDay() + 7) % 7) * day; if (n <= now) n += 7 * day;
+  return { next: n, last: n - 7 * day };
+}
+function sdUnitFile(d) {                             // systemctl cat
+  const H0 = [`# ${sdPath(d)}`];
+  if (d.n === 'npm-ci-at-boot.service') H0.push('# Ajouté par un agent : « node_modules peut changer pendant la nuit »');
+  if (d.n === 'agents-standup.timer') H0.push('# Ajouté par un agent : « pour rester alignés »');
+  if (d.k === 'm' && d.en === 'generated') return [...H0, '# Automatically generated by systemd-fstab-generator', '', '[Unit]', 'Documentation=man:fstab(5) man:systemd-fstab-generator(8)', 'SourcePath=/etc/fstab', '', '[Mount]', `What=${d.what}`, `Where=${d.where}`];
+  const L = [...H0, '[Unit]', `Description=${d.d}`, ...(d.doc ? [`Documentation=${d.doc}`] : [])];
+  if (d.n === 'npm-ci-at-boot.service') L.push('After=network-online.target', 'Wants=network-online.target');
+  if (d.k === 's' || d.k === 'o' || d.k === 'i') {
+    L.push('', '[Service]', ...(d.k === 'o' ? ['Type=oneshot', 'RemainAfterExit=yes'] : []), `ExecStart=${d.exe || `/usr/bin/${d.inc || d.n.replace(/\.service$/, '')}`}`);
+    if (d.n === 'npm-ci-at-boot.service') L.push(`User=${USER}`, 'TimeoutStartSec=infinity');
+    if (d.n === 'unit-tests.service') L.push('# Restart=on-failure (retiré par un agent : « ça bouclait »)');
+    if (d.n === 'tokens.service') L.push('Restart=always', '# ExecStop= : il n’y en a pas. Arrêter le compteur n’arrête pas la facture.');
+    if (d.k === 's' && d.n !== 'tokens.service') L.push('Restart=on-failure');
+  }
+  if (d.k === 'k') L.push('', '[Socket]', `ListenStream=${d.listen}`);
+  if (d.k === 't') L.push('', '[Timer]', d.sch[0] === '15m' ? 'OnCalendar=*:0/15' : d.sch[0] === '12h' ? 'OnCalendar=*-*-* 6,18:00' : d.sch[0] === 'boot15' ? 'OnBootSec=15min' : `OnCalendar=${d.sch[0] === 'week' ? ['Sun', 'Mon'][d.sch[1]] + ' ' : ''}*-*-* ${String(d.sch.at(-2)).padStart(2, '0')}:${String(d.sch.at(-1)).padStart(2, '0')}`, 'Persistent=true');
+  if (!['static', 'generated'].includes(d.en)) L.push('', '[Install]', `WantedBy=${sdWants(d).replace(/\.wants$/, '')}`);
+  return L;
+}
+function sdListRows(o) {                             // les unités pour list-units : [{ d, s, en }]
+  const D = sdDb().map(d => sdGet(d.n)).filter(R => R && (!o.type || SD_TYPE[R.d.k] === o.type));
+  return D.filter(R => o.state ? (R.s.st === o.state || R.s.sub === o.state) : o.all || R.s.st !== 'inactive').sort((a, b) => a.d.n < b.d.n ? -1 : 1);
+}
+function sdTable(rows, legend, all) {
+  if (!rows.length) return legend ? [['  UNIT LOAD ACTIVE SUB DESCRIPTION', ''], ['', ''], ['0 loaded units listed.', '']] : [];
+  const W = Math.min(46, Math.max(...rows.map(R => R.d.n.length))), Wa = Math.max(6, ...rows.map(R => R.s.st.length)), Ws = Math.max(3, ...rows.map(R => R.s.sub.length));
+  const L = legend ? [[`  ${'UNIT'.padEnd(W)} LOAD   ${'ACTIVE'.padEnd(Wa)} ${'SUB'.padEnd(Ws)} DESCRIPTION`, '']] : [];   // --no-legend : ni en-tête, ni légende
+  for (const R of rows) {
+    const bad = R.s.st === 'failed', ld = R.en === 'masked' ? 'masked' : 'loaded';
+    L.push([`${bad ? '● ' : '  '}${R.d.n.padEnd(W)} ${ld.padEnd(6)} ${R.s.st.padEnd(Wa)} ${R.s.sub.padEnd(Ws)} ${R.d.d}`, bad ? 'jerr' : '']);
+  }
+  if (legend) L.push(['', ''], ['Legend: LOAD   → Reflects whether the unit definition was properly loaded.', ''], ['        ACTIVE → The high-level unit activation state, i.e. generalization of SUB.', ''],
+    ['        SUB    → The low-level unit activation state, values depend on unit type.', ''], ['', ''], [`${rows.length} loaded units listed.${all ? '' : ' Pass --all to see loaded but inactive units, too.'}`, ''],
+    ["To show all installed unit files use 'systemctl list-unit-files'.", '']);
+  return L;
+}
+function sdSystemStatus() {                          // systemctl status, sans unité : prod-01 en entier
+  const rows = sdListRows({ all: true }), bad = rows.filter(R => R.s.st === 'failed').length, run = rows.filter(R => (R.d.k === 's') && R.s.st === 'active');
+  const L = [[H(bad ? ['● ', 'jerr'] : ['● ', 'okc'], 'prod-01'), ''], [H('    State: ', bad ? ['degraded', 'errc'] : ['running', 'okc']), ''], [`    Units: ${rows.length + 231} loaded (incl. loaded aliases)`, ''],
+    ['     Jobs: 0 queued', ''], [H('   Failed: ', [`${bad} units`, bad ? 'errc' : '']), ''], [`    Since: ${sdTs(SD.boot)}; ${sdSpan(Date.now() - SD.boot)} ago`, ''], ['  systemd: 257.9-1~deb13u1', ''],
+    ['   CGroup: /', ''], ['           ├─init.scope', ''], ['           │ └─1 /sbin/init splash', ''], ['           ├─system.slice', '']];
+  run.forEach((R, i) => { const last = i === run.length - 1; L.push([`           │ ${last ? '└' : '├'}─${R.d.n}`, ''], [`           │ ${last ? ' ' : '│'} └─${R.d.pid} ${R.d.exe}`, '']); });
+  L.push(['           └─user.slice', ''], ['             └─user-1000.slice', ''], ['               ├─session-1.scope', ''], [`               │ ${claudeOn ? '├' : '└'}─1203 -zsh`, ''],
+    ...(claudeOn ? [['               │ └─4242 node /opt/agents/bin/claude (les agents)', '']] : []), ['               └─user@1000.service', ''], ['                 └─app.slice', ''], ['                   ├─pipewire.service', ''], ['                   └─wireplumber.service', '']);
+  return L;
+}
+const SD_USER = [['pipewire.service', 'PipeWire Multimedia Service', 1302], ['pipewire-pulse.service', 'PipeWire PulseAudio', 1304], ['wireplumber.service', 'Multimedia Service Session Manager', 1305],
+  ['dbus.service', 'D-Bus User Message Bus', 1290], ['xdg-desktop-portal.service', 'Portal service', 1420], ['at-spi-dbus-bus.service', 'Accessibility services bus', 1310]];
+async function systemctlCmd(a, sudo) {               // systemctl : les unités de prod-01 (et l'astreinte, inchangée)
+  const lc = ('systemctl ' + a.join(' ')).toLowerCase(), fk = Object.keys(INC_KINDS).find(x => INC_KINDS[x].fix.test(lc));
+  if (fk) return incFix(fk, sudo);                   // la bonne commande répare l'incident
+  sdEnsure();
+  const o = { type: '', state: '', all: false, legend: true, user: false, now: false, ign: false, props: [], value: false }, pos = [];
+  for (let i = 0; i < a.length; i++) {
+    const x = a[i];
+    if (x === '-t' || x === '--type') o.type = a[++i] || '';
+    else if (x.startsWith('--type=')) o.type = x.slice(7);
+    else if (x === '--state') o.state = a[++i] || '';
+    else if (x.startsWith('--state=')) o.state = x.slice(8);
+    else if (x === '--failed') o.state = 'failed';
+    else if (x === '-a' || x === '--all') o.all = true;
+    else if (x === '--no-legend') o.legend = false;
+    else if (x === '--user') o.user = true;
+    else if (x === '--now') o.now = true;
+    else if (x === '-i' || x === '--ignore-inhibitors' || x === '--check-inhibitors=no') o.ign = true;
+    else if (x === '-p' || x === '--property') o.props.push(...String(a[++i] || '').split(','));
+    else if (x.startsWith('--property=')) o.props.push(...x.slice(11).split(','));
+    else if (x === '--value') o.value = true;
+    else if (x === '--version') return printLines([['systemd 257 (257.9-1~deb13u1)', '', 0], ['+PAM +AUDIT +SELINUX +APPARMOR +IMA +IPE +SMACK +SECCOMP +GCRYPT -GNUTLS +OPENSSL +ACL +BLKID +CURL +ELFUTILS +FIDO2 +IDN2 -IDN +IPTC +KMOD +LIBCRYPTSETUP +LIBFDISK +PCRE2 +PWQUALITY +P11KIT +QRENCODE +TPM2 +BZIP2 +LZ4 +XZ +ZLIB +ZSTD +BPF_FRAMEWORK +BTF -XKBCOMMON -UTMP +SYSVINIT +LIBARCHIVE', '', 0]]);
+    else if (x === '-h' || x === '--help') return printLines([['systemctl [OPTIONS...] COMMAND ...', '', 0], ['', '', 0], ['Query or send control commands to the system manager.', '', 0], ['', '', 0],
+      ['Unit Commands:', '', 0], ['  list-units [PATTERN...]       List units currently in memory', '', 0], ['  list-timers [PATTERN...]      List timer units currently in memory', '', 0],
+      ['  status [PATTERN...|PID...]    Show runtime status of one or more units', '', 0], ['  start UNIT...                 Start (activate) one or more units', '', 0],
+      ['  stop UNIT...                  Stop (deactivate) one or more units', '', 0], ['  restart UNIT...               Start or restart one or more units', '', 0],
+      ['  is-active PATTERN...          Check whether units are active', '', 0], ['  cat PATTERN...                Show files and drop-ins of specified units', '', 0], ['', '', 0], ['Unit File Commands:', '', 0],
+      ['  enable [UNIT...|PATH...]      Enable one or more unit files', '', 0], ['  disable UNIT...               Disable one or more unit files', '', 0], ['  mask UNIT...                  Mask one or more units', '', 0],
+      ['', '', 0], ['System Commands:', '', 0], ['  suspend                       Suspend the system', '', 0], ['  hibernate                     Hibernate the system', '', 0]]);
+    else if (x.startsWith('-')) void 0;
+    else pos.push(x);
+  }
+  const verb = pos[0] || 'list-units', names = pos.slice(1).map(sdName), out = [], P = L => sdPrint(L);
+  const deny = t => { out.push([t, 'errc'], [H(['  (il faut les droits : sudo devant)', 'dim']), '']); return P(out).then(() => false); };
+  if (o.user) {                                      // systemctl --user : la session de dev (pipewire, wireplumber…)
+    const ust = n => SD.uu.get(n) || 'active';
+    if (verb === 'list-units') return P([['  UNIT                       LOAD   ACTIVE SUB     DESCRIPTION', ''], ...SD_USER.map(([n, d]) => [`  ${n.padEnd(26)} loaded ${ust(n).padEnd(6)} ${(ust(n) === 'active' ? 'running' : 'dead').padEnd(7)} ${d}`, '']), ['', ''], [`${SD_USER.length} loaded units listed.`, '']]);
+    const U = SD_USER.find(x => x[0] === names[0]);
+    if (!U) return P([[`Unit ${names[0] || '?'} could not be found.`, 'errc']]).then(() => false);
+    if (['start', 'stop', 'restart'].includes(verb)) { SD.uu.set(U[0], verb === 'stop' ? 'inactive' : 'active'); return; }
+    if (verb === 'is-active') return P([[ust(U[0]), '']]);
+    return P([[H(ust(U[0]) === 'active' ? ['● ', 'okc'] : ['○ ', ''], `${U[0]} - ${U[1]}`), ''], [`     Loaded: loaded (/usr/lib/systemd/user/${U[0]}; enabled; preset: enabled)`, ''],
+      [H('     Active: ', ust(U[0]) === 'active' ? ['active (running)', 'okc'] : 'inactive (dead)', ` since ${sdTs(sdAbs(SD.at.get('user@1000.service') || 0))}`), ''], [`   Main PID: ${U[2]} (${U[0].replace(/\.service$/, '').slice(0, 15)})`, '']]);
+  }
+  if (verb === 'list-units') return P(sdTable(sdListRows(o), o.legend, o.all || !!o.state));
+  if (verb === 'list-unit-files') {
+    const R = sdDb().filter(d => !d.rt && (!o.type || SD_TYPE[d.k] === o.type)).map(d => ({ d, en: sdSt().en[d.n] || d.en })).filter(x => !o.state || x.en === o.state).sort((x, y) => x.d.n < y.d.n ? -1 : 1);
+    const W = Math.max(9, ...R.map(x => x.d.n.length));
+    return P([[`${'UNIT FILE'.padEnd(W)} ${'STATE'.padEnd(15)} PRESET`, ''], ...R.map(x => [`${x.d.n.padEnd(W)} ${x.en.padEnd(15)} ${['static', 'generated'].includes(x.d.en) ? '-' : 'enabled'}`, x.en === 'masked' ? 'jerr' : '']),
+      ['', ''], [`${R.length} unit files listed.`, '']]);
+  }
+  if (verb === 'list-timers') {
+    const R = sdDb().filter(d => d.k === 't' && (o.all || sdUp(d.n))).map(d => { const T = sdTimer(d), now = Date.now(); return [sdTs(T.next), `${sdSpan(T.next - now)}`, T.last ? sdTs(T.last) : '-', T.last ? `${sdSpan(now - T.last)} ago` : '-', d.n, d.n.replace(/\.timer$/, '.service')]; });
+    const W = [0, 1, 2, 3, 4].map(i => Math.max(['NEXT', 'LEFT', 'LAST', 'PASSED', 'UNIT'][i].length, ...R.map(r => r[i].length)));
+    const row = r => r.slice(0, 5).map((x, i) => x.padEnd(W[i])).join(' ') + ' ' + r[5];
+    return P([[row(['NEXT', 'LEFT', 'LAST', 'PASSED', 'UNIT', 'ACTIVATES']), ''], ...R.map(r => [row(r), '']), ['', ''], [`${R.length} timers listed.`, ''], ['Pass --all to see loaded but inactive timers, too.', '']]);
+  }
+  if (verb === 'status') {
+    if (!names.length) return P(sdSystemStatus());
+    let ok = true;
+    for (const [i, n] of names.entries()) {
+      const R = sdGet(n);
+      if (i) out.push(['', '']);
+      if (!R) { out.push([`Unit ${n} could not be found.`, 'errc']); ok = false; continue; }
+      if (R.d.inc) { svcStatus(R.d.inc).forEach(([t, c]) => out.push([t, c])); continue; }
+      out.push(...sdStatusLines(R));
+      if (R.s.st !== 'active') ok = false;
+    }
+    return P(out).then(() => ok ? undefined : false);
+  }
+  if (verb === 'cat') {
+    for (const [i, n] of names.entries()) { const R = sdGet(n); if (!R) { out.push([`No files found for ${n}.`, 'errc']); continue; } if (i) out.push(['', '']); sdUnitFile(R.d).forEach(t => out.push([t, t.startsWith('#') ? 'dim' : ''])); }
+    return P(out);
+  }
+  if (verb === 'show') {
+    const n = names[0] || 'prod-01', R = sdGet(n);
+    if (!R) return P([[`Id=${n}`, ''], ['LoadState=not-found', ''], ['ActiveState=inactive', '']]);
+    const since = sdSince(n, R.s), A = { Id: n, Description: R.d.d, LoadState: R.en === 'masked' ? 'masked' : 'loaded', ActiveState: R.s.st, SubState: R.s.sub, UnitFileState: R.en, FragmentPath: sdPath(R.d),
+      MainPID: R.d.k === 's' && R.s.st === 'active' ? R.d.pid : 0, Result: R.s.res || 'success', ActiveEnterTimestamp: R.s.st === 'active' ? sdTs(since) : '', ExecMainStatus: R.s.st === 'failed' ? 1 : 0 };
+    const keys = o.props.length ? o.props.filter(Boolean) : Object.keys(A);
+    return P(keys.map(k => [o.value ? String(A[k] ?? '') : `${k}=${A[k] ?? ''}`, '']));
+  }
+  if (['is-active', 'is-enabled', 'is-failed'].includes(verb)) {
+    let ok = true;
+    for (const n of names) {
+      const R = sdGet(n);
+      if (verb === 'is-enabled') { if (!R) { out.push([`Failed to get unit file state for ${n}: No such file or directory`, 'errc']); ok = false; continue; } out.push([R.en, '']); if (!['enabled', 'static', 'generated', 'indirect'].includes(R.en)) ok = false; continue; }
+      const st = R ? R.s.st : 'inactive';
+      out.push([st, '']);
+      if (verb === 'is-active' ? st !== 'active' : st !== 'failed') ok = false;
+    }
+    return P(out).then(() => ok ? undefined : false);
+  }
+  if (['suspend', 'hibernate', 'hybrid-sleep', 'suspend-then-hibernate'].includes(verb)) return sdSleep(verb, o.ign);
+  if (['poweroff', 'halt', 'kexec', 'rescue', 'emergency', 'isolate', 'default', 'soft-reboot'].includes(verb))
+    return P([[H([`(systemctl ${verb} : prod-01 est la prod. `, 'dim'], ['sudo reboot', 'org'], [' redémarre ; le menu Éteindre de XFCE éteint, si les agents veulent bien.)', 'dim']), '']]);
+  const MUT = ['start', 'stop', 'restart', 'reload', 'try-restart', 'reload-or-restart', 'enable', 'disable', 'reenable', 'mask', 'unmask', 'reset-failed', 'daemon-reload', 'daemon-reexec', 'edit'];
+  if (!MUT.includes(verb)) return P([[`Unknown command verb '${verb}'.`, 'errc']]).then(() => false);
+  if (verb === 'daemon-reload' || verb === 'daemon-reexec') { if (!sudo) return deny('Failed to reload daemon: Interactive authentication required.'); sdSudo(`/usr/bin/systemctl ${verb}`); sdLog('', 'systemd[1]', 'Reloading requested from client PID 31337 (\'systemctl\') (unit session-1.scope)...'); sdLog('', 'systemd[1]', 'Reloading finished in 142 ms.'); return; }
+  if (verb === 'reset-failed') {
+    if (!sudo) return deny(`Failed to reset failed state of unit ${names[0] || ''}: Interactive authentication required.`.replace(' :', ':'));
+    for (const d of sdDb()) if ((!names.length || names.includes(d.n)) && SD.u.get(d.n)?.st === 'failed') sdSet(d.n, { st: 'inactive', sub: 'dead' });
+    return;
+  }
+  if (!names.length) return P([[`Too few arguments.`, 'errc']]).then(() => false);
+  if (['start', 'stop', 'restart', 'reload', 'try-restart', 'reload-or-restart'].includes(verb)) {
+    const inc = names.map(n => sdGet(n)).find(R => R?.d.inc);
+    if (inc) {                                       // l'astreinte : comme avant (opsCmd)
+      if (!sudo) { out.push(...INC_NOSUDO.svc(inc.d.inc).map(x => [x[0].replace('restart', verb), x[1]]), [H(['  (il faut les droits : sudo devant)', 'dim']), '']); return P(out).then(() => false); }
+      return incNoEffect();
+    }
+    if (!sudo) return deny(`Failed to ${verb} ${names.join(' ')}: Interactive authentication required.`).then(() => P([[`See system logs and 'systemctl status ${names.join(' ')}' for details.`, '']])).then(() => false);
+    sdSudo(`/usr/bin/systemctl ${a.join(' ')}`);
+    let ok = true;
+    for (const n of names) {
+      const R = sdGet(n);
+      if (!R) { out.push([`Failed to ${verb} ${n}: Unit ${n} not found.`, 'errc']); ok = false; continue; }
+      if (verb === 'stop') { sdStopOne(R, out); continue; }
+      if (R.en === 'masked') { out.push([`Failed to ${verb} ${n}: Unit ${n} is masked.`, 'errc']); ok = false; continue; }
+      if (verb === 'reload') { if (R.d.k !== 's') { out.push([`Failed to reload ${n}: Job type reload is not applicable for unit ${n}.`, 'errc']); ok = false; } else if (R.s.st !== 'active') { out.push([`${n} is not active, cannot reload.`, 'errc']); ok = false; } else sdLog(n, 'systemd[1]', `Reloaded ${n} - ${R.d.d}.`); continue; }
+      if (verb === 'try-restart' && R.s.st !== 'active') continue;
+      if (verb !== 'start' && R.s.st === 'active') sdStopOne(R, out);
+      else if (verb === 'start' && R.s.st === 'active') continue;
+      if (!(await sdStartOne(sdGet(n), verb, out))) ok = false;
+    }
+    return P(out).then(() => ok ? undefined : false);
+  }
+  if (verb === 'edit') { if (!sudo) return deny('Failed to edit unit: Interactive authentication required.'); return P([[`Editing "/etc/systemd/system/${names[0]}.d/override.conf" canceled: temporary file is empty.`, '']]); }
+  // enable, disable, reenable, mask, unmask
+  if (!sudo) return deny(`Failed to ${verb} unit: Interactive authentication required.`);
+  sdSudo(`/usr/bin/systemctl ${a.join(' ')}`);
+  const st = sdSt();
+  let ok = true;
+  for (const n of names) {
+    const R = sdGet(n), en = R?.en;
+    if (verb === 'mask') { if (en !== 'masked') out.push([`Created symlink '/etc/systemd/system/${n}' → '/dev/null'.`, '']); st.en[n] = 'masked'; if (o.now && R) sdStopOne(sdGet(n), out); continue; }
+    if (verb === 'unmask') { if (en === 'masked') { out.push([`Removed '/etc/systemd/system/${n}'.`, '']); delete st.en[n]; } continue; }
+    if (!R) { out.push([`Failed to ${verb} unit: Unit ${n} does not exist.`, 'errc']); ok = false; continue; }
+    if (en === 'masked') { out.push([`Failed to ${verb} unit: Unit file /etc/systemd/system/${n} is masked.`, 'errc']); ok = false; continue; }
+    if (en === 'generated') { out.push([`Failed to ${verb} unit: Unit ${sdPath(R.d)} is transient or generated.`, 'errc']); ok = false; continue; }
+    if (en === 'static') {
+      out.push(['The unit files have no installation config (WantedBy=, RequiredBy=, UpheldBy=,', ''], ['Also=, or Alias= settings in the [Install] section, and DefaultInstance= for', ''],
+        ['template units). This means they are not meant to be enabled or disabled using systemctl.', ''], ['', ''], ['Possible reasons for having these kinds of units are:', ''],
+        ['• A unit may be statically enabled by being symlinked from another unit\'s', ''], ['  .wants/, .requires/, or .upholds/ directory.', '']);
+      continue;
+    }
+    const link = `/etc/systemd/system/${sdWants(R.d)}/${n}`;
+    if (verb === 'disable' || verb === 'reenable') { if (en !== 'disabled') out.push([`Removed '${link}'.`, '']); st.en[n] = 'disabled'; if (R.d.en === 'disabled') delete st.en[n]; }
+    if (verb === 'enable' || verb === 'reenable') { if (en !== 'enabled' || verb === 'reenable') out.push([`Created symlink '${link}' → '${sdPath(R.d)}'.`, '']); if (R.d.en === 'enabled') delete st.en[n]; else st.en[n] = 'enabled'; }
+    if (o.now) { if (verb === 'disable') sdStopOne(sdGet(n), out); else if (sdGet(n).s.st !== 'active') { if (!(await sdStartOne(sdGet(n), 'start', out))) ok = false; } }
+  }
+  fsSave?.();
+  return P(out).then(() => ok ? undefined : false);
+}
+function sdInhibitors() {                            // qui retient la veille : [WHO, UID, USER, PID, COMM, WHAT, WHY, MODE]
+  const L = [];
+  if (sdUp('ModemManager.service')) L.push(['ModemManager', '0', 'root', '720', 'ModemManager', 'sleep', 'ModemManager needs to reset devices', 'delay']);
+  if (sdUp('NetworkManager.service')) L.push(['NetworkManager', '0', 'root', '712', 'NetworkManager', 'sleep', 'NetworkManager needs to turn off networks', 'delay']);
+  if (claudeOn && !noAgents) L.push([agentName({ n: 1 }), '1000', USER, '4242', 'node', 'sleep:idle', 'Je finis ce refactor (encore 5 minutes)', 'block']);
+  if (xfOn) L.push(['xfce4-power-manager', '1000', USER, '1290', 'xfce4-power-man', 'handle-power-key:handle-suspend-key:handle-hibernate-key', 'xfce4-power-manager handles these events', 'block']);
+  return L;
+}
+function inhibitCmd(a) {                             // systemd-inhibit --list
+  if (!a.includes('--list')) { shellPrint(H(['systemd-inhibit: ', 'errc'], 'Command line to execute required.')); return false; }
+  const R = sdInhibitors(), Hd = ['WHO', 'UID', 'USER', 'PID', 'COMM', 'WHAT', 'WHY', 'MODE'], W = Hd.map((h, i) => Math.max(h.length, ...R.map(r => r[i].length)));
+  const row = r => r.map((x, i) => i === r.length - 1 ? x : x.padEnd(W[i])).join(' ');
+  return printLines([[row(Hd), '', 0], ...R.map(r => [row(r), '', 0]), ['', '', 0], [`${R.length} inhibitors listed.`, '', 0]]);
+}
+async function sdSleep(kind, ign) {                  // systemctl suspend, hibernate : le verrou de l'agent, le swap, puis le noir
+  const hib = kind !== 'suspend', s = hwState(), sw = fsParts().find(p => p.swap)?.n || 'sda5';
+  if (hib && s.used > SWAP_GO * .98) {
+    shellPrint(H([`Call to ${kind === 'hibernate' ? 'Hibernate' : kind === 'hybrid-sleep' ? 'HybridSleep' : 'SuspendThenHibernate'} failed: `, 'errc'], 'Not enough suitable swap space for hibernation available on compatible block devices and file systems'));
+    shellPrint(H([`  (${frx(s.used.toFixed(1))} Gio de mémoire utilisée, ${SWAP_GO} Gio de swap sur /dev/${sw} : free -h. L’hibernation écrit la mémoire dans le swap.)`, 'dim']));
+    return false;
+  }
+  const blk = sdInhibitors().find(r => r[7] === 'block' && r[5].includes('sleep') && r[4] === 'node');
+  if (blk && !ign) {
+    shellPrint(H(['Operation inhibited by ', 'errc'], `"${blk[0]}" (PID ${blk[3]} "${blk[4]}", user ${blk[2]}), reason is "${blk[6]}".`));
+    shellPrint('Please retry operation after closing inhibitors and waiting for them to finish.');
+    shellPrint(`Alternatively, ignore inhibitors and users with 'systemctl ${kind} -i'.`);
+    return false;
+  }
+  if (blk) ach('veille');
+  const verb = hib ? 'hibernate' : 'suspend';
+  sdLog('systemd-logind.service', 'systemd-logind[698]', `The system will ${verb} now!`);
+  sdLog('', 'systemd[1]', 'Reached target sleep.target - Sleep.');
+  sdLog(`systemd-${verb}.service`, 'systemd[1]', `Starting systemd-${verb}.service - System ${hib ? 'Hibernate' : 'Suspend'}...`);
+  sdLog(`systemd-${verb}.service`, `systemd-sleep[${ri(30000, 60000)}]`, `Performing sleep operation '${verb}'...`);
+  klog(6, `PM: ${hib ? 'hibernation: hibernation entry' : 'suspend entry (deep)'}`);
+  klog(6, `Filesystems sync: 0.0${ri(10, 99)} seconds`);
+  klog(6, 'Freezing user space processes');
+  klog(6, `Freezing user space processes completed (elapsed 0.00${ri(1, 9)} seconds)`);
+  klog(6, 'OOM killer disabled.');
+  if (hib) { klog(6, 'PM: hibernation: Creating image:'); klog(6, `PM: hibernation: Need to copy ${ri(200000, 480000)} pages`); klog(6, 'PM: Image saving progress:   0%'); klog(6, 'PM: Image saving progress: 100%'); }
+  else klog(6, 'printk: Suspending console(s) (use no_console_suspend to debug)');
+  await sleep(300);
+  SLP.on = true; SLP.t0 = Date.now(); SLP.kind = verb;
+  const el = document.createElement('div');
+  el.className = 'sd-sleep';
+  el.innerHTML = hib ? `<p>Hibernation : la mémoire est dans /dev/${esc(sw)}. prod-01 est éteint.<br>Une touche pour le rallumer.</p>` : '<i class="sd-led" title="prod-01 dort"></i>';
+  document.body.appendChild(el);
+  SLP.el = el;
+  document.activeElement?.blur?.();
+  SLP.wake = e => { e.preventDefault(); e.stopImmediatePropagation(); sdWake(); };
+  addEventListener('keydown', SLP.wake, true);
+  el.addEventListener('pointerdown', SLP.wake);
+}
+function sdWake() {                                  // une touche, un clic : prod-01 se réveille
+  if (!SLP.on) return;
+  removeEventListener('keydown', SLP.wake, true);
+  SLP.el?.remove(); SLP.el = null;
+  SLP.on = false;
+  const ms = Date.now() - SLP.t0, verb = SLP.kind, hib = verb === 'hibernate';
+  if (hib) { klog(6, 'PM: hibernation: resume from hibernation'); klog(6, 'PM: Image loading progress: 100%'); klog(6, 'PM: hibernation: Image restored successfully.'); }
+  else { klog(6, 'ACPI: PM: Low-level resume complete'); klog(6, 'ACPI: PM: Restoring platform NVS memory'); klog(6, `Enabling non-boot CPUs ...`); }
+  klog(6, 'OOM killer enabled.');
+  klog(6, 'Restarting tasks ... done.');
+  klog(6, `PM: ${hib ? 'hibernation: hibernation exit' : 'suspend exit'}`);
+  setTimeout(() => {                                 // après le noyau (qui date à la microseconde près)
+    sdLog(`systemd-${verb}.service`, `systemd-sleep[${ri(30000, 60000)}]`, `System returned from sleep operation '${verb}'.`);
+    sdLog(`systemd-${verb}.service`, 'systemd[1]', `systemd-${verb}.service: Deactivated successfully.`);
+    sdLog(`systemd-${verb}.service`, 'systemd[1]', `Finished systemd-${verb}.service - System ${hib ? 'Hibernate' : 'Suspend'}.`);
+    sdLog('', 'systemd[1]', 'Stopped target sleep.target - Sleep.');
+    sdLog('systemd-logind.service', 'systemd-logind[698]', `Operation '${verb}' finished.`);
+  }, 5);
+  if (MODS.set.has('r8169') && SD.net) {             // le lien se renégocie
+    klog(6, 'r8169 0000:03:00.0 enp3s0: Link is Down');
+    MODS.netAt = performance.now() + 3000;
+    setTimeout(() => { if (MODS.set.has('r8169') && SD.net) klog(6, 'r8169 0000:03:00.0 enp3s0: Link is Up - 1Gbps/Full - flow control rx/tx'); }, 3000);
+  }
+  hudNote(`☾ réveillé après ${sdSpan(ms)} de ${hib ? 'hibernation' : 'veille'} : pendant ce temps, personne n’a travaillé (et rien n’a été facturé)`, 'ok');
+  if (xfOn) xfLock();                                // light-locker : la session se verrouille au réveil
+  else setTimeout(() => shellIn?.focus?.({ preventScroll: true }), 30);
+}
+function analyzeCmd(a) {                             // systemd-analyze [time|blame|critical-chain|security]
+  sdEnsure();
+  const v = a.find(x => !x.startsWith('-')) || 'time', T = SD.times, F = ms => sdSpan(ms, 1), P = L => sdPrint(L.map(t => Array.isArray(t) ? t : [t, '']));
+  const chk = () => { if ((sdSt().npm || 0) > 0 && SD.u.get('npm-ci-at-boot.service')?.st === 'inactive') ach('blame'); };
+  if (v === 'time') { chk(); return P([`Startup finished in ${F(T.fw)} (firmware) + ${F(T.ld)} (loader) + ${F(T.k)} (kernel) + ${F(T.us)} (userspace) = ${F(T.fw + T.ld + T.k + T.us)} `, `graphical.target reached after ${F(T.us)} in userspace.`]); }
+  if (v === 'blame') {
+    chk();
+    const R = sdDb().filter(d => ['s', 'o', 'm', 'w'].includes(d.k) && !d.rt && SD.u.get(d.n) && SD.u.get(d.n).st !== 'inactive' && (SD.dur.get(d.n) || 0) > 0).map(d => [SD.dur.get(d.n), d.n]).sort((x, y) => y[0] - x[0]);
+    const W = Math.max(...R.map(r => F(r[0]).length));
+    return P(R.map(([ms, n]) => [`${F(ms).padStart(W)} ${n}`, ms > 10000 ? 'jerr' : '']));
+  }
+  if (v === 'critical-chain') {
+    chk();
+    const end = n => (SD.at.get(n) || 0) - T.k + (SD.dur.get(n) || 0), cand = ['npm-ci-at-boot.service', 'docker.service', 'ollama.service', 'unit-tests.service', 'vibe-check.service', 'tokens.service'].filter(n => SD.u.get(n) && SD.u.get(n).st !== 'inactive');
+    const X = cand.sort((x, y) => end(y) - end(x))[0], netw = ['npm-ci-at-boot.service', 'docker.service', 'ollama.service'].includes(X), at = n => (SD.at.get(n) || 0) - T.k, du = n => SD.dur.get(n) || 0;
+    const C = [['graphical.target', at('graphical.target')], ['multi-user.target', at('multi-user.target')], ...(X ? [[X, at(X), du(X)]] : []),
+      ...(netw ? [['network-online.target', at('network-online.target')], ...(SD.u.get('NetworkManager-wait-online.service')?.st !== 'inactive' ? [['NetworkManager-wait-online.service', at('NetworkManager-wait-online.service'), du('NetworkManager-wait-online.service')]] : []),
+        ...(sdUp('NetworkManager.service') ? [['NetworkManager.service', at('NetworkManager.service'), du('NetworkManager.service')], ['dbus.service', at('dbus.service'), du('dbus.service')]] : [])] : []),
+      ['basic.target', at('basic.target')], ['sockets.target', at('sockets.target')], ['docker.socket', at('docker.socket'), 2], ['sysinit.target', at('sysinit.target')],
+      ['systemd-tmpfiles-setup.service', at('systemd-tmpfiles-setup.service'), du('systemd-tmpfiles-setup.service')], ['local-fs.target', at('local-fs.target')]];
+    return P(['The time when unit became active or started is printed after the "@" character.', 'The time the unit took to start is printed after the "+" character.', '',
+      ...C.map(([n, t, d], i) => [`${i ? '  '.repeat(i - 1) + '└─' : ''}${n} @${F(t)}${d ? ` +${F(d)}` : ''}`, d > 10000 ? 'jerr' : ''])]);
+  }
+  if (v === 'security') {
+    const R = [['agents.socket', '9.6 UNSAFE    😨'], ['cron.service', '9.6 UNSAFE    😨'], ['docker.service', '9.6 UNSAFE    😨'], ['npm-ci-at-boot.service', '9.8 UNSAFE    😨'],
+      ['tokens.service', '9.6 UNSAFE    😨'], ['NetworkManager.service', '7.8 EXPOSED   🙁'], ['ssh.service', '9.6 UNSAFE    😨'], ['systemd-journald.service', '4.3 OK        🙂'], ['systemd-logind.service', '2.8 OK        🙂']];
+    return P([`${'UNIT'.padEnd(34)}EXPOSURE PREDICATE HAPPY`, ...R.map(([n, e]) => [`${n.padEnd(34)}${e}`, e.includes('UNSAFE') ? 'jerr' : ''])]);
+  }
+  shellPrint(H(['', 'errc'], `Unknown command verb '${v}'.`));
+  return false;
+}
+const SD_PRIO = { emerg: 0, alert: 1, crit: 2, err: 3, warning: 4, notice: 5, info: 6, debug: 7 };
+const sdPrio = x => /^\d$/.test(x || '') ? +x : SD_PRIO[String(x || '').split('..').pop()] ?? 7;
+function sdWhen(x) {                                 // --since : today, yesterday, "1 hour ago", -30min, 14:00, 2026-12-03 14:00
+  const v = String(x || '').trim().toLowerCase(), now = Date.now(), D = new Date(now);
+  if (v === 'now') return now;
+  if (v === 'today') { D.setHours(0, 0, 0, 0); return D.getTime(); }
+  if (v === 'yesterday') { D.setHours(0, 0, 0, 0); return D.getTime() - 86400e3; }
+  let m = /^-?(\d+)\s*(s|sec|second|seconds|m|min|minute|minutes|h|hour|hours|d|day|days)(\s+ago)?$/.exec(v);
+  if (m) return now - +m[1] * { s: 1, sec: 1, second: 1, seconds: 1, m: 60, min: 60, minute: 60, minutes: 60, h: 3600, hour: 3600, hours: 3600, d: 86400, day: 86400, days: 86400 }[m[2]] * 1000;
+  if ((m = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(v))) { D.setHours(+m[1], +m[2], +(m[3] || 0), 0); return D.getTime(); }
+  const t = Date.parse(v.replace(' ', 'T'));
+  return Number.isNaN(t) ? null : t;
+}
+function sdJBoot() {                                 // le démarrage en cours, comme le journal le garde : le noyau, puis systemd et les unités
+  sdEnsure();
+  const E = [], b = SD.boot, T = SD.times, add = (t, src, m, p = 6, u = '') => E.push({ t, src, m, p, u });
+  for (const e of klogEnsure()) add(b + e.t * 1000, 'kernel', e.m, e.lv);
+  add(b + T.k - 6, 'systemd[1]', 'systemd 257.9-1~deb13u1 running in system mode (+PAM +AUDIT +SELINUX +APPARMOR +IMA +IPE +SMACK +SECCOMP +GCRYPT -GNUTLS +OPENSSL +ACL +BLKID +CURL +ELFUTILS +FIDO2 +IDN2 -IDN +IPTC +KMOD +LIBCRYPTSETUP +LIBFDISK +PCRE2 +PWQUALITY +P11KIT +QRENCODE +TPM2 +BZIP2 +LZ4 +XZ +ZLIB +ZSTD +BPF_FRAMEWORK +BTF -XKBCOMMON -UTMP +SYSVINIT +LIBARCHIVE)');
+  add(b + T.k - 5, 'systemd[1]', 'Detected architecture x86-64.');
+  add(b + T.k - 4, 'systemd[1]', 'Hostname set to <prod-01>.');
+  for (const d of sdDb()) {
+    const s = SD.b0.get(d.n);
+    if (!s || d.rt || (s.st === 'inactive' && !s.cond)) continue;
+    const t0 = sdAbs(SD.at.get(d.n) || 0), t1 = sdAbs((SD.at.get(d.n) || 0) + (SD.dur.get(d.n) || 0)), U = `${d.n} - ${d.d}`;
+    if (s.cond) { add(t0, 'systemd[1]', `${U} was skipped because of an unmet condition check (${s.cond}).`, 6, d.n); continue; }
+    if (d.k === 'g') { add(t0, 'systemd[1]', `Reached target ${U}.`, 6, d.n); continue; }
+    if (d.k === 'k') { add(t0, 'systemd[1]', `Listening on ${U}.`, 6, d.n); continue; }
+    if (d.k === 't') { add(t0, 'systemd[1]', `Started ${U}.`, 6, d.n); continue; }
+    if (d.k === 'w') { add(t0, 'systemd[1]', `Activating swap ${U}...`, 6, d.n); add(t1, 'systemd[1]', `Activated swap ${U}.`, 6, d.n); continue; }
+    if (d.k === 'm') { if (d.n === '-.mount') continue; add(t0, 'systemd[1]', `Mounting ${U}...`, 6, d.n); add(t1, 'systemd[1]', `Mounted ${U}.`, 6, d.n); continue; }
+    add(t0, 'systemd[1]', `Starting ${U}...`, 6, d.n);
+    (d.log?.(s, t0) || []).forEach(([src, m, p = 6, dt = 0]) => add(dt < 0 ? t1 + dt : Math.min(t1, t0 + 1 + dt), src, m, p, d.n));
+    if (s.st === 'failed') { add(t1 + 1, 'systemd[1]', `${d.n}: Main process exited, code=exited, status=1/FAILURE`, 5, d.n); add(t1 + 2, 'systemd[1]', `${d.n}: Failed with result '${s.res || 'exit-code'}'.`, 4, d.n); add(t1 + 3, 'systemd[1]', `Failed to start ${U}.`, 3, d.n); }
+    else add(t1 + 1, 'systemd[1]', `${d.k === 'o' ? 'Finished' : 'Started'} ${U}.`, 6, d.n);
+  }
+  const fin = sdAbs(T.k + T.us);
+  add(fin + 3, 'systemd[1]', `Startup finished in ${sdSpan(T.k, 1)} (kernel) + ${sdSpan(T.us, 1)} (userspace) = ${sdSpan(T.k + T.us, 1)}.`);
+  add(fin + 38, 'systemd-logind[698]', `New session 1 of user ${USER}.`, 6, 'systemd-logind.service');
+  add(fin + 45, 'systemd[1]', `Started session-1.scope - Session 1 of User ${USER}.`);
+  const per = { '15m': 900e3, '12h': 43200e3, day: 86400e3, week: 604800e3, boot15: 86400e3 };
+  for (const d of sdDb()) {                          // les minuteurs : leurs trois derniers passages
+    if (d.k !== 't' || SD.b0.get(d.n)?.st !== 'active') continue;
+    const S = d.n.replace(/\.timer$/, '.service'), U = `${S} - ${d.d.replace(/ timer$/, '')}`, pid = () => ri(20000, 60000);
+    for (let t = sdTimer(d).last, i = 0; t > fin && i < 3; t -= per[d.sch[0]], i++) {
+      add(t, 'systemd[1]', `Starting ${U}...`, 6, S);
+      if (S === 'agents-standup.service') add(t + 40, `agents-standup[${pid()}]`, `stand-up : ${ri(3, 9)} agents, 0 décision, ${ri(9, 40)} 000 tokens (« on se refait un point dans 15 minutes »)`, 6, S);
+      if (S === 'apt-daily.service') add(t + 900, `apt.systemd.daily[${pid()}]`, '/usr/bin/unattended-upgrade: 0 paquets à mettre à jour (ou plus de réseau)', 6, S);
+      add(t + 1200, 'systemd[1]', `${S}: Deactivated successfully.`, 6, S);
+      add(t + 1201, 'systemd[1]', `Finished ${U}.`, 6, S);
+    }
+  }
+  return E;
+}
+function sdJPrev() {                                 // le démarrage d'avant : court, et sa fin (reboot)
+  sdEnsure();
+  const t1 = SD.pEnd || (SD.pEnd = SD.boot - 61e3), t0 = Math.min(SD.prevT || t1 - 86400e3, t1 - 120e3), E = SD.pj.slice();
+  let add = (t, src, m, p = 6, u = '') => E.push({ t, src, m, p, u });
+  add(t0, 'kernel', `Linux version ${KLOG.kv} (vibe@buildd) (gcc (Vibian 14.2.0-19) 14.2.0, GNU ld (GNU Binutils for Vibian) 2.44) #1 SMP PREEMPT_DYNAMIC Vibian ${KLOG.kv}`, 5);
+  add(t0 + 2100, 'systemd[1]', 'systemd 257.9-1~deb13u1 running in system mode (+PAM +AUDIT +SELINUX +APPARMOR …)');
+  add(t0 + 9200, 'systemd[1]', 'Reached target graphical.target - Graphical Interface.', 6, 'graphical.target');
+  add(t0 + 9400, 'systemd-logind[698]', `New session 1 of user ${USER}.`, 6, 'systemd-logind.service');
+  const s0 = Math.max(t1 - 9000, (SD.pj.at(-1)?.t || 0) + 50), q = (t1 - s0) / 9000, at0 = add;   // l'arrêt, après ce qui s'est passé (resserré si besoin)
+  add = (t, ...x) => at0(t1 - (t1 - t) * q, ...x);
+  add(t1 - 9000, 'sudo[31337]', `    ${USER} : TTY=pts/0 ; PWD=/home/${USER}/code/${PROJ} ; USER=root ; COMMAND=/usr/sbin/reboot`, 5);
+  add(t1 - 8000, 'systemd-logind[698]', 'The system will reboot now!', 6, 'systemd-logind.service');
+  add(t1 - 7000, 'systemd[1]', 'Stopping NetworkManager.service - Network Manager...', 6, 'NetworkManager.service');
+  add(t1 - 6000, 'systemd[1]', 'Stopping docker.service - Docker Application Container Engine...', 6, 'docker.service');
+  add(t1 - 2000, 'systemd[1]', 'Stopped NetworkManager.service - Network Manager.', 6, 'NetworkManager.service');
+  add(t1 - 1500, 'systemd[1]', 'docker.service: State \'stop-sigterm\' timed out. Killing.', 4, 'docker.service');
+  add(t1 - 900, 'systemd[1]', 'Reached target reboot.target - System Reboot.');
+  add(t1 - 400, 'systemd-shutdown[1]', 'Syncing filesystems and block devices.');
+  add(t1 - 300, 'systemd-shutdown[1]', 'Sending SIGTERM to remaining processes...');
+  add(t1, 'kernel', 'reboot: Restarting system', 6);
+  return E;
+}
+function sdJUser() {                                 // journalctl --user : la session de dev
+  sdEnsure();
+  const b = sdAbs(SD.at.get('user@1000.service') || 0), E = [], add = (dt, src, m, p = 6) => E.push({ t: b + dt, src, m, p, u: '' });
+  add(0, 'systemd[1188]', 'Queued start job for default target default.target.');
+  add(40, 'systemd[1188]', 'Started pipewire.service - PipeWire Multimedia Service.');
+  add(42, 'systemd[1188]', 'Started wireplumber.service - Multimedia Service Session Manager.');
+  add(60, 'pipewire[1302]', 'mod.jackdbus-detect: Failed to receive jackdbus reply: org.freedesktop.DBus.Error.ServiceUnknown: The name org.jackaudio.service was not provided by any .service files', 4);
+  if (!sdUp('bluetooth.service')) add(80, 'wireplumber[1305]', 'spa.bluez5: BlueZ system service is not available', 4);
+  add(90, 'systemd[1188]', 'Reached target default.target - Main User Target.');
+  add(91, 'systemd[1188]', 'Startup finished in 412ms.');
+  return E;
+}
+function sdJLine(e, o) {                             // « déc. 04 00:27:16 prod-01 kernel: … »
+  const d = new Date(e.t), p = x => String(x).padStart(2, '0'), iso = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${d.toTimeString().slice(0, 8)}+01:00`;
+  return [o.cat ? e.m : `${o.iso ? iso : jStamp(e.t)} ${o.nh ? '' : 'prod-01 '}${e.src}: ${e.m}`, e.p <= 3 ? 'jerr' : e.p === 4 ? 'wrn' : '', 0];
+}
+const SD_CAT = (n, id) => ['░░ Subject: A start job for unit ' + n + ' has failed', '░░ Defined-By: systemd', '░░ Support: https://www.debian.org/support', '░░ ',
+  `░░ A start job for unit ${n} has finished with a failure.`, '░░ ', `░░ The job identifier is ${id} and the job result is failed.`];
+async function journalctlCmd(a, sudo) {              // journalctl : le journal de systemd (dev est dans le groupe adm)
+  const lc = ('journalctl ' + a.join(' ')).toLowerCase(), fk = Object.keys(INC_KINDS).find(x => INC_KINDS[x].fix.test(lc));
+  if (fk) return incFix(fk, sudo);                   // l'astreinte : --vacuum-size répare /var/log plein
+  const k = IDLE && G.inc?.k, out = L => printLines(L.map(x => Array.isArray(x) ? x : [x, '', 12]));
+  if (a.includes('--disk-usage')) return out([`Archived and active journals take up ${k === 'disk' ? '498.7G' : '1.2G'} in the file system.`]);
+  if (a.some(x => x.startsWith('--vacuum'))) return sudo ? out(INC_DONE.disk(false)) : out(INC_NOSUDO.disk());
+  sdEnsure();
+  const o = { b: null, k: false, u: [], p: 7, n: null, e: false, r: false, x: false, f: false, g: '', since: null, until: null, cat: false, iso: false, nh: false, user: false, boots: false };
+  for (let i = 0; i < a.length; i++) {
+    const x = a[i], nx = () => a[++i];
+    if (x === '-b' || x === '--boot') { if (/^-?\d+$/.test(a[i + 1] || '')) o.b = +a[++i]; else o.b = 0; }
+    else if (/^--boot=/.test(x)) o.b = +x.slice(7) || 0;
+    else if (x === '-k' || x === '--dmesg') o.k = true;
+    else if (x === '-u' || x === '--unit') o.u.push(nx() || '');
+    else if (x.startsWith('--unit=')) o.u.push(x.slice(7));
+    else if (x === '-p' || x === '--priority') o.p = sdPrio(nx());
+    else if (x.startsWith('--priority=')) o.p = sdPrio(x.slice(11));
+    else if (x === '-n' || x === '--lines') { if (/^\d+$/.test(a[i + 1] || '')) o.n = +a[++i]; else o.n = 10; }
+    else if (x.startsWith('--lines=')) o.n = +x.slice(8) || 10;
+    else if (x === '-g' || x === '--grep') o.g = nx() || '';
+    else if (x.startsWith('--grep=')) o.g = x.slice(7);
+    else if (x === '-S' || x === '--since') o.since = sdWhen(nx());
+    else if (x.startsWith('--since=')) o.since = sdWhen(x.slice(8));
+    else if (x === '-U' || x === '--until') o.until = sdWhen(nx());
+    else if (x.startsWith('--until=')) o.until = sdWhen(x.slice(8));
+    else if (x === '-o' || x === '--output' || x.startsWith('--output=')) { const v = x.startsWith('--output=') ? x.slice(9) : nx(); o.cat = v === 'cat'; o.iso = v === 'short-iso'; }
+    else if (x === '--list-boots') o.boots = true;
+    else if (x === '--user') o.user = true;
+    else if (x === '--no-hostname') o.nh = true;
+    else if (['-e', '--pager-end'].includes(x)) o.e = true;
+    else if (['-f', '--follow'].includes(x)) o.f = true;
+    else if (['-r', '--reverse'].includes(x)) o.r = true;
+    else if (['-x', '--catalog'].includes(x)) o.x = true;
+    else if (['--no-pager', '-q', '--quiet', '-a', '--all', '-l', '--full', '--no-full', '--utc', '--system', '-m', '--merge'].includes(x)) void 0;
+    else if (/^-[a-zA-Z]{2,}$/.test(x) || /^-[nup]\S+$/.test(x)) {   // -xe, -xeu UNITÉ, -fu UNITÉ, -n20, -uUNITÉ, -b1
+      const cs = x.slice(1);
+      for (let j = 0; j < cs.length; j++) {
+        const c = cs[j], rest = cs.slice(j + 1);
+        if ('uprgn'.includes(c) && 'upgn'.includes(c)) { const v = rest || nx() || ''; if (c === 'u') o.u.push(v); else if (c === 'p') o.p = sdPrio(v); else if (c === 'g') o.g = v; else o.n = +v || 10; break; }
+        if (c === 'b') { if (/^-?\d+$/.test(rest)) { o.b = +rest; break; } o.b = 0; continue; }
+        if (c === 'x') o.x = true; else if (c === 'e') o.e = true; else if (c === 'f') o.f = true; else if (c === 'r') o.r = true; else if (c === 'k') o.k = true;
+        else if (!'qamlh'.includes(c)) { shellPrint(H(['journalctl: ', 'errc'], `invalid option -- '${c}'`)); return false; }
+      }
+    }
+    else if (x.startsWith('--')) { shellPrint(H(['journalctl: ', 'errc'], `unrecognized option '${x}'`)); return false; }
+    else if (/^-./.test(x)) { shellPrint(H(['journalctl: ', 'errc'], `invalid option -- '${x[1]}'`)); return false; }
+  }
+  if (o.boots) return printLines([['IDX BOOT ID                          FIRST ENTRY                 LAST ENTRY', '', 0],
+    [` -1 ${SD.pbid} ${sdTs(Math.min(SD.prevT || SD.boot - 864e5, (SD.pEnd || SD.boot - 61e3) - 120e3))} ${sdTs(SD.pEnd || SD.boot - 61e3)}`, '', 0], [`  0 ${SD.bid} ${sdTs(SD.boot)} ${sdTs(Date.now())}`, '', 0]]);
+  if (o.k && o.b == null) o.b = 0;
+  if (o.b != null && o.b < -1) { shellPrint(H(['', 'errc'], `Data from the specified boot (${o.b}) is not available: No data available`)); return false; }
+  const units = o.u.map(sdName), inc = units.map(n => sdGet(n)).filter(R => R?.d.inc);
+  if (units.length && inc.length === units.length) {   // l'astreinte : les lignes de l'incident, comme avant
+    const L = inc.flatMap(R => svcJournal(R.d.inc) || []);
+    return L.length ? out(L) : out([['-- No entries --', 'dim', 12]]);
+  }
+  const sep = [];
+  let E;
+  if (o.user) E = sdJUser();
+  else if (o.b === -1) E = sdJPrev();
+  else if (o.b === 0) E = sdJBoot().concat(SD.j);
+  else { const P0 = sdJPrev(); E = P0.concat(sdJBoot(), SD.j); sep.push(P0.length); }
+  E = E.map((e, i) => ({ ...e, i })).sort((x, y) => x.t - y.t || x.i - y.i);
+  const want = e => (!o.k || e.src === 'kernel') && (!units.length || units.includes(e.u)) && e.p <= o.p && (o.since == null || e.t >= o.since) && (o.until == null || e.t <= o.until)
+    && (!o.g || new RegExp(o.g.replace(/[.*+?^${}()|[\]\\]/g, m => m === '.' || m === '*' ? m : '\\' + m), /[A-Z]/.test(o.g) ? '' : 'i').test(e.m));
+  let F = E.filter(want);
+  const bootCut = sep.length ? F.findIndex(e => e.t >= SD.boot - 1000) : -1;
+  if (o.n != null) F = F.slice(-o.n);
+  else if (o.f) F = F.slice(-10);
+  if (o.r) F.reverse();
+  const L = [];
+  let more = 0;
+  const shown = o.n == null && !o.f && !capt && F.length > 300 ? (more = F.length - 300, o.e || o.r ? F.slice(-300) : F.slice(0, 300)) : F;
+  shown.forEach((e, i) => {
+    if (sep.length && !o.r && bootCut > 0 && o.n == null && !o.f && !o.e && e === F[bootCut]) L.push([`-- Boot ${SD.bid} --`, 'dim', 0]);
+    L.push(sdJLine(e, o));
+    if (o.x && /^Failed to start /.test(e.m)) SD_CAT(e.u || 'unit', 100 + i).forEach(t => L.push([t, 'dim', 0]));
+  });
+  if (!o.b && o.b !== -1 && !o.k && !units.length && !o.g && k && INC_KINDS[k]?.svc && INC_KINDS[k].svc !== 'dns' && !o.r) (svcJournal(INC_KINDS[k].svc) || []).forEach(t => L.push([t, '', 0]));   // l'incident en cours
+  if (!L.length && !o.f) L.push(['-- No entries --', 'dim', 0]);
+  if (more) L.push([H([`  (… ${more} lignes de plus : `, 'dim'], ['journalctl -e', 'org'], [' pour la fin, ', 'dim'], ['-n 50', 'org'], [' pour les 50 dernières)', 'dim']), '', 0]);
+  await sdPrint(L);
+  if (!o.f) return;
+  const J = startJob(), q = [], fK = e => q.push({ t: bootT + e.t * 1000, src: 'kernel', m: e.m, p: e.lv, u: '' }), fS = e => q.push(e);   // -f : jusqu'à Ctrl+C
+  KLOG.w.add(fK); SD.w.add(fS);
+  try { while (!J.abort) { while (q.length) { const e = q.shift(); if (want(e)) shellPrint(...sdJLine(e, o).slice(0, 2)); } await sleep(100); } } finally { KLOG.w.delete(fK); SD.w.delete(fS); endJob(J, true); }
+  if (J.abort) shellPrint('^C');
+}
+
 /* ---------- P95 : les modules et les pilotes ----------
    MOD_DB : les modules du noyau 6.11 de Vibian (taille, dépendances, dossier, description, auteur, licence). Au démarrage (modCompute),
    ceux du matériel installé, moins ceux que /etc/modprobe.d ou modprobe.blacklist= interdisent ; nouveau, lui, se charge depuis
@@ -7326,7 +8177,7 @@ function modGpuOk() {                                // le pilote de la carte es
   const g = part('gpu');
   return g.vram <= .5 || (MODS.gpu === kGpuDrv(g) && MODS.set.has(MODS.gpu));
 }
-function modNetOk() { modEnsure(); return MODS.set.has('r8169') && performance.now() >= MODS.netAt; }
+function modNetOk() { modEnsure(); return MODS.set.has('r8169') && performance.now() >= MODS.netAt && sdNet(); }   // P96 : et une adresse (NetworkManager)
 function modUsers(n) { return MODS.ord.filter(m => MOD_DB[m]?.deps.includes(n)); }
 function modHold(n) {                                // ce qui tient un module sans être un module : un montage, un disque, le bureau, pipewire
   const M = SMART_DISKS[diskSt().tier], mt = fsMounts(), ty = t => mt.filter(m => m.type === t).length, usb = mt.some(m => m.p?.rm) ? 1 : 0;
@@ -7374,10 +8225,12 @@ function modLoad(n, params = '') {                   // charger n (et ses dépen
     MODS.set.add(x); MODS.ord.push(x); news.push(x);
     const g = part('gpu'), want = kGpuDrv(g);
     if (x === want && !MODS.gpu && !(x === 'nouveau' && /modeset=0/.test(params))) MODS.gpu = x;   // la carte était libre : elle est à lui
+    if (x === want && MODS.gpu === x) sdGpuBack();   // P96 : ollama redémarre (Restart=on-failure)
     if (x === 'nvidia_drm' && MODS.gpu === 'nvidia') klog(6, '[drm] Initialized nvidia-drm 0.0.0 for 0000:01:00.0 on minor 1');
     if (x === 'nouveau' && MODS.gpu === 'nouveau') klog(6, '[drm] Initialized nouveau 1.4.0 for 0000:01:00.0 on minor 0');
     if (x === 'r8169') {
       MODS.netAt = performance.now() + 3000;
+      SD.net = sdUp('NetworkManager.service');   // P96 : sans NetworkManager, enp3s0 revient sans adresse
       klog(6, `r8169 0000:03:00.0 eth0: RTL8168h/8111h, ${NET.mac}, XID 541, IRQ ${ri(120, 140)}`);
       klog(6, 'r8169 0000:03:00.0 enp3s0: renamed from eth0');
       setTimeout(() => { if (MODS.set.has('r8169')) klog(6, 'r8169 0000:03:00.0 enp3s0: Link is Up - 1Gbps/Full - flow control rx/tx'); }, 3000);
@@ -7392,10 +8245,11 @@ function modLoad(n, params = '') {                   // charger n (et ses dépen
 }
 function modUnload(n) {                              // enlever n (déjà vérifié : chargé, personne ne le tient)
   MODS.set.delete(n); MODS.ord = MODS.ord.filter(x => x !== n);
-  if (MODS.gpu === n) MODS.gpu = '';
+  if (MODS.gpu === n) { MODS.gpu = ''; sdGpuGone(); }   // P96 : ollama et nvidia-persistenced perdent la carte
   if (n === 'nvidia_uvm') klog(6, 'nvidia-uvm: Unloaded the UVM driver.');
   if (n === 'nvidia_modeset') klog(6, 'nvidia-modeset: Unloading');
   if (n === 'r8169') {
+    SD.net = false;
     klog(6, 'r8169 0000:03:00.0 enp3s0: Link is Down');
     hudNote('✗ enp3s0 a disparu (rmmod r8169) : plus de réseau, plus d’API · sudo modprobe r8169', 'bug');
     if (claudeOn) ach('debranche');
@@ -7637,16 +8491,16 @@ const modNetSay = () => say(pick(['API Error: Connection error (ENETUNREACH). Re
   'Network unreachable. Reviewing my own code instead. It’s worse than I thought.', 'fetch failed (ENETUNREACH). Retrying with exponential optimism.']));
 function netDownCmd(w, a) {                          // sans pilote réseau : enp3s0 n'existe plus ; null : la commande normale (localhost)
   const host = a.find(x => !x.startsWith('-') && !/^\d+$/.test(x)) || '', local = /^(localhost|127\.|0\.0\.0\.0|::1|prod-01$)/.test(host);
-  const P = L => printLines(L.map(t => [t, '', 0])), neg = MODS.set.has('r8169');   // neg : le pilote vient d'arriver, le lien se négocie
+  const P = L => printLines(L.map(t => [t, '', 0])), neg = MODS.set.has('r8169'), nc = neg && SD.net;   // neg : enp3s0 existe ; nc : le lien se négocie (sinon, P96 : personne ne l'a configurée)
   if (w === 'ip') {
     const sub = (a.find(x => !x.startsWith('-')) || 'a')[0], br = a.includes('-br') || a.includes('-brief');
     if (sub === 'r') return P([`172.17.0.0/16 dev docker0 proto kernel scope link src ${NET.dock} linkdown`]);
     if (sub === 'n') return;
-    if (br) return P(sub === 'l' ? ['lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP>', ...(neg ? [`enp3s0           DOWN           ${NET.mac} <NO-CARRIER,BROADCAST,MULTICAST,UP>`] : []), 'docker0          DOWN           02:42:ac:11:00:01 <NO-CARRIER,BROADCAST,MULTICAST,UP>']
+    if (br) return P(sub === 'l' ? ['lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP>', ...(neg ? [`enp3s0           DOWN           ${NET.mac} ${nc ? '<NO-CARRIER,BROADCAST,MULTICAST,UP>' : '<BROADCAST,MULTICAST>'}`] : []), 'docker0          DOWN           02:42:ac:11:00:01 <NO-CARRIER,BROADCAST,MULTICAST,UP>']
       : ['lo               UNKNOWN        127.0.0.1/8 ::1/128', ...(neg ? ['enp3s0           DOWN           '] : []), `docker0          DOWN           ${NET.dock}/16`]);
     return P(['1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000', '    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00',
       ...(sub === 'l' ? [] : ['    inet 127.0.0.1/8 scope host lo', '       valid_lft forever preferred_lft forever']),
-      ...(neg ? ['2: enp3s0: <NO-CARRIER,BROADCAST,MULTICAST,UP> mtu 1500 qdisc fq_codel state DOWN group default qlen 1000', `    link/ether ${NET.mac} brd ff:ff:ff:ff:ff:ff`] : []),
+      ...(neg ? [nc ? '2: enp3s0: <NO-CARRIER,BROADCAST,MULTICAST,UP> mtu 1500 qdisc fq_codel state DOWN group default qlen 1000' : '2: enp3s0: <BROADCAST,MULTICAST> mtu 1500 qdisc noop state DOWN group default qlen 1000', `    link/ether ${NET.mac} brd ff:ff:ff:ff:ff:ff`] : []),
       '3: docker0: <NO-CARRIER,BROADCAST,MULTICAST,UP> mtu 1500 qdisc noqueue state DOWN group default', '    link/ether 02:42:ac:11:00:01 brd ff:ff:ff:ff:ff:ff',
       ...(sub === 'l' ? [] : [`    inet ${NET.dock}/16 brd 172.17.255.255 scope global docker0`, '       valid_lft forever preferred_lft forever'])]);
   }
@@ -8485,6 +9339,7 @@ const FS_CMDS = {
   fdisk: (a, s2) => fdiskCmd(a, s2), tune2fs: (a, s2) => tune2fsCmd(a, s2), fsck: (a, s2) => fsckCmd('fsck', a, s2), e2fsck: (a, s2) => fsckCmd('e2fsck', a, s2), 'fsck.ext4': (a, s2) => fsckCmd('fsck.ext4', a, s2),
   'fsck.vfat': (a, s2) => fsckCmd('fsck', a, s2), mkfs: (a, s2) => mkfsCmd('mkfs', a, s2), mke2fs: (a, s2) => mkfsCmd('mke2fs', a, s2),
   ...Object.fromEntries(['ext2', 'ext3', 'ext4', 'vfat', 'fat', 'msdos', 'ntfs', 'btrfs', 'xfs', 'exfat'].map(t => [`mkfs.${t}`, (a, s2) => mkfsCmd(`mkfs.${t}`, a, s2)])),
+  systemctl: (a, s2) => systemctlCmd(a, s2), journalctl: (a, s2) => journalctlCmd(a, s2), 'systemd-analyze': a => analyzeCmd(a), 'systemd-inhibit': a => inhibitCmd(a),   // P96
   lsmod: () => lsmodCmd(), modprobe: (a, s2) => modprobeCmd(a, s2), rmmod: (a, s2) => rmmodCmd(a, s2), insmod: (a, s2) => insmodCmd(a, s2), modinfo: a => modinfoCmd(a),   // P95
   depmod: (a, s2) => depmodCmd(a, s2), lspci: a => lspciCmd(a), lsusb: a => lsusbCmd(a), dkms: (a, s2) => dkmsCmd(a, s2), 'update-initramfs': (a, s2) => initramfsCmd(a, s2), 'nvidia-smi': () => nvsmiCmd(),
   trash: a => cmdTrash(a), 'trash-put': a => cmdTrash(a), 'trash-list': () => cmdTrashList(), 'trash-restore': a => cmdTrashRestore(a), 'trash-empty': () => cmdTrashEmpty(),
@@ -8493,7 +9348,7 @@ const FS_CMDS = {
 /* complétion Tab : noms de commandes, puis chemins */
 const COMPLETE_CMDS = ['panier', 'unzip', 'zipinfo', 'ssh', 'scp', 'ssh-keygen', 'ssh-copy-id', 'passwd', 'su', 'lscpu', 'dmesg', 'sysctl', 'jobs', 'fg', 'wait', 'disown', 'nohup', 'nice', 'renice', 'mount', 'umount', 'findmnt', 'lsblk', 'blkid', 'fdisk', 'mkfs', 'mkfs.ext4', 'mkfs.vfat', 'fsck', 'e2fsck', 'tune2fs', 'udisksctl', 'ln', 'readlink', 'realpath', 'unlink', 'stat', 'lsmod', 'modprobe', 'rmmod', 'insmod', 'modinfo', 'depmod', 'lspci', 'lsusb', 'dkms', 'update-initramfs', 'nvidia-smi', 'nproc', 'ping', 'ip', 'ss', 'netstat', 'traceroute', 'tracepath', 'nmap', 'nc', 'telnet', 'ufw', 'hostname', 'ifconfig', 'ps', 'pgrep', 'pidof', 'pkill', 'killall', 'agents', 'apt', 'apt-get', 'atop', 'atril', 'bunker', 'alias', 'bash', 'cat', 'cd', 'chmod', 'cp', 'git', 'sleep', 'find', 'history', 'man', 'mv', 'omv', 'source', 'vi', 'vim', 'yes', 'type', 'unalias', 'which', 'grep', 'head', 'less', 'sort', 'tail', 'tee', 'uniq', 'wc', 'claude', 'clear', 'codex', 'coffee', 'cost', 'date', 'echo', 'fallout', 'firefaux', 'free', 'help', 'htop', 'layout', 'lead', 'ls', 'mistral', 'mkdir', 'mousepad', 'nano',
   'model', 'npm', 'npx', 'pwd', 'reboot',
-  'restart', 'rm', 'rmdir', 'score', 'curl', 'pip', 'uv', 'wiki', 'smartctl', 'logitheque', 'xfce4-settings-manager', 'xfdesktop-settings', 'xfce4-session-settings', 'xfce4-panel', 'ipo', 'defi', 'pr', 'gh', 'actu', 'equipe', 'keys', 'incident', 'mail', 'mutt', 'blunderbird', 'journalctl', 'systemctl', 'kubectl', 'certbot', 'dig', 'df', 'tmux', 'xfce4-terminal', 'mc', 'lynx', 'nvlc', 'steamcmd', 'moon', 'xfce4-about', 'clamscan', 'freshclam', 'crontab', 'plateformes', 'switch', 'bg', 'ultracode', 'xhigh', 'flash', 'lolama', 'studiolm', 'sensors', 'settings', 'license', 'startx', 'status', 'store', 'thunar', 'touch', 'trash', 'trash-empty', 'trash-list', 'trash-put', 'trash-restore', 'tree', 'tskill', 'vibe', 'vlc', 'whoami', 'xfce'];
+  'restart', 'rm', 'rmdir', 'score', 'curl', 'pip', 'uv', 'wiki', 'smartctl', 'logitheque', 'xfce4-settings-manager', 'xfdesktop-settings', 'xfce4-session-settings', 'xfce4-panel', 'ipo', 'defi', 'pr', 'gh', 'actu', 'equipe', 'keys', 'incident', 'mail', 'mutt', 'blunderbird', 'journalctl', 'systemctl', 'systemd-analyze', 'systemd-inhibit', 'kubectl', 'certbot', 'dig', 'df', 'tmux', 'xfce4-terminal', 'mc', 'lynx', 'nvlc', 'steamcmd', 'moon', 'xfce4-about', 'clamscan', 'freshclam', 'crontab', 'plateformes', 'switch', 'bg', 'ultracode', 'xhigh', 'flash', 'lolama', 'studiolm', 'sensors', 'settings', 'license', 'startx', 'status', 'store', 'thunar', 'touch', 'trash', 'trash-empty', 'trash-list', 'trash-put', 'trash-restore', 'tree', 'tskill', 'vibe', 'vlc', 'whoami', 'xfce'];
 // commandes de Claude Code : elles n'existent pas tant que « claude » n'est pas lancé
 const CLAUDE_ONLY = new Set(['agents', '/agents', 'layout', 'disposition', 'lead', 'orchestrateur', 'model', '/model', 'status',
   'cost', '/cost', 'facture', 'coffee', 'café', 'cafe', 'restart']);
@@ -11411,7 +12266,8 @@ const kSegv = (comm = 'node', pid = ri(31337, 39999), lib = 'libnode.so.115') =>
 const klogUfw = () => `[UFW BLOCK] IN=enp3s0 OUT= MAC=${NET.mac}:${NET.gwmac}:08:00 SRC=${pick(['45.155.205.', '193.32.162.', '185.224.128.', '141.98.11.'])}${ri(2, 250)} DST=${NET.ip} LEN=60 TOS=0x00 PREC=0x00 TTL=${ri(40, 60)} ID=${ri(1000, 60000)} DF PROTO=TCP SPT=${ri(30000, 65000)} DPT=${pick([22, 3389, 5432, 6379, 11434])} WINDOW=64240 RES=0x00 SYN URGP=0`;
 function klogNew(kv = KLOG.kv, kl = KLOG.kl || K_CMDLINE, rk = '', up = false) {   // le démarrage : [{ t, lv, m, s }] (s : montré par l'écran de démarrage) ; up : celui qui commence (P95)
   const pc = PC(), c = part('cpu'), r = part('ram'), g = part('gpu'), d = part('disk'), ps = part('psu'), drv = kGpuDrv(g), L = [];
-  const MB = up ? (MODS.next = modCompute(kl)) : (modEnsure(), MODS);   // P95 : les modules de ce démarrage
+  const MB = up ? (MODS.next = modCompute(kl)) : (modEnsure(), MODS);
+  if (up) SD.next = sdCompute(MB, kl);              // P96 : les unités de ce démarrage   // P95 : les modules de ce démarrage
   let t = 0;
   const add = (lv, m, s = 0, dt = .0002 + R() * .006) => { L.push({ t, lv, m, s }); t += dt; };
   const unk = [`BOOT_IMAGE=/boot/vmlinuz-${kv}`, ...kl.split(/\s+/).filter(x => x && !K_KNOWN.test(x))];
@@ -11516,6 +12372,7 @@ function klogTick(dt) {                            // la vie du noyau, au hasard
   if (chance(dt / 3600)) klog(4, `hrtimer: interrupt took ${ri(100000, 900000)} ns`);
   if (claudeOn && IDLE && mode === 'idle' && !FSM.ro && chance(dt / fsMtbf())) fsCrash();   // P94 : l'erreur EXT4, plus fréquente sur le vieux disque dur
   if (claudeOn && IDLE && mode === 'idle' && kGpuDrv(part('gpu')) === 'nvidia' && chance(dt / 7200)) modAgentClean();   // P95 : un agent « range » /etc/modprobe.d
+  if (claudeOn && IDLE && mode === 'idle' && chance(dt / 10800)) sdAgentNpm();   // P96 : un agent réactive npm-ci-at-boot (désactivé, pas masqué)
 }
 const kCtime = ms => { const d = new Date(ms); return `${['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'][d.getDay()]} ${MOIS[d.getMonth()]} ${String(d.getDate()).padStart(2)} ${d.toTimeString().slice(0, 8)} ${d.getFullYear()}`; };
 const DMESG_HELP = ['', 'Utilisation :', ' dmesg [options]', '', 'Afficher ou contrôler le tampon circulaire du noyau.', '', 'Options :',
@@ -12278,7 +13135,7 @@ function pcLoad(o = {}) {
   const gpuU = hog || (live && localOn()) ? 1 : all && g.llm ? .95 : .04;   // l'IA locale met la carte graphique à fond
   const fs = fanSet(), heat = c.tdp * k.cr ** 1.8 * k.vh * util, draw = 45 + fs.w + heat + g.tdp * gpuU + (d.raid ? 25 : 0);   // Smart Fan : Turbo refroidit mieux et tire 8 W
   return { n, bg, plats, boost: (c.perf ?? 1) * (1 + .6 * (k.cr - 1)) * (1 + .3 * (k.rr - 1)), demand, util, cap, used, ram: r.go, swap, oom: swap > SWAP_GO, gpuU, heat, draw, psuW: ps.w, coolW: co.w,
-    tTarget: 30 + (worldOn('heat') ? 12 : 0) + 62 * heat / (co.w * fs.k), cpuF: Math.min(1, cap / demand), ramF: swap <= 0 ? 1 : swap <= SWAP_GO ? .6 : .3, io: d.io, rev: modGpuOk() ? g.rev : 1, tok: modGpuOk() ? g.tok : 1 };   // P95 : sans son pilote, pas de relecteur local
+    tTarget: 30 + (worldOn('heat') ? 12 : 0) + 62 * heat / (co.w * fs.k), cpuF: Math.min(1, cap / demand), ramF: swap <= 0 ? 1 : swap <= SWAP_GO ? .6 : .3, io: d.io, rev: sdLlm() ? g.rev : 1, tok: sdLlm() ? g.tok : 1 };   // P95 : sans son pilote, pas de relecteur local
 }
 function hwState(o = {}) {                       // le rendement de la machine : 1 = rien ne freine les agents ; 0 = PC à terre
   const L = pcLoad(o), temp = o.off ? L.tTarget : PCS.temp;
@@ -18389,6 +19246,7 @@ function incFix(fk, sudo) {                        // une commande qui répare q
 }
 function opsCmd(w, c, sudo) {                      // systemctl, journalctl, kubectl, df, dig, certbot, git log / revert ; false : pas pour nous
   const a = c.split(' ').slice(1), k = IDLE && G.inc?.k, I = IDLE && G.inc, out = L => printLines(L.map(x => Array.isArray(x) ? x : [x, '', 12]));
+  if (w === 'systemctl' || w === 'journalctl') return false;   // P96 : systemctlCmd, journalctlCmd (FS_CMDS), qui gardent l'astreinte
   if (w === 'git' && (!installed.has('git') || !['log', 'revert', 'rm', 'show'].includes(a[0]))) return false;
   if (w === 'kubectl' && !['get', 'logs', 'rollout', 'describe'].includes(a[0])) return false;
   if (sudo) void 0;
@@ -19068,6 +19926,7 @@ const WORLD = {
 const API_PLATS = ['mistral', 'codex', 'claude', 'moon'];
 function worldOn(k) { const E = IDLE && G.world?.ev; return !!E && E.k === k && Date.now() < E.until; }
 function worldK(ai) {                              // ce que la panne en cours fait au travail et aux tokens d'une équipe
+  if (SLP.on) return { work: 0, tok: 0 };            // P96 : prod-01 dort (systemctl suspend) : personne ne travaille, rien ne se facture
   if (API_PLATS.includes(ai) && !modNetOk()) return { work: 0, tok: 0 };   // P95 : sans pilote réseau, aucune API ne répond (et rien ne se facture)
   const E = IDLE && G.world?.ev;
   if (!E || Date.now() >= E.until) return { work: 1, tok: 1 };
@@ -23219,17 +24078,21 @@ async function biosBoot(o = {}) {
   // 5. systemd, puis la connexion
   el.innerHTML = '';
   const S = (st, txt) => add(`[${st === 'OK' ? '  <span class="bi-ok">OK</span>  ' : st === 'FAILED' ? '<span class="bi-fail">FAILED</span>' : ' <span class="bi-warn">WARN</span> '}] ${esc(txt)}`);
+  const SB = SD.next, sOn = n => SB ? SB.u.get(n)?.st === 'active' : n !== 'unit-tests.service', sFail = n => SB ? SB.u.get(n)?.st === 'failed' : n === 'unit-tests.service';   // P96
   for (const [st, txt] of [
-    ['OK', 'Started vibe-check.service - Vérification des vibes.'],
+    ...(sOn('vibe-check.service') ? [['OK', 'Started vibe-check.service - Vérification des vibes.']] : []),
     ['OK', `Mounted home-${USER}-code.mount - /home/${USER}/code.`],
-    ['OK', 'Started tokens.service - Compteur de tokens (il tournait déjà).'],
-    ['FAILED', 'Failed to start unit-tests.service - Aucun test trouvé.'],
+    ...(sOn('tokens.service') ? [['OK', 'Started tokens.service - Compteur de tokens (il tournait déjà).']] : []),
+    ...(sFail('unit-tests.service') ? [['FAILED', 'Failed to start unit-tests.service - Aucun test trouvé.']] : []),
+    ...(sFail('NetworkManager-wait-online.service') ? [['FAILED', 'Failed to start NetworkManager-wait-online.service - Network Manager Wait Online.']] : []),
+    ...(sFail('nvidia-persistenced.service') ? [['FAILED', 'Failed to start nvidia-persistenced.service - NVIDIA Persistence Daemon.']] : []),
     ...(pc.cool === 0 ? [['WARN', 'fan0 : 900 tr/min, poussière détectée.']] : []),
     ...(ps.noname ? [['WARN', 'psu0 : sifflement à 15 kHz.']] : []),
-    ...(g.llm ? [['OK', `Started ollama.service - Relecteur local (${g.llm}).`]] : []),
+    ...(g.llm && sOn('ollama.service') ? [['OK', `Started ollama.service - Relecteur local (${g.llm}).`]] : g.llm && sFail('ollama.service') ? [['FAILED', `Failed to start ollama.service - Relecteur local (${g.llm}).`]] : []),
+    ...(SB && SB.u.get('npm-ci-at-boot.service') && SB.u.get('npm-ci-at-boot.service').st !== 'inactive' ? [['JOB', '']] : []),
     na ? ['OK', 'Stopped agents.socket - Prise des agents (mode sans agents : le calme).'] : ['OK', 'Started agents.socket - Prise des agents (ils attendent).'],
     ['OK', 'Reached target Prod (vendredi).'],
-  ]) { S(st, txt); await wait(65 * slow); }
+  ]) { if (st === 'JOB') await sdBootJob(add, wait, slow, SB); else S(st, txt); await wait(65 * slow); }
   add('');
   add('Vibian GNU/Linux 13 prod-01 tty1');
   add('');
