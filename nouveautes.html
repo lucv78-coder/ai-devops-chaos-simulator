@@ -137,9 +137,9 @@ footer p + p { margin-top: .5em; }
   </nav>
 
   <div class="stats" role="list" aria-label="En chiffres">
-    <div role="listitem"><b>120</b><span>mises à jour</span></div>
-    <div role="listitem"><b>281 h 01</b><span>du premier au dernier commit</span></div>
-    <div role="listitem"><b>6 492 → 26 536</b><span>lignes dans index.html</span></div>
+    <div role="listitem"><b>121</b><span>mises à jour</span></div>
+    <div role="listitem"><b>282 h 14</b><span>du premier au dernier commit</span></div>
+    <div role="listitem"><b>6 492 → 27 120</b><span>lignes dans index.html</span></div>
     <div role="listitem"><b>0</b><span>ligne relue (stable)</span></div>
   </div>
   <p class="legend"><b class="p">+</b> ajouté · <b class="t">~</b> modifié · <b class="m">−</b> retiré</p>
@@ -147,6 +147,7 @@ footer p + p { margin-top: .5em; }
   <nav class="toc" aria-labelledby="toc-t">
     <h2 id="toc-t">Sommaire</h2>
     <ol>
+      <li><span class="n">#121</span><time datetime="2026-11-04T05:41">05 h 41</time><a href="#secu">La sécurité : groupes, ulimit, AppArmor, capabilities</a></li>
       <li><span class="n">#120</span><time datetime="2026-11-04T04:28">04 h 28</time><a href="#debug">Le débogage : strace, ltrace, lsof, ldd, coredumpctl, gdb</a></li>
       <li><span class="n">#119</span><time datetime="2026-11-04T02:34">02 h 34</time><a href="#kern">Les mises à jour du noyau : apt upgrade, redémarrage requis, GRUB, dpkg</a></li>
       <li><span class="n">#118</span><time datetime="2026-11-04T01:37">01 h 37</time><a href="#sd">systemd sur le PC : systemctl, journalctl, systemd-analyze, la veille</a></li>
@@ -270,8 +271,23 @@ footer p + p { margin-top: .5em; }
     </ol>
   </nav>
 
-  <article class="maj latest" id="debug" aria-labelledby="t120">
-    <p class="meta"><span class="n">#120</span><span class="new">dernière</span><span class="v">alpha 0.120</span><time datetime="2026-11-04T04:28">04 nov. 2026 · 04 h 28</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/e4e0a42">e4e0a42</a><span>25 288 → 26 536 lignes</span></p>
+  <article class="maj latest" id="secu" aria-labelledby="t121">
+    <p class="meta"><span class="n">#121</span><span class="new">dernière</span><span class="v">alpha 0.121</span><time datetime="2026-11-04T05:41">04 nov. 2026 · 05 h 41</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/991c02e">991c02e</a><span>26 536 → 27 120 lignes</span></p>
+    <h2 id="t121"><a href="#secu">La sécurité : groupes, ulimit, AppArmor, capabilities</a></h2>
+    <ul>
+      <li>id et groups : la session, lue à la connexion ; id dev, getent group : /etc/group. sudo usermod -aG docker dev : il faut se reconnecter, ou newgrp docker. gpasswd, adduser et deluser, groupadd, groupdel.</li>
+      <li>usermod -G sans -a remplace la liste : sorti du groupe sudo, sudo refuse au démarrage suivant. Plus de sudo pour réparer : GRUB, mode de dépannage, root, mount -o remount,rw /, usermod -aG sudo dev.</li>
+      <li>ulimit, par terminal : le souple monte jusqu’au dur, le dur ne fait que baisser ; sudo ulimit : introuvable. -n 3 : plus rien ne se charge, Error 24. /etc/security/limits.conf, /proc/PID/limits ; un agent y met nofile 1048576 pour tout le monde.</li>
+      <li>AppArmor : sudo aa-status, les refus des agents dans dmesg (DENIED) ; un agent passe son profil en complain, sudo aa-enforce agents le remet. Les capabilities : getcap -r /, setcap, capsh, getpcaps ; node a cap_sys_admin, « au cas où ».</li>
+    </ul>
+    <blockquote>« « J’ai ajouté cap_sys_admin aussi. Au cas où. » »<cite>l’agent, 05 h 41</cite></blockquote>
+    <div class="shots">
+      <figure><a href="assets/screen-secu.png" title="Voir en grand"><img src="assets/screen-secu.png" width="900" height="540" loading="lazy" alt="Le terminal : id, puis sudo usermod -G docker dev (l’avertissement : plus dans le groupe sudo), getcap -r / (node et cap_sys_admin), sudo dmesg | grep DENIED (le profil AppArmor des agents), ulimit -n 3 et ls : Error 24."></a><figcaption>Sans le -a.</figcaption></figure>
+    </div>
+  </article>
+
+  <article class="maj" id="debug" aria-labelledby="t120">
+    <p class="meta"><span class="n">#120</span><span class="v">alpha 0.120</span><time datetime="2026-11-04T04:28">04 nov. 2026 · 04 h 28</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/e4e0a42">e4e0a42</a><span>25 288 → 26 536 lignes</span></p>
     <h2 id="t120"><a href="#debug">Le débogage : strace, ltrace, lsof, ldd, coredumpctl, gdb</a></h2>
     <ul>
       <li>strace ls : execve, le chargeur et ses bibliothèques, ce que la commande ouvre et lit ; sa sortie se mêle à la trace, write(1, …) = N. -c, -e trace=, -o, -s, -tt ; la trace part sur stderr. ltrace : getenv, setlocale, puts. ldd : libmotivation.so.0 => not found.</li>
