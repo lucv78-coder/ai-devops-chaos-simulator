@@ -2530,7 +2530,7 @@ const B = () => ri(2, 14);                       // delay between lines of a bur
 const H = (...parts) => ({ h: parts.map(p => Array.isArray(p) ? `<span class="${p[1]}">${esc(p[0])}</span>` : esc(p)).join('') });
 let capt = null, shIn = null, shErrs = 0;   // le shell : capt, la sortie d'une étape de tube (ou d'une redirection) gardée au lieu d'être affichée ; shIn, son entrée standard ; shErrs, les erreurs affichées (pour && et ||)
 
-const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.118', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
+const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.119', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
 /* réglages du joueur, gardés dans ce navigateur (la liste modulable SETTINGS est plus bas) */
 const PREFS_KEY = 'aidcs:prefs';
 const PREFS = (() => { try { const o = JSON.parse(localStorage.getItem(PREFS_KEY)); return o && typeof o === 'object' ? o : {}; } catch { return {}; } })();
@@ -3753,6 +3753,8 @@ const ACH = [
   { id: 'environ', g: 'env', n: 'Tout est fichier', d: 'Lire la clé d’API dans /proc/PID/environ d’un agent. Sous Linux, tout est fichier ; les secrets des agents aussi.', p: 6.2 },
   { id: 'sysrqc', g: '↯', n: 'Crash sur commande', d: 'Écrire « c » dans /proc/sysrq-trigger. Le noyau a obéi : kernel panic, sans poser de question.', p: 1.9, h: 1 },
   { id: 'ctrlz', g: '⏸', n: 'Suspendu', d: 'Ctrl+Z sur une commande, puis fg pour la reprendre. Le contrôle des tâches, inventé pour csh, toujours là.', p: 4.4 },
+  { id: 'noyau', g: '⎈', n: 'Le noyau d’avant', d: 'Le nouveau noyau panique au démarrage (pas d’initramfs) : démarrer l’ancien dans les options avancées de GRUB, sudo dpkg --configure -a, puis démarrer le nouveau.', p: 2.2 },
+  { id: 'jeudi', g: '⌫', n: 'Plus de jeudi', d: 'apt autoremove a enlevé le noyau de jeudi, « la version qui marchait ».', p: .8, h: 1 },
   { id: 'blame', g: '⏱', n: 'Le coupable', d: 'systemd-analyze blame : npm ci, à chaque démarrage. Désactivé (masqué, c’est mieux : un agent le réactive), redémarré, mesuré.', p: .9 },
   { id: 'veille', g: '☾', n: 'Bonne nuit', d: 'Mettre prod-01 en veille malgré le verrou de l’agent (systemctl suspend -i). Il finissait un refactor.', p: 1.6, h: 1 },
   { id: 'debranche', g: '⏚', n: 'Débranché', d: 'Décharger le pilote de la carte réseau pendant que les agents travaillent : plus d’API, plus de tokens, plus un bruit.', p: 2.2, h: 1 },
@@ -5878,6 +5880,11 @@ const MAN = {
   mkfs: ['mkfs [-t TYPE] PÉRIPHÉRIQUE · mkfs.ext4 · mkfs.vfat', [['-t TYPE', 'ext4, vfat, ntfs (ext2 par défaut)'], ['-L NOM', 'l’étiquette'], ['-F', 'ne rien demander']],
     'Crée un système de fichiers vide, donc efface celui d’avant. Refuse ce qui est monté. Relisez le nom du périphérique deux fois : lsblk avant.', 'lsblk(8), fdisk(8), fsck(8)'],
   stat: ['stat [-L] FICHIER…', [['-L', 'suivre les liens symboliques']], 'L’inode, le nombre de liens, les droits en octal (4755 : setuid, 1777 : sticky), les dates.', 'ls(1), ln(1), chmod(1)'],
+  uname: ['uname [-a] [-r] [-s] [-n] [-v] [-m] [-o]', [['-r', 'la version du noyau qui tourne (pas forcément le dernier installé)'], ['-a', 'tout : noyau, hôte, version, date, machine'], ['-v', 'la date de compilation']],
+    'Le noyau qui tourne. Après apt upgrade, uname -r donne toujours l’ancien : le nouveau attend un redémarrage (/var/run/reboot-required).', 'dpkg(1), update-grub(8)'],
+  dpkg: ['dpkg [-l [MOTIF]] [-s PAQUET] [-L PAQUET] [--configure -a]', [['-l', 'les paquets : ii installé, rc enlevé (sa configuration reste), iF semi-installé'], ['-s', 'l’état d’un paquet'], ['-L', 'ses fichiers'],
+    ['--configure -a', 'finir ce qu’un apt interrompu a laissé (le noyau sans initramfs)']], 'Le gestionnaire de paquets de bas niveau, sous apt. « dpkg a été interrompu » : sudo dpkg --configure -a.', 'apt(8), update-initramfs(8)'],
+  'update-grub': ['update-grub', [], 'Régénère /boot/grub/grub.cfg à partir des noyaux de /boot : le plus récent devient celui par défaut, les autres sont dans les options avancées.', 'grub-mkconfig(8), update-initramfs(8)'],
   systemctl: ['systemctl [status|start|stop|restart|enable|disable|mask] UNITÉ · systemctl --failed · list-units · list-timers', [['status', 'l’état, le PID, les dernières lignes du journal'],
     ['--failed', 'ce qui a échoué (unit-tests.service, depuis toujours)'], ['enable --now', 'au démarrage, et tout de suite'], ['mask', 'interdire pour de bon (un agent peut réactiver ce qui est seulement désactivé)'],
     ['cat', 'le fichier de l’unité'], ['suspend', 'la veille (le verrou de l’agent la bloque : -i pour passer outre)']],
@@ -5915,7 +5922,7 @@ const MAN_D = { ls: 'lister le contenu d’un dossier', cd: 'changer de dossier'
   proc: 'le pseudo-système de fichiers des processus et du noyau', nohup: 'lancer une commande insensible aux déconnexions (SIGHUP)',
   nice: 'lancer un programme avec une priorité modifiée', renice: 'modifier la priorité des processus en cours', jobs: 'le contrôle des tâches de zsh : &, Ctrl+Z, fg, bg',
   mount: 'monter un système de fichiers', umount: 'démonter un système de fichiers', df: 'l’espace (et les i-nœuds) des systèmes de fichiers', ln: 'créer des liens entre fichiers',
-  lsblk: 'lister les périphériques de stockage', systemctl: 'contrôler systemd et les services', journalctl: 'interroger le journal de systemd', 'systemd-analyze': 'analyser le démarrage',
+  lsblk: 'lister les périphériques de stockage', systemctl: 'contrôler systemd et les services', uname: 'afficher le noyau qui tourne', dpkg: 'gestionnaire de paquets Debian', 'update-grub': 'régénérer le menu de GRUB', journalctl: 'interroger le journal de systemd', 'systemd-analyze': 'analyser le démarrage',
   'systemd-inhibit': 'les verrous de veille et d’arrêt', lsmod: 'lister les modules du noyau chargés', modprobe: 'charger ou décharger un module et ses dépendances', rmmod: 'décharger un module du noyau',
   insmod: 'insérer un module (sans ses dépendances)', modinfo: 'les informations d’un module', lspci: 'lister les périphériques PCI', lsusb: 'lister les périphériques USB', dkms: 'les modules construits hors du noyau', fsck: 'vérifier et réparer un système de fichiers', mkfs: 'créer un système de fichiers', stat: 'afficher l’état d’un fichier : inode, liens, droits' };   // la ligne NOM des pages écrites ; pour les autres commandes, c'est l'aide qui parle
 function manIndex() {                               // la description de chaque commande, tirée de l'aide : l'étiquette orange, puis le texte
@@ -6230,6 +6237,7 @@ const PRE_HELP_LINES = () => [
   [H(['  cmd & · jobs · fg ', 'org'], 'les tâches : cmd & (en fond), Ctrl+Z (suspendre), jobs, fg, bg %1, kill %1, wait, disown, nohup cmd &, nice, renice'), '', 20],
   [H(['  df · mount · ln   ', 'org'], 'les disques : df -h, df -i (les i-nœuds), lsblk, sudo mount, umount, sudo fdisk -l, fsck, ln -s, stat, chmod u+s'), '', 20],
   [H(['  lsmod · lspci     ', 'org'], 'les pilotes : lsmod, modinfo, sudo modprobe, sudo rmmod, lspci -k, lsusb, dkms status, nvidia-smi'), '', 20],
+  [H(['  uname · dpkg      ', 'org'], 'le noyau : uname -r, sudo apt upgrade (un nouveau noyau, redémarrage requis), dpkg -l \'linux-image*\', update-grub, apt autoremove'), '', 20],
   [H(['  systemctl         ', 'org'], 'les services : systemctl status, --failed, sudo systemctl restart, enable, mask ; journalctl -b, -k, -u, -f ; systemd-analyze blame'), '', 20],
   [H(['  ping · ip a · ss  ', 'org'], 'le réseau : ping, ip a, ip r, ss -tulpn, traceroute, nmap, nc -zv, sudo ufw status, curl ifconfig.me'), '', 20],
   [H(['  xfce · startx     ', 'org'], 'bureau Xfce : fenêtres, menu, fichiers (thunar), éditeur (mousepad), PDF (atril), navigateur (firefaux), succès (steam), musique (vlc)'), '', 20],
@@ -6263,6 +6271,7 @@ const HELP_LINES = () => !claudeOn ? PRE_HELP_LINES() : [
   [H(['  & · Ctrl+Z · fg  ', 'org'], 'en fond (sleep 30 &), suspendue (Ctrl+Z), reprise (fg) ; nohup survit au terminal, renice 19 ralentit un agent'), '', 20],
   [H(['  lsblk · mount    ', 'org'], 'les disques : la clé USB du parking (sudo mount), df -i (node_modules), ln -s ; / en lecture seule : dmesg, puis reboot'), '', 20],
   [H(['  lsmod · rmmod    ', 'org'], 'les pilotes : rmmod r8169 coupe le réseau (et les agents) ; nouveau contre nvidia : /etc/modprobe.d, update-initramfs'), '', 20],
+  [H(['  apt autoremove   ', 'org'], 'les vieux noyaux ; si le nouveau ne démarre plus : GRUB, Options avancées, l’ancien, puis sudo dpkg --configure -a'), '', 20],
   [H(['  systemd-analyze  ', 'org'], 'le démarrage : blame (npm ci, à chaque fois), puis disable ou mask ; systemctl suspend (le verrou de l’agent)'), '', 20],
   [H(['  reboot           ', 'org'], 'redémarrer (les agents repartent) · DEL pendant le POST : le BIOS, l’overclocking'), '', 20],
   ...(IDLE ? [[H(['  store · B        ', 'org'], 'agents, orchestrateur, modèles, skills, plateformes, matériel · la barre shippe toute seule'), '', 20],
@@ -6521,7 +6530,7 @@ function buildFS() {
   const bin = (o = {}) => mkF('', { b: 1, ...o });
   return mkD({
     bin: mkD(bins(['bash', 'cat', 'chmod', 'cp', 'date', 'dmesg', 'echo', 'grep', 'kill', 'ls', 'mkdir', 'mv', 'ps', 'rm', 'rmdir', 'sed', 'sh', 'touch', 'zsh']), { crit: 1, deep: 1 }),
-    boot: mkD({ 'initrd.img-6.11.0-friday': bin(), 'vmlinuz-6.11.0-friday': bin(),
+    boot: mkD({ 'initrd.img-6.11.0-friday': bin(), 'vmlinuz-6.11.0-friday': bin(), 'initrd.img-6.10.0-thursday': bin(), 'vmlinuz-6.10.0-thursday': bin(),
       grub: mkD({ 'grub.cfg': mkF("menuentry 'Vibian GNU/Linux (mode vendredi)' {\n    linux /boot/vmlinuz-6.11.0-friday root=/dev/sda1 ro quiet yolo\n}") }) }, { crit: 1, deep: 1 }),
     dev: mkD({ null: mkF(''), random: bin(), sda: bin(), sda1: bin(), tty: mkF(''), urandom: bin(), zero: mkF('') }, { crit: 1, deep: 1 }),
     etc: mkD({
@@ -6554,7 +6563,7 @@ function buildFS() {
       Musique: mkD({ 'lofi-pour-shipper': mkD(series(i => `${p3(i)} - beat pour vendredi soir.mp3`, 40, 5.8e6, 11.2e6)) }),
       Vidéos: mkD({ 'conf-vibe-coding-2026.mkv': big(6.8e9), 'tuto-git-push-force.mp4': big(214e6) }),
     }, { mt: ago(0, 3) }) }),
-    lib: mkD({ modules: mkD({ '6.11.0-friday': mkD() }), systemd: mkD({ systemd: bin({ x: 1 }) }),
+    lib: mkD({ modules: mkD({ '6.11.0-friday': mkD(), '6.10.0-thursday': mkD() }), systemd: mkD({ systemd: bin({ x: 1 }) }),
       'x86_64-linux-gnu': mkD({ 'libc.so.6': bin(), 'libssl.so.3': bin(), 'libstdc++.so.6': bin(), 'libz.so.1': bin() }) }, { crit: 1, deep: 1 }),
     lib64: mkD({ 'ld-linux-x86-64.so.2': bin() }, { crit: 1, deep: 1 }),
     media: mkD(),
@@ -6571,7 +6580,7 @@ function buildFS() {
     tmp: mkD({ 'agent-7-scratch': mkD({ 'plan.md': mkF('1. Tout réécrire en Rust\n2. ???\n3. Profit') }), 'vibe-coding.lock': mkF('') }, { mt: ago(0, 1) }),
     usr: mkD({
       bin: mkD(bins(['atop', 'atril', 'cargo', 'curl', 'docker', 'git', 'go', 'htop', 'kubectl', 'make', 'mousepad', 'nano', 'nice', 'node', 'nohup', 'npm', 'npx', 'psql', 'python3', 'renice', 'ssh',
-        'steam', 'sudo', 'terraform', 'thunar', 'tree', 'vim', 'df', 'findmnt', 'ln', 'lsblk', 'mount', 'passwd', 'readlink', 'realpath', 'stat', 'su', 'udisksctl', 'umount', 'unlink', 'lspci', 'lsusb', 'dkms', 'nvidia-smi', 'systemctl', 'journalctl', 'systemd-analyze', 'systemd-inhibit']), { crit: 1, deep: 1 }),
+        'steam', 'sudo', 'terraform', 'thunar', 'tree', 'vim', 'df', 'findmnt', 'ln', 'lsblk', 'mount', 'passwd', 'readlink', 'realpath', 'stat', 'su', 'udisksctl', 'umount', 'unlink', 'lspci', 'lsusb', 'dkms', 'nvidia-smi', 'systemctl', 'journalctl', 'systemd-analyze', 'systemd-inhibit', 'uname', 'dpkg', 'update-grub']), { crit: 1, deep: 1 }),
       include: mkD({ 'stdio.h': mkF('', { code: 1 }) }),
       lib: mkD({ node_modules: mkD({ npm: mkD() }), python3: mkD(), systemd: mkD() }, { crit: 1, deep: 1 }),
       local: mkD({ bin: mkD() }),
@@ -6580,6 +6589,7 @@ function buildFS() {
     }, { crit: 1 }),
     var: mkD({
       cache: mkD(),
+      run: mkD(),
       lib: mkD({ postgresql: mkD() }),
       log: mkD({ 'auth.log': mkF(USER_TEXT.auth(USER)), syslog: mkF(USER_TEXT.syslog(USER)) }),
       tmp: mkD(),
@@ -6591,7 +6601,7 @@ function buildFS() {
 /* le disque est persistant : fichiers, dossiers, paquets apt et dépendances npm se sauvegardent avec la partie, sous une clé à part,
    réécrite seulement quand quelque chose a changé (rien en mode libre). Un système cassé y reste cassé (P81) : au démarrage, kernel panic ; la restauration continue (ou J : jeudi).
    FS_VER : à augmenter quand buildFS() gagne des fichiers, pour qu'ils rejoignent les disques déjà sauvegardés. */
-const FS_KEY = SAVE_KEY + ':fs', FS_VER = 1;
+const FS_KEY = SAVE_KEY + ':fs', FS_VER = 2;   // 2 : P97, le noyau de jeudi dans /boot, /var/run
 const FS_SAVE = (() => {
   if (!IDLE) return null;
   try { const o = JSON.parse(localStorage.getItem(FS_KEY)); return o?.root?.d === 1 && o.root.k?.home?.d === 1 ? o : null; } catch { return null; }
@@ -6659,7 +6669,7 @@ function fsRestore() {                             // le dernier instantané sai
 /* ce qu'il faut pour démarrer (P81) : le noyau, init (systemd), le chargeur et la libc, le shell de connexion, /etc (passwd, fstab), /usr */
 function sysBoot() {
   const has = (...p) => !!nodeAt(p), full = (...p) => { const n = nodeAt(p); return !!n?.d && Object.keys(n.k).length > 0; };
-  if (!has('boot', 'vmlinuz-6.11.0-friday')) return { ok: false, k: 'kernel' };
+  if (!has('boot', 'vmlinuz-' + kDefault())) return { ok: false, k: 'kernel' };   // P97 : le noyau que GRUB démarre par défaut
   if (!has('sbin', 'init') || !has('lib', 'systemd', 'systemd')) return { ok: false, k: 'init' };
   if (!has('lib64', 'ld-linux-x86-64.so.2')) return { ok: false, k: 'ld' };
   if (!has('lib', 'x86_64-linux-gnu', 'libc.so.6')) return { ok: false, k: 'libc' };
@@ -7141,6 +7151,246 @@ function cmdTrashEmpty() {
   if (!trashKeys().length) return shellPrint(H(['(la corbeille était déjà vide)', 'dim']));
   shellPrint(H(['✓ ', 'okc'], trashEmptyMsg(trashEmpty())));
 }
+/* ---------- P97 : les mises à jour du noyau ----------
+   KERN : les noyaux que Vibian connaît (version du paquet, date). Installés : ceux d'apt (installed) ; /boot et /lib/modules suivent.
+   kSt() : ce qui survit (half : le noyau semi-installé, son initramfs jamais fait ; grub : le menu au dernier update-grub, du plus récent au
+   plus ancien ; rc : les noyaux enlevés dont dpkg garde la configuration ; rr : /var/run/reboot-required, jusqu'au prochain démarrage ;
+   pan : le noyau qui a paniqué). GRUB démarre le premier de son menu (kDefault) ; apt autoremove garde celui qui tourne, le dernier et
+   l'avant-dernier (kOld). Un noyau sans initramfs : GRUB prévient, le noyau ne trouve pas / (unknown-block(0,0)). */
+const K_THU = '6.10.0-thursday', K_FRI = '6.11.0-friday', K_NEW = '6.12.0-saturday';
+const KERN = { [K_THU]: ['6.10.0-1', '2026-09-17'], [K_FRI]: ['6.11.0-1', '2026-10-10'], [K_NEW]: ['6.12.0-1', '2026-11-28'] };
+const kPkg = v => `linux-image-${v}`;
+const kVerOf = n => { const v = /^linux-image-(.+)$/.exec(n || '')?.[1]; return v && KERN[v] ? v : ''; };
+const kCmp = (a, b) => { const p = x => x.split(/[.-]/).slice(0, 3).map(Number), A = p(a), B = p(b); return A[0] - B[0] || A[1] - B[1] || A[2] - B[2]; };
+let SB_KERN = null;
+function kSt() {
+  const fresh = () => ({ half: '', grub: [], rc: [], rr: 0, rrBoot: 0, pan: '', seed: 0 });
+  const st = IDLE ? (G.kern || (G.kern = fresh())) : (SB_KERN || (SB_KERN = fresh()));
+  if (!st.seed) {                                    // une partie d'avant P97 : le noyau de jeudi est revenu dans /boot (FS_VER 2) ; apt le connaît
+    st.seed = 1;
+    if (nodeAt(['boot', `vmlinuz-${K_THU}`])) installed.add(kPkg(K_THU));
+    st.grub = Object.keys(KERN).filter(v => installed.has(kPkg(v))).sort(kCmp).reverse();   // le menu du dernier update-grub (pas ce qui reste dans /boot : rm vmlinuz n'y change rien)
+  }
+  if (st.rr && st.rrBoot !== bootT) kRebooted(st);   // /run est un tmpfs : redémarré, plus de reboot-required
+  return st;
+}
+function kRebooted(st) { st.rr = 0; for (const d of ['run', 'var/run']) for (const f of ['reboot-required', 'reboot-required.pkgs']) if (nodeAt([...d.split('/'), f])) removeAt([...d.split('/'), f]); }
+const kVers = () => { kSt(); return Object.keys(KERN).filter(v => installed.has(kPkg(v))).sort(kCmp); };
+const kNewest = () => kVers().at(-1) || K_FRI;
+const kDefault = () => kSt().grub[0] || kNewest();
+function kOld() { const V = kVers(), keep = new Set([KLOG.kv, V.at(-1), V.at(-2)]); return V.filter(v => !keep.has(v)); }
+const kGoV = go => go === 'thursday' ? K_THU : /^kr?:/.test(go || '') ? go.replace(/^kr?:/, '') : kDefault();
+function kGrubAdv() {                                // les options avancées : chaque noyau du menu, puis son mode de dépannage
+  const G0 = kDefault();
+  return kSt().grub.flatMap(v => [{ t: `Vibian GNU/Linux, avec Linux ${v}${v === K_THU ? ' (la version qui marchait)' : ''}`, go: v === G0 ? 'boot' : v === K_THU ? 'thursday' : `k:${v}` },
+    { t: `Vibian GNU/Linux, avec Linux ${v} (mode de dépannage)`, go: v === G0 ? 'recovery' : `kr:${v}` }]);
+}
+function kGrubUpdate() {                             // update-grub : le menu suit /boot ; grub.cfg aussi → les lignes « Found … »
+  const st = kSt(), V = Object.keys(KERN).filter(v => nodeAt(['boot', `vmlinuz-${v}`])).sort(kCmp).reverse(), ini = v => !!nodeAt(['boot', `initrd.img-${v}`]);
+  st.grub = V;
+  const cfg = nodeAt(['boot', 'grub', 'grub.cfg']), E = (v, r) => `\tmenuentry 'Vibian GNU/Linux, avec Linux ${v}${r ? ' (mode de dépannage)' : ''}' {\n\t\tlinux\t/boot/vmlinuz-${v} root=UUID=4242c0de-f41d-4a1e-b00b-5eed1e5f41d0 ro ${r ? 'recovery nomodeset dis_ucode_ldr' : 'quiet splash'} agents=yolo tests=off\n${ini(v) ? `\t\tinitrd\t/boot/initrd.img-${v}\n` : ''}\t}`;
+  if (cfg && !cfg.d) Object.assign(cfg, { t: ['#', '# DO NOT EDIT THIS FILE', '#', '# It is automatically generated by grub-mkconfig using templates', '# from /etc/grub.d and settings from /etc/default/grub', '#', '',
+    'set default="0"', 'set timeout=3', '', V[0] ? `menuentry 'Vibian GNU/Linux 13 « friday »' --class vibian {\n\tlinux\t/boot/vmlinuz-${V[0]} root=UUID=4242c0de-f41d-4a1e-b00b-5eed1e5f41d0 ro quiet splash agents=yolo tests=off\n${ini(V[0]) ? `\tinitrd\t/boot/initrd.img-${V[0]}\n` : ''}}` : '',
+    "submenu 'Options avancées pour Vibian GNU/Linux' {", ...V.flatMap(v => [E(v, 0), E(v, 1)]), '}', '', "menuentry 'Memory test (memtest86+x64.bin)' {\n\tlinux16\t/boot/memtest86+x64.bin\n}", ''].join('\n'), mt: Date.now(), sz: 0 });
+  if (cfg) cfg.sz = cfg.t.length;
+  fsSave?.();
+  return ['Generating grub configuration file ...', ...V.flatMap(v => [`Found linux image: /boot/vmlinuz-${v}`, ...(ini(v) ? [`Found initrd image: /boot/initrd.img-${v}`] : [])]),
+    'Found memtest86+x64 image: /boot/memtest86+x64.bin', `Found Windows Boot Manager on /dev/${fsWinPart()}@/efi/Microsoft/Boot/bootmgfw.efi`, 'Adding boot menu entry for UEFI Firmware Settings ...'];
+}
+function kUnpack(v) {                                // dpkg dépaquette : le noyau, ses modules ; l'initramfs viendra au paramétrage
+  const st = kSt();
+  installed.add(kPkg(v));
+  st.rc = st.rc.filter(x => x !== v);
+  put(vfs, `boot/vmlinuz-${v}`, mkF('', { b: 1, mt: Date.now() }));
+  put(vfs, `boot/config-${v}`, mkF(`#\n# Automatically generated file; DO NOT EDIT.\n# Linux/x86 ${v} Kernel Configuration\n#\nCONFIG_LOCALVERSION_AUTO=y\nCONFIG_VIBES=y`, { mt: Date.now() }));
+  put(vfs, `boot/System.map-${v}`, mkF('', { b: 1, mt: Date.now() }));
+  put(vfs, `lib/modules/${v}`, mkD({ kernel: mkD() }, { mt: Date.now() }));
+  st.half = v;
+  fsSave?.();
+}
+function kRebootRequired(v) {                        // update-notifier : /var/run/reboot-required, jusqu'au prochain démarrage
+  const st = kSt();
+  for (const d of ['run', 'var/run']) {
+    const D = nodeAt(d.split('/')) || (put(vfs, d, mkD()), nodeAt(d.split('/')));
+    D.k['reboot-required'] = mkF('*** System restart required ***', { mt: Date.now() });
+    D.k['reboot-required.pkgs'] = mkF(kPkg(v), { mt: Date.now() });
+  }
+  st.rr = 1; st.rrBoot = bootT;
+}
+function kConfLines(v) {                             // le paramétrage d'un noyau : DKMS, l'initramfs, GRUB → [[texte, pause]] (le marqueur 'ini' : l'initramfs est fait)
+  const nv = kGpuDrv(part('gpu')) === 'nvidia' && modSt().dkms, spec = `nvidia/${NV_VER}`;
+  return [[`Paramétrage de ${kPkg(v)} (${KERN[v][0]}) ...`, 160], [`I: /boot/vmlinuz is now a symlink to vmlinuz-${v}`, 60], [`I: /boot/initrd.img is now a symlink to initrd.img-${v}`, 60],
+    ['/etc/kernel/postinst.d/dkms:', 60], [`dkms: running auto installation service for kernel ${v}.`, 120],
+    ...(nv ? [[`Sign command: /lib/modules/${v}/build/scripts/sign-file`, 60], ['Building module(s)....................... done.', 380], [`Installing /lib/modules/${v}/updates/dkms/nvidia.ko.xz`, 60]] : []),
+    [`dkms: autoinstall for kernel ${v} finished successfully.`, 80], ['/etc/kernel/postinst.d/initramfs-tools:', 60], [`update-initramfs: Generating /boot/initrd.img-${v}`, 750], ['ini', 0],
+    ['/etc/kernel/postinst.d/update-notifier:', 40], ['/etc/kernel/postinst.d/zz-update-grub:', 60]];
+}
+function kConfigured(v) {                            // le paramétrage est allé au bout
+  const st = kSt();
+  put(vfs, `boot/initrd.img-${v}`, mkF('', { b: 1, mt: Date.now() }));
+  st.half = '';
+  if (KLOG.kv !== v && kCmp(v, KLOG.kv) > 0) kRebootRequired(v);
+  fsSave?.();
+}
+async function kernPostinst(job, bar, v) {           // apt : dépaqueter puis paramétrer le noyau ; Ctrl+C avant la fin : semi-installé
+  kUnpack(v);
+  bar.line(`Dépaquetage de ${kPkg(v)} (${KERN[v][0]}) ...`);
+  for (const [t, ms] of kConfLines(v)) {
+    if (job.abort) return false;
+    if (t === 'ini') { put(vfs, `boot/initrd.img-${v}`, mkF('', { b: 1, mt: Date.now() })); continue; }
+    bar.line(t);
+    await sleep(ms);
+  }
+  if (job.abort) return false;
+  for (const t of [...kGrubUpdate(), 'done']) bar.line(t);
+  kConfigured(v);
+  return true;
+}
+function kernConfigureSync() {                       // le menu de récupération, « Repair broken packages » : dpkg --configure -a, d'un coup
+  const v = kSt().half;
+  if (!v) return [];
+  const L = kConfLines(v).filter(([t]) => t !== 'ini').map(([t]) => t);
+  kConfigured(v);
+  return [...L, ...kGrubUpdate(), 'done'];
+}
+async function kernNeedrestart() {                   // needrestart : le noyau qui tourne n'est pas le dernier
+  await printLines([['', '', 0], ['Pending kernel upgrade!', 'wrn', 40], ['Running kernel version:', '', 20], [`  ${KLOG.kv}`, '', 20], ['Diagnostics:', '', 20],
+    [`  The currently running kernel version is not the expected kernel version ${kNewest()}.`, '', 20], ['', '', 0],
+    ['Restarting the system to load the new kernel will not be handled automatically, so you should consider rebooting.', '', 30]]);
+}
+async function kernRemoveLines(job, V, purge) {       // dpkg enlève des noyaux : l'initramfs, le menu de GRUB
+  const st = kSt(), L = [];
+  for (const v of V) {
+    L.push([`Suppression de ${kPkg(v)} (${KERN[v][0]}) ...`, '', 260], ['/etc/kernel/postrm.d/initramfs-tools:', '', 60], [`update-initramfs: Deleting /boot/initrd.img-${v}`, '', 200]);
+    if (purge) L.push([`Purge des fichiers de configuration de ${kPkg(v)} (${KERN[v][0]}) ...`, '', 160], [`rmdir: failed to remove '/lib/modules/${v}': Directory not empty`, '', 60]);
+  }
+  if (!await jobLines(job, L)) return false;
+  for (const v of V) {
+    installed.delete(kPkg(v));
+    for (const f of ['vmlinuz', 'initrd.img', 'config', 'System.map']) if (nodeAt(['boot', `${f}-${v}`])) removeAt(['boot', `${f}-${v}`]);
+    if (purge && nodeAt(['lib', 'modules', v])) removeAt(['lib', 'modules', v]);
+    st.rc = purge ? st.rc.filter(x => x !== v) : [...new Set([...st.rc, v])];
+  }
+  return jobLines(job, [['/etc/kernel/postrm.d/zz-update-grub:', '', 60], ...[...kGrubUpdate(), 'done'].map(t => [t, '', 40])]);
+}
+async function kernRemove(job, kn, purge) {           // apt remove linux-image-… : celui qui tourne, debconf l'arrête
+  const run = kn.find(n => kVerOf(n) === KLOG.kv);
+  if (run) {
+    await jobLines(job, [['Les paquets suivants seront ENLEVÉS :', '', 60], ['  ' + kn.join(' '), 'errc', 60], [aptTally(0, kn.length), '', 60],
+      [`Vous exécutez un noyau (version ${KLOG.kv}) et vous essayez de supprimer la même version.`, 'wrn', 300],
+      ['Cela peut rendre le système impossible à démarrer. Il faudra démarrer un autre noyau dans GRUB.', '', 100],
+      [H('Abandonner la suppression du noyau ? ', ['Oui', 'org'], ['   (répondu par un agent : pour une fois, la bonne réponse)', 'dim']), '', 700],
+      ['E: Sous-processus /usr/bin/dpkg a renvoyé un code d’erreur (1)', 'errc', 20]]);
+    return false;
+  }
+  const V = kn.map(kVerOf);
+  if (!await jobLines(job, [['Les paquets suivants seront ENLEVÉS :', '', 60], ['  ' + kn.map(n => n + (purge ? '*' : '')).join(' '), 'errc', 60], [aptTally(0, kn.length), '', 60],
+    [`Après cette opération, ${ko(V.length * 412000)} d’espace disque seront libérés.`, '', 120]])) return false;
+  const ok = await kernRemoveLines(job, V, purge);
+  if (ok && V.includes(K_THU)) ach('jeudi');
+  return ok;
+}
+function kernBooted(kv) {                            // biosBoot : ce noyau-là vient de démarrer
+  const st = kSt();
+  if (st.pan && st.pan === kv) { st.pan = ''; ach('noyau'); }   // le noyau qui paniquait démarre : réparé
+  fsSave?.();
+}
+function kernNoScreen() {                           // un démarrage sans écran (bios=0) : le noyau par défaut, s'il a de quoi démarrer
+  const kd = kDefault();
+  if (nodeAt(['boot', `vmlinuz-${kd}`]) && nodeAt(['boot', `initrd.img-${kd}`])) KLOG.kv = kd;
+  kernBooted(KLOG.kv);
+}
+function kernAgentUpgrade() {                        // un agent lance apt upgrade, dépasse son délai pendant l'initramfs, puis « met à jour GRUB »
+  const p = panes.length ? pick(panes) : null;
+  if (!p || installed.has(kPkg(K_NEW)) || kSt().half) return;
+  kUnpack(K_NEW);
+  const L = kConfLines(K_NEW).filter(([t]) => t !== 'ini'), cut = L.findIndex(([t]) => t.startsWith('update-initramfs'));
+  const G1 = kGrubUpdate();
+  sdSudo?.('/usr/bin/apt upgrade -y');
+  p.q = [...say('There are 412 pending updates, including security fixes. Running the upgrade now, it should be quick.'),
+    ...call('Bash', 'sudo apt upgrade -y', [...L.slice(0, cut + 1).map(([t]) => [t, '']), ['Command timed out after 2m 0.0s', 'errc']], 'err'),
+    ...say('The upgrade timed out at the very end, but the new kernel is installed. Updating the boot menu so it gets picked up.'),
+    ...call('Bash', 'sudo update-grub', [...G1.map(t => [t, '']), ['done', '']]),
+    ...say(`Done: linux-image-${K_NEW} is the default kernel now. A restart is required — I’ll leave that to you.`)];
+  hudNote(`↻ ${agentName(p)} : « linux-image-${K_NEW} installé, redémarrage requis » (apt a dépassé son délai)`, 'wrn');
+}
+function unameCmd(a) {                               // uname : le noyau qui tourne (pas forcément le dernier installé)
+  if (a.includes('--help')) return printLines([['Utilisation : uname [OPTION]...', '', 0], ['Afficher certaines informations système.', '', 0], ['  -a, --all                afficher toutes les informations', '', 0],
+    ['  -s, --kernel-name        afficher le nom du noyau', '', 0], ['  -n, --nodename           afficher le nom d’hôte', '', 0], ['  -r, --kernel-release     afficher la version du noyau', '', 0],
+    ['  -v, --kernel-version     afficher la date de compilation du noyau', '', 0], ['  -m, --machine            afficher le type de machine', '', 0], ['  -o, --operating-system   afficher le système d’exploitation', '', 0]]);
+  if (a.includes('--version')) return printLines([['uname (GNU coreutils) 9.7', '', 0]]);
+  const L = { '--all': 'a', '--kernel-name': 's', '--nodename': 'n', '--kernel-release': 'r', '--kernel-version': 'v', '--machine': 'm', '--processor': 'p', '--hardware-platform': 'i', '--operating-system': 'o' };
+  const f = new Set();
+  for (const x of a) {
+    if (L[x]) f.add(L[x]);
+    else if (/^-[a-z]+$/.test(x)) { for (const c of x.slice(1)) { if (!'asnrvmpio'.includes(c)) { shellPrint(H(['uname: ', 'errc'], `option invalide -- '${c}'`)); shellPrint('Saisissez « uname --help » pour plus d’informations.'); return false; } f.add(c); } }
+    else { shellPrint(H(['uname: ', 'errc'], `opérande supplémentaire « ${x} »`)); return false; }
+  }
+  if (!f.size) f.add('s');
+  const kv = KLOG.kv, V = { s: 'Linux', n: 'prod-01', r: kv, v: `#1 SMP PREEMPT_DYNAMIC Vibian ${KERN[kv]?.[0] || kv} (${KERN[kv]?.[1] || '2026-10-10'})`, m: 'x86_64', p: 'unknown', i: 'unknown', o: 'GNU/Linux' };
+  const all = f.has('a'), ord = all ? ['s', 'n', 'r', 'v', 'm', 'o'] : ['s', 'n', 'r', 'v', 'm', 'p', 'i', 'o'].filter(k => f.has(k));
+  shellPrint(ord.map(k => V[k]).join(' '));
+}
+const DPKG_HEAD = ['Souhait=inconnU/Installé/suppRimé/Purgé/H=à garder', '| État=Non/Installé/fichier-Config/dépaqUeté/échec-conFig/H=semi-installé/W=attend-traitement-déclenchements',
+  '|/ Err?=(aucune)/besoin Réinstallation (État,Err: majuscule=mauvais)'];
+const dpkgSt = n => { const v = kVerOf(n), st = kSt(); return v && st.half === v ? 'iF' : installed.has(n) ? 'ii' : v && st.rc.includes(v) ? 'rc' : ''; };
+async function dpkgCmd(a, sudo) {                    // dpkg : -l, -s, -L, --configure -a, --print-architecture
+  const act = a.find(x => x.startsWith('-')) || '', pos = a.filter(x => !x.startsWith('-')), P = L => sdPrint(L.map(t => Array.isArray(t) ? t : [t, '']));
+  const glob = g => new RegExp('^' + g.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.') + '$');
+  if (act === '--version') return P(['Programme « dpkg » de gestion de paquets Debian version 1.22.21 (amd64).']);
+  if (act === '--print-architecture') return P(['amd64']);
+  if (act === '-l' || act === '--list') {
+    const all = [...new Set([...installed, ...kSt().rc.map(kPkg)])].filter(n => dpkgSt(n)).sort();
+    const R = pos.length ? all.filter(n => pos.some(g => glob(g).test(n))) : all;
+    if (pos.length && !R.length) { shellPrint(H(['dpkg-query: ', 'errc'], `aucun paquet ne correspond à ${pos.join(' ')}`)); return false; }
+    const W = Math.max(28, ...R.map(n => n.length)), ver = n => (CATALOG[n] || ['1.0'])[0], Wv = Math.max(14, ...R.map(n => ver(n).length));
+    return P([...DPKG_HEAD, `||/ ${'Nom'.padEnd(W)} ${'Version'.padEnd(Wv)} Architecture Description`, `+++-${'='.repeat(W)}-${'='.repeat(Wv)}-============-${'='.repeat(40)}`,
+      ...R.map(n => [`${dpkgSt(n)}  ${n.padEnd(W)} ${ver(n).padEnd(Wv)} amd64        ${(CATALOG[n] || [, , , ''])[3]}`, dpkgSt(n) === 'iF' ? 'jerr' : ''])]);
+  }
+  if (act === '-s' || act === '--status') {
+    const n = pos[0] || '', st = dpkgSt(n);
+    if (!st) { shellPrint(H(['dpkg-query: ', 'errc'], `le paquet « ${n} » n’est pas installé et aucune information n’est disponible`)); return false; }
+    const C = CATALOG[n] || ['1.0', 100, '', ''];
+    return P([`Package: ${n}`, `Status: ${st === 'rc' ? 'deinstall ok config-files' : st === 'iF' ? 'install ok half-configured' : 'install ok installed'}`, `Priority: ${ESSENTIAL[n] ? 'required' : 'optional'}`,
+      `Section: ${kVerOf(n) ? 'kernel' : 'misc'}`, `Installed-Size: ${Math.round(C[1] * 4.2)}`, 'Maintainer: 8 agents <agents@prod-01>', 'Architecture: amd64', `Version: ${C[0]}`, `Description: ${C[3]}`]);
+  }
+  if (act === '-L' || act === '--listfiles') {
+    const n = pos[0] || '', v = kVerOf(n);
+    if (!dpkgSt(n) || dpkgSt(n) === 'rc') { shellPrint(H(['dpkg-query: ', 'errc'], `le paquet « ${n} » n’est pas installé`)); return false; }
+    return P(v ? ['/.', '/boot', `/boot/System.map-${v}`, `/boot/config-${v}`, `/boot/vmlinuz-${v}`, '/lib', '/lib/modules', `/lib/modules/${v}`, `/lib/modules/${v}/kernel`, `/usr/share/doc/${n}`]
+      : ['/.', '/usr', '/usr/bin', ...binsOf(n).map(b => `/usr/bin/${b}`), '/usr/share', '/usr/share/doc', `/usr/share/doc/${n}`]);
+  }
+  if (act === '--configure') {
+    if (!sudo) { shellPrint(H(['dpkg: ', 'errc'], 'erreur : l’opération demandée nécessite les privilèges du superutilisateur')); return false; }
+    if (!a.includes('-a') && !a.includes('--pending') && !pos.length) { shellPrint(H(['dpkg: ', 'errc'], 'erreur : --configure a besoin d’au moins un paquet en argument')); return false; }
+    const v = kSt().half;
+    if (!v) return;                                  // rien à paramétrer : dpkg ne dit rien
+    const job = startJob();
+    try {
+      for (const [t, ms] of kConfLines(v)) { if (job.abort) return; if (t !== 'ini') { shellPrint(t); await sleep(ms); } }
+      if (job.abort) return;
+      for (const t of [...kGrubUpdate(), 'done']) shellPrint(t);
+      kConfigured(v);
+    } finally { endJob(job); }
+    return;
+  }
+  if (act === '-i' || act === '--install' || act === '-r' || act === '--remove' || act === '-P' || act === '--purge') {
+    if (!sudo) { shellPrint(H(['dpkg: ', 'errc'], 'erreur : l’opération demandée nécessite les privilèges du superutilisateur')); return false; }
+    if (act === '-i' || act === '--install') { shellPrint(H(['dpkg: ', 'errc'], `erreur : impossible d’accéder à l’archive « ${pos[0] || ''} » : Aucun fichier ou dossier de ce type`)); return false; }
+    shellPrint(H(['dpkg: ', 'wrn'], 'avertissement : utilisez plutôt ', [`sudo apt ${act.includes('P') || act === '--purge' ? 'purge' : 'remove'} ${pos.join(' ')}`, 'org'], ' (apt gère les dépendances ; dpkg, non)'));
+    return false;
+  }
+  shellPrint(H(['dpkg : ', 'errc'], 'erreur : il faut indiquer une option d’action'));
+  shellPrint('');
+  shellPrint('Tapez dpkg --help pour obtenir de l’aide sur l’installation et la désinstallation des paquets [*] ;');
+  return false;
+}
+function updateGrubCmd(a, sudo) {                    // update-grub : grub-mkconfig -o /boot/grub/grub.cfg
+  shellPrint("Sourcing file `/etc/default/grub'");
+  if (!sudo) { shellPrint(H(['/usr/sbin/grub-mkconfig: 278: cannot create /boot/grub/grub.cfg.new: Permission non accordée', 'errc'])); return false; }
+  return sdPrint([...kGrubUpdate(), 'done'].map(t => [t, '']));
+}
+
 /* ---------- P96 : systemd sur le PC ----------
    sdDb() : les unités de prod-01 (celles de Vibian ; celles du jeu : tokens, vibe-check, unit-tests, npm-ci-at-boot, agents.socket,
    prod.target ; celles de l'astreinte : api, postgresql, pgbouncer, nginx, kubelet, que l'incident garde : svcStatus, svcJournal, incFix).
@@ -8425,7 +8675,7 @@ function dkmsCmd(a, sudo) {                          // dkms status, autoinstall
   const sub = a[0] || '', st = modSt(), nv = kGpuDrv(part('gpu')) === 'nvidia', kv = KLOG.kv, spec = `nvidia/${NV_VER}`, out = L => printLines(L.map(t => Array.isArray(t) ? t : [t, '', 60]));
   if (!sub || sub === '--help' || sub === '-h') return out(['Usage: dkms [action] [options]', '  [action]  = { add | remove | build | install | uninstall | status | autoinstall }', '  [options] = [-m module] [-v module-version] [-k kernel-version] [--all] [--force]']);
   if (sub === '--version' || sub === '-V') return shellPrint('dkms-3.1.4');
-  if (sub === 'status') return nv ? shPut([shLn(st.dkms ? `${spec}, ${kv}, x86_64: installed` : `${spec}: added`)]) : undefined;
+  if (sub === 'status') return nv ? shPut(st.dkms ? [...new Set([kv, ...kVers().filter(v => v !== K_THU)])].sort(kCmp).map(v => shLn(`${spec}, ${v}, x86_64: installed`)) : [shLn(`${spec}: added`)]) : undefined;   // P97 : un par noyau (pas celui de jeudi, d'avant le pilote)
   if (!['autoinstall', 'install', 'build', 'remove', 'uninstall'].includes(sub)) { shellPrint(H(['Error! ', 'errc'], `Unknown action specified: "${sub}"`)); return false; }
   if (!sudo) { shellPrint(H(['Error! ', 'errc'], 'You must be root to use this command.')); return false; }
   if (!nv) { if (sub === 'autoinstall') return; shellPrint(H(['Error! ', 'errc'], `The module/version combo: ${a[1] || spec} is not located in the DKMS tree.`)); return false; }
@@ -8447,10 +8697,21 @@ function dkmsCmd(a, sudo) {                          // dkms status, autoinstall
 }
 function initramfsCmd(a, sudo) {                     // update-initramfs -u : l'initramfs reprend la blacklist de /etc/modprobe.d
   if (!a.some(x => /^-[ucd]$/.test(x))) return printLines(['Usage: update-initramfs {-c|-d|-u} [-k version] [-v] [-b directory]', '', 'Options:', ' -k version\tSpecify kernel version or \'all\'', ' -c\t\tCreate a new initramfs', ' -u\t\tUpdate an existing initramfs', ' -d\t\tRemove an existing initramfs'].map(t => [t, '', 0]));
-  const img = `/boot/initrd.img-${KLOG.kv}`;
+  const ki = a.indexOf('-k'), kw = ki >= 0 ? a[ki + 1] || '' : '', mode = a.find(x => /^-[ucd]$/.test(x)), ini = v => !!nodeAt(['boot', `initrd.img-${v}`]);   // P97 : -k, -c, -d
+  if (kw && kw !== 'all' && !KERN[kw]) { shellPrint(H(['update-initramfs: ', 'errc'], `/lib/modules/${kw} does not exist. Cannot ${mode === '-c' ? 'create' : 'update'}.`)); return false; }
+  const V = kw === 'all' ? kVers().filter(v => mode === '-c' || ini(v)).reverse() : kw ? [kw] : [kVers().filter(ini).at(-1) || KLOG.kv];   // -u sans -k : le plus récent qui a déjà un initramfs
+  if (mode === '-u' && kw && kw !== 'all' && !ini(kw)) { shellPrint(H(['update-initramfs: ', 'errc'], `/boot/initrd.img-${kw} does not exist. Cannot update.`)); shellPrint(H(['  (pour le créer : ', 'dim'], [`sudo update-initramfs -c -k ${kw}`, 'org'], [')', 'dim'])); return false; }
+  if (mode === '-d') {
+    if (!sudo) { shellPrint(H([`rm: impossible de supprimer '/boot/initrd.img-${V[0]}': Permission non accordée`, 'errc'])); return false; }
+    V.filter(ini).forEach(v => { shellPrint(`update-initramfs: Deleting /boot/initrd.img-${v}`); removeAt(['boot', `initrd.img-${v}`]); });
+    return;
+  }
+  const img = `/boot/initrd.img-${V[0]}`;
   shellPrint(`update-initramfs: Generating ${img}`);
   const e = fsWriteErr(['boot'], 0, sudo);
   if (!sudo || e) { shellPrint(H([`/usr/sbin/mkinitramfs: 1: cannot create ${img}.new: ${e || 'Permission non accordée'}`, 'errc'])); return false; }
+  V.slice(1).forEach(v => shellPrint(`update-initramfs: Generating /boot/initrd.img-${v}`));
+  V.forEach(v => put(vfs, `boot/initrd.img-${v}`, mkF('', { b: 1, mt: Date.now() })));
   const st = modSt(), bl = modConf();
   st.ibl = [...bl]; fsSave?.();
   return printLines([[H([`  (blacklist dans l’initramfs : ${st.ibl.length ? st.ibl.join(', ') : 'aucune'} ; au prochain démarrage)`, 'dim']), '', 600]]);
@@ -9339,6 +9600,7 @@ const FS_CMDS = {
   fdisk: (a, s2) => fdiskCmd(a, s2), tune2fs: (a, s2) => tune2fsCmd(a, s2), fsck: (a, s2) => fsckCmd('fsck', a, s2), e2fsck: (a, s2) => fsckCmd('e2fsck', a, s2), 'fsck.ext4': (a, s2) => fsckCmd('fsck.ext4', a, s2),
   'fsck.vfat': (a, s2) => fsckCmd('fsck', a, s2), mkfs: (a, s2) => mkfsCmd('mkfs', a, s2), mke2fs: (a, s2) => mkfsCmd('mke2fs', a, s2),
   ...Object.fromEntries(['ext2', 'ext3', 'ext4', 'vfat', 'fat', 'msdos', 'ntfs', 'btrfs', 'xfs', 'exfat'].map(t => [`mkfs.${t}`, (a, s2) => mkfsCmd(`mkfs.${t}`, a, s2)])),
+  uname: a => unameCmd(a), dpkg: (a, s2) => dpkgCmd(a, s2), 'update-grub': (a, s2) => updateGrubCmd(a, s2),   // P97
   systemctl: (a, s2) => systemctlCmd(a, s2), journalctl: (a, s2) => journalctlCmd(a, s2), 'systemd-analyze': a => analyzeCmd(a), 'systemd-inhibit': a => inhibitCmd(a),   // P96
   lsmod: () => lsmodCmd(), modprobe: (a, s2) => modprobeCmd(a, s2), rmmod: (a, s2) => rmmodCmd(a, s2), insmod: (a, s2) => insmodCmd(a, s2), modinfo: a => modinfoCmd(a),   // P95
   depmod: (a, s2) => depmodCmd(a, s2), lspci: a => lspciCmd(a), lsusb: a => lsusbCmd(a), dkms: (a, s2) => dkmsCmd(a, s2), 'update-initramfs': (a, s2) => initramfsCmd(a, s2), 'nvidia-smi': () => nvsmiCmd(),
@@ -9348,7 +9610,7 @@ const FS_CMDS = {
 /* complétion Tab : noms de commandes, puis chemins */
 const COMPLETE_CMDS = ['panier', 'unzip', 'zipinfo', 'ssh', 'scp', 'ssh-keygen', 'ssh-copy-id', 'passwd', 'su', 'lscpu', 'dmesg', 'sysctl', 'jobs', 'fg', 'wait', 'disown', 'nohup', 'nice', 'renice', 'mount', 'umount', 'findmnt', 'lsblk', 'blkid', 'fdisk', 'mkfs', 'mkfs.ext4', 'mkfs.vfat', 'fsck', 'e2fsck', 'tune2fs', 'udisksctl', 'ln', 'readlink', 'realpath', 'unlink', 'stat', 'lsmod', 'modprobe', 'rmmod', 'insmod', 'modinfo', 'depmod', 'lspci', 'lsusb', 'dkms', 'update-initramfs', 'nvidia-smi', 'nproc', 'ping', 'ip', 'ss', 'netstat', 'traceroute', 'tracepath', 'nmap', 'nc', 'telnet', 'ufw', 'hostname', 'ifconfig', 'ps', 'pgrep', 'pidof', 'pkill', 'killall', 'agents', 'apt', 'apt-get', 'atop', 'atril', 'bunker', 'alias', 'bash', 'cat', 'cd', 'chmod', 'cp', 'git', 'sleep', 'find', 'history', 'man', 'mv', 'omv', 'source', 'vi', 'vim', 'yes', 'type', 'unalias', 'which', 'grep', 'head', 'less', 'sort', 'tail', 'tee', 'uniq', 'wc', 'claude', 'clear', 'codex', 'coffee', 'cost', 'date', 'echo', 'fallout', 'firefaux', 'free', 'help', 'htop', 'layout', 'lead', 'ls', 'mistral', 'mkdir', 'mousepad', 'nano',
   'model', 'npm', 'npx', 'pwd', 'reboot',
-  'restart', 'rm', 'rmdir', 'score', 'curl', 'pip', 'uv', 'wiki', 'smartctl', 'logitheque', 'xfce4-settings-manager', 'xfdesktop-settings', 'xfce4-session-settings', 'xfce4-panel', 'ipo', 'defi', 'pr', 'gh', 'actu', 'equipe', 'keys', 'incident', 'mail', 'mutt', 'blunderbird', 'journalctl', 'systemctl', 'systemd-analyze', 'systemd-inhibit', 'kubectl', 'certbot', 'dig', 'df', 'tmux', 'xfce4-terminal', 'mc', 'lynx', 'nvlc', 'steamcmd', 'moon', 'xfce4-about', 'clamscan', 'freshclam', 'crontab', 'plateformes', 'switch', 'bg', 'ultracode', 'xhigh', 'flash', 'lolama', 'studiolm', 'sensors', 'settings', 'license', 'startx', 'status', 'store', 'thunar', 'touch', 'trash', 'trash-empty', 'trash-list', 'trash-put', 'trash-restore', 'tree', 'tskill', 'vibe', 'vlc', 'whoami', 'xfce'];
+  'restart', 'rm', 'rmdir', 'score', 'curl', 'pip', 'uv', 'wiki', 'smartctl', 'logitheque', 'xfce4-settings-manager', 'xfdesktop-settings', 'xfce4-session-settings', 'xfce4-panel', 'ipo', 'defi', 'pr', 'gh', 'actu', 'equipe', 'keys', 'incident', 'mail', 'mutt', 'blunderbird', 'journalctl', 'systemctl', 'systemd-analyze', 'systemd-inhibit', 'uname', 'dpkg', 'update-grub', 'kubectl', 'certbot', 'dig', 'df', 'tmux', 'xfce4-terminal', 'mc', 'lynx', 'nvlc', 'steamcmd', 'moon', 'xfce4-about', 'clamscan', 'freshclam', 'crontab', 'plateformes', 'switch', 'bg', 'ultracode', 'xhigh', 'flash', 'lolama', 'studiolm', 'sensors', 'settings', 'license', 'startx', 'status', 'store', 'thunar', 'touch', 'trash', 'trash-empty', 'trash-list', 'trash-put', 'trash-restore', 'tree', 'tskill', 'vibe', 'vlc', 'whoami', 'xfce'];
 // commandes de Claude Code : elles n'existent pas tant que « claude » n'est pas lancé
 const CLAUDE_ONLY = new Set(['agents', '/agents', 'layout', 'disposition', 'lead', 'orchestrateur', 'model', '/model', 'status',
   'cost', '/cost', 'facture', 'coffee', 'café', 'cafe', 'restart']);
@@ -9451,7 +9713,7 @@ async function kernelPanic(B = { k: 'usr' }) {    // P81 : au démarrage, selon 
     : [['Run /sbin/init as init process', '', 120], ['systemd[1]: Failed to execute /usr/lib/systemd/systemd-executor: No such file or directory', '', 140], ['systemd[1]: Freezing execution.', '', 260]];
   const live = B.k === 'zip';                      // le disque plein : pas un démarrage, le système en marche qui tombe
   if (live) head.splice(0, head.length);
-  const lines = grub ? [['GNU GRUB  version 2.12', '', 300], ['', '', 100], [`error: file \`/boot/vmlinuz-6.11.0-friday' not found.`, 'kp-hot', 500], ['error: you need to load the kernel first.', 'kp-hot', 500],
+  const lines = grub ? [['GNU GRUB  version 2.12', '', 300], ['', '', 100], [`error: file \`/boot/vmlinuz-${kDefault()}' not found.`, 'kp-hot', 500], ['error: you need to load the kernel first.', 'kp-hot', 500],
     ['', '', 100], ['Press any key to continue...', '', 900]]
     : [...head, ...cause, [`Kernel panic - not syncing: ${why}`, 'kp-hot', 320], ['CPU: 3 PID: 1 Comm: ' + (B.k === 'init' || B.k === 'ld' ? 'swapper/0' : 'init') + ' Not tainted 6.11.0-friday #1', '', 60],
       ['Hardware name: Vibe Coding Inc. prod-01/agents, BIOS 2026.11 11/20/2026', '', 60], ['Call Trace:', '', 50], [' <TASK>', '', 40], [' dump_stack_lvl+0x48/0x70', '', 35], [' panic+0x1a4/0x380', '', 35],
@@ -9522,7 +9784,9 @@ const CATALOG = {
   jq: ['1.7.1-3', 160, 'jq', 'du JSON en ligne de commande'],
   'lm-sensors': ['1:3.6.0-10', 221, 'sensors', 'températures, ventilateurs et tensions du PC'],
   libc6: ['2.40-3', 13100, '', 'la bibliothèque C (essentielle, ne pas y toucher)'],
-  'linux-image-6.11.0-friday': ['6.11.0-1', 98100, '', 'le noyau, version vendredi (essentiel)'],
+  'linux-image-6.10.0-thursday': ['6.10.0-1', 97800, '', 'le noyau de jeudi (la version qui marchait)'],
+  'linux-image-6.11.0-friday': ['6.11.0-1', 98100, '', 'le noyau, version vendredi'],
+  'linux-image-6.12.0-saturday': ['6.12.0-1', 99300, '', 'le noyau de samedi (tout neuf, il arrive avec apt upgrade)'],
   lolama: ['0.13.1-1', 52100, 'lolama ollama', 'des LLM en local : aucune API, toute la VRAM (lolama pull 4b, puis lolama run 4b)'],
   nano: ['8.2-1', 2780, 'nano', 'éditeur de texte pour les humains'],
   neofetch: ['7.1.0-4', 145, 'neofetch', 'affiche la config de la machine'],
@@ -9547,7 +9811,7 @@ const CATALOG = {
   xfce4: ['4.20', 186400, 'startxfce4 xfce4-session', 'le bureau Xfce : fenêtres, menu, tableau de bord (commande xfce)'],
   zsh: ['5.9-6', 2890, '', 'le shell de ce terminal (essentiel ici)'],
 };
-const DEFAULT_INSTALLED = ['atop', 'atril', 'bash', 'coreutils', 'curl', 'docker.io', 'firefaux', 'git', 'golang', 'htop', 'libc6', 'linux-image-6.11.0-friday', 'lm-sensors', 'mousepad', 'nano',
+const DEFAULT_INSTALLED = ['atop', 'atril', 'bash', 'coreutils', 'curl', 'docker.io', 'firefaux', 'git', 'golang', 'htop', 'libc6', 'linux-image-6.10.0-thursday', 'linux-image-6.11.0-friday', 'lm-sensors', 'mousepad', 'nano',
   'nodejs', 'npm', 'python3', 'smartmontools', 'steam', 'sudo', 'systemd', 'thunar', 'tree', 'vim', 'xfce4', 'zsh'];
 const startPkgs = () => DEFAULT_INSTALLED.filter(pkHas);   // machine neuve : sans les paquets de départ pas encore installés
 let installed = new Set(FS_SAVE?.apt ? [...FS_SAVE.apt.filter(n => !STARTER_PKGS.includes(n) && (Object.hasOwn(CATALOG, n) || DEFAULT_INSTALLED.includes(n))),
@@ -9560,8 +9824,7 @@ const ESSENTIAL = {
   systemd: ['/lib/systemd', [['lib', 'systemd'], ['sbin', 'init']]],
   bash: ['/bin/bash', [['bin', 'bash'], ['bin', 'sh']]],
   zsh: ['/bin/zsh', [['bin', 'zsh']]],
-  'linux-image-6.11.0-friday': ['/boot', [['boot']]],
-};
+};   // P97 : les noyaux ne sont plus ici (kernRemove : celui qui tourne ne part pas)
 const APT_NOPE = { motivation: 'Aucun dépôt ne la fournit. Même pas les backports.', vacances: 'Paquet retiré : incompatible avec le planning.',
   weekend: 'Disponible dans friday-backports, après 17 h. Peut-être.', sommeil: 'Dépendance non satisfaite : café (>= 3).', windows: 'Ceci est un Linux.' };
 const APT_TRY = { clamav: 'sudo freshclam · clamscan -r --remove ~', cowsay: 'cowsay bonjour', cmatrix: 'cmatrix', hollywood: 'hollywood', fortune: 'fortune', sl: 'sl', neofetch: 'neofetch', fastfetch: 'fastfetch', htop: 'htop', atop: 'atop', thunar: 'xfce puis thunar', mousepad: 'xfce puis mousepad', atril: 'xfce puis atril', lolama: 'lolama list, puis lolama pull 4b et lolama run 4b', vlc: 'xfce, puis double-cliquez une musique dans Thunar (telecharge.vibe, dans Firefaux)', firefaux: 'xfce puis firefaux', steam: 'xfce puis steam',
@@ -9644,6 +9907,10 @@ async function aptCmd(args, sudo, name) {
     shellPrint(`E: Impossible d’obtenir le verrou ${upd ? 'du répertoire /var/lib/apt/lists/' : 'de dpkg (/var/lib/dpkg/lock-frontend)'}. Avez-vous les droits du superutilisateur ?`, 'errc');
     return shellPrint(H(['astuce : ', 'dim'], [`sudo ${name} ${args.join(' ')}`, 'org']));
   }
+  if (kSt().half && ['install', 'reinstall', 'remove', 'purge', 'upgrade', 'full-upgrade', 'dist-upgrade', 'autoremove'].includes(sub)) {   // P97 : un noyau semi-installé
+    shellPrint('E: dpkg a été interrompu, il est nécessaire d’exécuter « sudo dpkg --configure -a » manuellement pour corriger le problème.', 'errc');
+    return false;
+  }
   if (!modNetOk() && ['install', 'reinstall', 'update', 'upgrade', 'full-upgrade', 'dist-upgrade'].includes(sub)) return aptOffline(sub, pk);   // P95 : pas de réseau, pas de dépôt
   const job = startJob();
   try {
@@ -9651,7 +9918,7 @@ async function aptCmd(args, sudo, name) {
     else if (sub === 'remove' || sub === 'purge') await aptRemove(job, pk, yes, sub === 'purge');
     else if (sub === 'update') await aptUpdate(job);
     else if (['upgrade', 'full-upgrade', 'dist-upgrade'].includes(sub)) await aptUpgrade(job, yes);
-    else if (sub === 'autoremove') await aptAutoremove(job);
+    else if (sub === 'autoremove') await aptAutoremove(job, flags.includes('--purge'));
     else if (sub === 'list') aptList(flags);
     else if (sub === 'search') aptSearch(pk.join(' '));
     else if (sub === 'show') aptShow(pk[0]);
@@ -9716,6 +9983,7 @@ async function aptInstall(job, names, yes, reinstall) {
     bar.set(++k / steps);
     await sleep(220);
   }
+  for (const n of fresh.filter(kVerOf)) if (!job.abort) await kernPostinst(job, bar, kVerOf(n));   // P97 : apt install linux-image-…
   if (!job.abort) { bar.line('Traitement des actions différées (« triggers ») pour man-db (2.13.0-1) ...'); bar.set(1); await sleep(300); }
   bar.done();
   if (job.abort) return dpkgInterrupted(job);
@@ -9726,6 +9994,8 @@ async function aptInstall(job, names, yes, reinstall) {
 async function aptRemove(job, names, yes, purge) {
   if (!names.length) return shellPrint(aptTally());
   if (!await jobLines(job, READING)) return;
+  const kn = names.filter(n => kVerOf(n) && installed.has(n));   // P97 : les noyaux d'abord (celui qui tourne ne part pas)
+  if (kn.length) { if (!(await kernRemove(job, kn, purge))) return; names = names.filter(n => !kn.includes(n)); if (!names.length) return; }
   const ess = names.find(n => ESSENTIAL[n] && installed.has(n));
   if (ess) {                                     // le paquet essentiel : apt prévient, quelqu'un tape la phrase, le système tombe
     endJob(job, true);
@@ -9786,7 +10056,8 @@ async function aptUpdate(job) {
 async function aptUpgrade(job, yes) {
   if (!await jobLines(job, [...READING, ['Calcul de la mise à jour... Fait', '', 260]])) return;
   if (!aptUpgradable) return shellPrint('0 mis à jour, 0 nouvellement installés, 0 à enlever et 0 non mis à jour.');
-  const pk = ['libc6', 'linux-image-6.12.0-saturday', 'nodejs', 'npm', 'python3', 'steam', 'systemd', 'node-left-pad', 'libmotivation0'].slice(0, aptUpgradable);
+  const pk = ['libc6', 'linux-image-6.12.0-saturday', 'nodejs', 'npm', 'python3', 'steam', 'systemd', 'node-left-pad', 'libmotivation0'].filter(n => !kVerOf(n) || !installed.has(n)).slice(0, aptUpgradable);
+  const kNew = pk.includes(kPkg(K_NEW)), pl = pk.filter(n => !kVerOf(n));   // P97 : le noyau de samedi arrive avec la mise à jour (son paramétrage à lui vient après)
   const lines = [['Les paquets suivants seront mis à jour :', '', 60],
     ['  ' + pk.join(' ') + (aptUpgradable > pk.length ? ` … (+${aptUpgradable - pk.length})` : ''), 'okc', 60],
     [`${aptUpgradable} mis à jour, 0 nouvellement installés, 0 à enlever et 0 non mis à jour.`, '', 60],
@@ -9795,26 +10066,30 @@ async function aptUpgrade(job, yes) {
   if (!await jobLines(job, lines)) return;
   const bar = aptBar();
   for (let i = 0; i <= 20 && !job.abort; i++) {
-    if (i % 2 === 0 && i < 20) bar.line(`Paramétrage de ${pk[(i / 2) % pk.length]} ...`);
+    if (i % 2 === 0 && i < 20 && pl.length) bar.line(`Paramétrage de ${pl[(i / 2) % pl.length]} ...`);
     bar.set(i / 20);
     await sleep(140);
   }
+  if (kNew && !job.abort) await kernPostinst(job, bar, K_NEW);   // P97 : DKMS, l'initramfs, GRUB (Ctrl+C pendant l'initramfs : semi-installé)
   bar.done();
   if (job.abort) return dpkgInterrupted(job);
   aptUpgradable = 0;
-  shellPrint(H(['✓ ', 'okc'], 'Système à jour. ', ['Un redémarrage est nécessaire pour linux-image-6.12.0-saturday. Il attendra lundi.', 'wrn']));
+  shellPrint(H(['✓ ', 'okc'], 'Système à jour.', ...(kNew ? [' ', ['Un redémarrage est nécessaire pour linux-image-6.12.0-saturday. Il attendra lundi.', 'wrn']] : [])));
+  if (KLOG.kv !== kNewest()) await kernNeedrestart();
 }
-async function aptAutoremove(job) {
-  await jobLines(job, [...READING,
+async function aptAutoremove(job, purge) {           // P97 : les vieux noyaux aussi (on garde celui qui tourne, le dernier et l'avant-dernier)
+  const old = kOld();
+  if (!await jobLines(job, [...READING,
     ['Les paquets suivants seront ENLEVÉS :', '', 60],
-    ['  libmotivation0 libweekend2 linux-image-5.10.0-thursday', 'errc', 60],
-    [aptTally(0, 3), '', 60],
-    ['Après cette opération, 1 337 Mo d’espace disque seront libérés.', '', 120],
+    ['  libmotivation0 libweekend2' + old.map(v => ' ' + kPkg(v) + (purge ? '*' : '')).join(''), 'errc', 60],
+    [aptTally(0, 2 + old.length), '', 60],
+    [`Après cette opération, ${old.length ? '1 337 Mo' : '412 ko'} d’espace disque seront libérés.`, '', 120],
     ['Suppression de libmotivation0 (0.0.1-friday) ...', '', 260],
     ['Suppression de libweekend2 (2.0-1) ...', '', 260],
-    ['Suppression de linux-image-5.10.0-thursday (5.10.0-1) ...', '', 300],
-    [H(['✓ ', 'okc'], ['Motivation et week-end désinstallés.', 'dim']), '', 20],
-  ]);
+  ])) return;
+  if (old.length && !(await kernRemoveLines(job, old, purge))) return;
+  shellPrint(H(['✓ ', 'okc'], [`Motivation et week-end désinstallés.${old.includes(K_THU) ? ' Jeudi aussi : c’était la version qui marchait.' : ''}`, 'dim']));
+  if (old.includes(K_THU)) ach('jeudi');
 }
 function aptList(flags) {                         // apt list : une ligne par paquet, la version, la description, « installé » visible d'un coup d'œil
   shellPrint('En train de lister... Fait');
@@ -10167,7 +10442,7 @@ function fetchLines() {                          // neofetch / fastfetch : la vr
   const s = sysSample(), up = Math.floor(s.up), d = Math.floor(up / 86400), h = Math.floor(up % 86400 / 3600), m = Math.floor(up % 3600 / 60);
   const info = [
     tx(USER, 'org b') + '@' + tx('prod-01', 'org b'), esc('-'.repeat(USER.length + 8)),
-    ['OS', 'Vibian GNU/Linux 13 (friday) x86_64'], ['Host', `${part('mobo').n} (${pcDiag().host})`], ['Kernel', '6.11.0-friday'],
+    ['OS', 'Vibian GNU/Linux 13 (friday) x86_64'], ['Host', `${part('mobo').n} (${pcDiag().host})`], ['Kernel', KLOG.kv],
     ['Uptime', `${d ? d + ' days, ' : ''}${h} hours, ${m} mins`], ['Packages', `${2150 + installed.size} (dpkg), ${num(nmCount())} (npm)`],
     ['Shell', 'zsh 5.9'], ['DE', 'Plasma 6.2 (Wayland)'], ['Terminal', GAME], ['CPU', `${part('cpu').n} (${HW.threads}) @ ${(cpuMhz() / 1000).toFixed(3)}GHz`],
     ['GPU', part('gpu').n], ['Memory', `${Math.round(s.used)}MiB / ${Math.round(HW.mem)}MiB`], ['Disk (/)', part('disk').n],
@@ -12373,6 +12648,7 @@ function klogTick(dt) {                            // la vie du noyau, au hasard
   if (claudeOn && IDLE && mode === 'idle' && !FSM.ro && chance(dt / fsMtbf())) fsCrash();   // P94 : l'erreur EXT4, plus fréquente sur le vieux disque dur
   if (claudeOn && IDLE && mode === 'idle' && kGpuDrv(part('gpu')) === 'nvidia' && chance(dt / 7200)) modAgentClean();   // P95 : un agent « range » /etc/modprobe.d
   if (claudeOn && IDLE && mode === 'idle' && chance(dt / 10800)) sdAgentNpm();   // P96 : un agent réactive npm-ci-at-boot (désactivé, pas masqué)
+  if (claudeOn && IDLE && mode === 'idle' && aptUpgradable >= 2 && !installed.has(kPkg(K_NEW)) && modNetOk() && chance(dt / 14400)) kernAgentUpgrade();   // P97 : l'apt upgrade de l'agent, coupé par son délai
 }
 const kCtime = ms => { const d = new Date(ms); return `${['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'][d.getDay()]} ${MOIS[d.getMonth()]} ${String(d.getDate()).padStart(2)} ${d.toTimeString().slice(0, 8)} ${d.getFullYear()}`; };
 const DMESG_HELP = ['', 'Utilisation :', ' dmesg [options]', '', 'Afficher ou contrôler le tampon circulaire du noyau.', '', 'Options :',
@@ -23354,7 +23630,7 @@ function postBeep(n) {
   } catch { /* pas de son : le POST reste muet */ }
 }
 async function biosBoot(o = {}) {
-  if (Q.get('bios') === '0') { fsBoot(); o.during?.(); o.then?.(); return; }   // P94 : un démarrage, même sans écran
+  if (Q.get('bios') === '0') { kernNoScreen(); fsBoot(); o.during?.(); o.then?.(); return; }   // P94 : un démarrage, même sans écran (P97 : le noyau par défaut)
   booting = true;
   const el = biosEl;
   let skip = false, wake = null, prePost = true, postOn = false, wantSetup = false, modalKey = null, f1Setup = false;
@@ -23383,7 +23659,7 @@ async function biosBoot(o = {}) {
   // Une autre touche, ou un clic à côté, tant qu'on n'a rien choisi : passer le démarrage, comme avant.
   let kEdit = null;                                // « e » : le noyau et la ligne de commande modifiés (P86), jusqu'au prochain démarrage
   const K_UUID = '4242c0de-f41d-4a1e-b00b-5eed1e5f41d0', K_LIN = ['boot', 'noagents', 'recovery', 'thursday'];
-  const kArgs = go => `root=UUID=${K_UUID} ro ${go === 'recovery' ? 'recovery nomodeset dis_ucode_ldr' : 'quiet splash'} agents=${go === 'noagents' ? 'off' : 'yolo'} tests=off`;
+  const kArgs = go => `root=UUID=${K_UUID} ro ${go === 'recovery' || /^kr:/.test(go) ? 'recovery nomodeset dis_ucode_ldr' : 'quiet splash'} agents=${go === 'noagents' ? 'off' : 'yolo'} tests=off`;
   const grubMenu = () => skip ? Promise.resolve('boot') : new Promise(done => {
     kEdit = null;
     const st = ocSt(), nMt = st.mt || 0;
@@ -23394,11 +23670,7 @@ async function biosBoot(o = {}) {
       { t: `Memory test (memtest86+) : ${nMt ? `lancé ${nMt} fois, par vous` : 'personne ne l’a jamais lancé'}`, go: 'memtest' },
       { t: `Windows 11 (sur /dev/${fsWinPart()} : ${st.win ? 'il se met toujours à jour' : 'ne pas toucher, il fait des mises à jour'})`, go: 'windows' },
     ];
-    const ADV = [
-      { t: `Vibian GNU/Linux, avec Linux 6.11.0-friday`, go: 'boot' },
-      { t: 'Vibian GNU/Linux, avec Linux 6.11.0-friday (mode de dépannage)', go: 'recovery' },
-      { t: 'Vibian GNU/Linux, avec Linux 6.10.0-thursday (la version qui marchait)', go: 'thursday' },
-    ];
+    const ADV = kGrubAdv();                          // P97 : un noyau, son mode de dépannage ; du plus récent au plus ancien
     let menu = MAIN, sel = 0, touched = false, note = '', left = 3;
     el.innerHTML = '';
     hint();
@@ -23428,7 +23700,7 @@ async function biosBoot(o = {}) {
       else if (k === 'Enter') { touched = true; return choose(); }
       else if (k === 'e') {                       // modifier l'entrée : seulement celles qui démarrent Linux
         const en = menu[sel];
-        if (K_LIN.includes(en.go)) { touched = true; return editEntry(en); }
+        if (K_LIN.includes(en.go) || /^kr?:/.test(en.go)) { touched = true; return editEntry(en); }
         note = en.sub ? 'Options avancées est un sous-menu : Entrée pour y entrer, puis « e » sur une entrée.' : 'Rien à modifier d’utile ici : cette entrée ne démarre pas Linux.';
       }
       else if (k === 'c') note = 'grub> ls (hd0,msdos2)/backup : aucun fichier. La ligne de commande est retournée se coucher.';
@@ -23439,7 +23711,7 @@ async function biosBoot(o = {}) {
       draw();
     };
     function editEntry(en) {                       // « e » : le script de l'entrée ; Ctrl-x ou F10 : démarrer avec ; Échap : revenir au menu, sans rien garder
-      const back = modalKey, kv0 = en.go === 'thursday' ? '6.10.0-thursday' : '6.11.0-friday';
+      const back = modalKey, kv0 = kGoV(en.go);
       let txt = [`setparams '${en.t}'`, '', '\tload_video', '\tinsmod gzio', '\tif [ x$grub_platform = xxen ]; then insmod xzio; insmod lzopio; fi', '\tinsmod part_gpt', '\tinsmod ext2',
         `\tsearch --no-floppy --fs-uuid --set=root ${K_UUID}`, `\techo\t'Loading Linux ${kv0} ...'`, `\tlinux\t/boot/vmlinuz-${kv0} ${kArgs(en.go)}`,
         "\techo\t'Loading initial ramdisk ...'", `\tinitrd\t/boot/initrd.img-${kv0}`].join('\n');
@@ -23463,7 +23735,7 @@ async function biosBoot(o = {}) {
         if (k === 'esc') { box.onclick = null; modalKey = back; note = ''; draw(); return; }
         txt = ta.value;
         const L = txt.split('\n').map(l => l.trim()).find(l => /^linux\s/.test(l)), m = L && /^linux\s+(\S+)\s*(.*)$/.exec(L);
-        const v = /^\/boot\/vmlinuz-(6\.11\.0-friday|6\.10\.0-thursday)$/.exec(m?.[1] || '')?.[1];
+        const v0 = /^\/boot\/vmlinuz-(\S+)$/.exec(m?.[1] || '')?.[1], v = v0 && nodeAt(['boot', `vmlinuz-${v0}`]) && !nodeAt(['boot', `vmlinuz-${v0}`]).d ? v0 : '';   // P97 : tout noyau de /boot
         if (!v) {                                    // GRUB refuse, puis une touche : retour à l'éditeur
           err = true;
           box.innerHTML = '';
@@ -23698,13 +23970,11 @@ async function biosBoot(o = {}) {
       if (k !== 'system-summary' && !st.rw) { T.out('Continuing will remount your / filesystem in read/write mode and mount any other filesystem defined in /etc/fstab.'); st.rw = true; }
       const L = {
         clean: ['Reading package lists... Done', 'Building dependency tree... Done', 'apt-get clean: 412 MB freed.', ['(les agents les auront repris d’ici ce soir)', 'dim']],
-        dpkg: ['dpkg --configure -a: nothing to configure.', '0 upgraded, 0 newly installed, 0 to remove and 42 not upgraded.'],
+        dpkg: k !== 'dpkg' ? [] : kSt().half ? kernConfigureSync() : ['dpkg --configure -a: nothing to configure.', '0 upgraded, 0 newly installed, 0 to remove and 42 not upgraded.'],   // P97 : le noyau semi-installé
         fsck: k === 'fsck' ? fsRecFsck() : [],   // P94 : répare ce que l'erreur EXT4 a laissé
-        grub: ["Sourcing file `/etc/default/grub'", 'Generating grub configuration file ...', 'Found linux image: /boot/vmlinuz-6.11.0-friday', 'Found initrd image: /boot/initrd.img-6.11.0-friday',
-          'Found linux image: /boot/vmlinuz-6.10.0-thursday', 'Found initrd image: /boot/initrd.img-6.10.0-thursday', 'Found memtest86+x64 image: /boot/memtest86+x64.bin',
-          `Found Windows Boot Manager on /dev/${fsWinPart()}@/efi/Microsoft/Boot/bootmgfw.efi`, 'done'],
+        grub: k !== 'grub' ? [] : ["Sourcing file `/etc/default/grub'", ...kGrubUpdate(), 'done'],   // P97 : les noyaux de /boot
         network: ['Networking enabled.', ['(l’API répond ; les agents aussi, hélas)', 'dim']],
-        'system-summary': ['Disk usage:', `  /dev/${fsRoot()} (/): ${fsPct()}% used`, 'Package state:', '  0 broken packages', 'Network connectivity:', '  IP 192.168.1.42, gateway 192.168.1.1',
+        'system-summary': ['Disk usage:', `  /dev/${fsRoot()} (/): ${fsPct()}% used`, 'Package state:', `  ${kSt().half ? 1 : 0} broken packages`, 'Network connectivity:', '  IP 192.168.1.42, gateway 192.168.1.1',
           'Accounts:', '  root: locked', `  ${USER}: ${sudoConf().h ? 'password set' : 'no password set'}`],
       }[k];
       for (const l of L) { if (Array.isArray(l)) T.out(...l); else T.out(l); await wait(60, 1); }
@@ -23732,6 +24002,43 @@ async function biosBoot(o = {}) {
     T.out('(init, c’était ce shell : en sortir arrête tout. Un agent appuie sur Reset.)', 'dim');
     await wait(1100, 1);
     return 'reboot';
+  }
+  async function kernPanicStage(kv, kl) {          // P97 : GRUB ne trouve pas le noyau, ou pas son initramfs : sans lui, le noyau ne sait pas lire le disque
+    const st = kSt(), nov = !nodeAt(['boot', `vmlinuz-${kv}`]);
+    if (!nov) { st.pan = kv; fsSave?.(); }
+    add(esc(`error: file '/boot/${nov ? 'vmlinuz' : 'initrd.img'}-${kv}' not found.`), 'bi-fail');
+    if (nov) add('error: you need to load the kernel first.', 'bi-fail');
+    add('');
+    add('Press any key to continue...');
+    await wait(1500, 1);
+    if (!nov) {
+      el.innerHTML = '';
+      const T = (t, m, c = 'dim') => add(esc(t === '' ? m : `[${t.toFixed(6).padStart(12)}] ${m}`), c), why = 'VFS: Unable to mount root fs on unknown-block(0,0)';
+      for (const [t, m, c] of [[0, `Linux version ${kv} (vibe@buildd) (gcc (Vibian 14.2.0-19) 14.2.0, GNU ld (GNU Binutils for Vibian) 2.44) #1 SMP PREEMPT_DYNAMIC Vibian ${KERN[kv]?.[0] || kv}`],
+        [0, `Command line: BOOT_IMAGE=/boot/vmlinuz-${kv} ${kl}`], [0.000001, 'BIOS-provided physical RAM map:'], [0.512331, `Memory: ${part('ram').go * 1024 * 1024 - 412042}K/${part('ram').go * 1024 * 1024}K available`],
+        [1.204412, 'Freeing unused decrypted memory: 2028K'], [1.384203, 'Run /init as init process'], [1.384209, '  with arguments:'], [1.384210, '    /init'],
+        [1.401337, 'Kernel panic - not syncing: No working init found.  Try passing init= option to kernel.', 'skip'],
+        [1.841772, '/dev/root: Can\'t open blockdev'], [1.841790, `VFS: Cannot open root device "UUID=${K_UUID}" or unknown-block(0,0): error -6`],
+        [1.841802, 'Please append a correct "root=" boot option; here are the available partitions:'], [1.841810, 'List of all bdev filesystems:'], ['', ' ext3'], ['', ' ext2'], ['', ' ext4'], ['', ' vfat'], ['', ''],
+        [1.841884, `Kernel panic - not syncing: ${why}`, 'bi-fail'], [1.841902, `CPU: 0 UID: 0 PID: 1 Comm: swapper/0 Not tainted ${kv} #1`],
+        [1.841910, 'Hardware name: Vibe Coding Inc. prod-01/agents, BIOS 2026.11 11/20/2026'], [1.841915, 'Call Trace:'], [1.841916, ' <TASK>'], [1.841920, ' dump_stack_lvl+0x5d/0x80'],
+        [1.841925, ' panic+0x118/0x2e0'], [1.841930, ' mount_root_generic+0x1d6/0x2b0'], [1.841934, ' prepare_namespace+0x1e4/0x230'], [1.841938, ' kernel_init_freeable+0x2ff/0x340'],
+        [1.841941, ' kernel_init+0x1a/0x140'], [1.841944, ' ret_from_fork+0x34/0x50'], [1.841947, ' </TASK>'], [1.842011, 'Kernel Offset: 0x2a000000 from 0xffffffff81000000 (relocation range: 0xffffffff80000000-0xffffffffbfffffff)'],
+        [1.842020, `---[ end Kernel panic - not syncing: ${why} ]---`, 'bi-fail']]) {
+        if (c === 'skip') continue;
+        T(t, m, c || 'dim');
+        await wait(26, 1);
+      }
+      add('');
+      add(esc(`(Verr. Maj clignote. Le noyau ${kv} n’a pas d’initramfs : sans lui, pas de pilote pour le disque, pas de /. Une touche : Reset. Dans GRUB : Options avancées, un noyau plus ancien.)`), 'dim');
+    } else add('(une touche : Reset ; dans GRUB, Options avancées : un autre noyau)', 'dim');
+    await new Promise(res => {                     // le noyau ne fait plus rien : une touche, ou un clic, et c'est le bouton Reset
+      const go = () => { modalKey = null; el.onclick = null; res(); };
+      modalKey = e => { if (['Shift', 'Control', 'Alt', 'Meta', 'AltGraph'].includes(e.key)) return; e.preventDefault(); go(); };
+      el.onclick = go;
+    });
+    el.innerHTML = '';
+    await sleep(reducedMotion.matches ? 100 : 600);
   }
   async function rescueStage(rk, kl, kv) {         // → 'init' : le démarrage continue ; 'reboot' : tout recommence (GRUB oublie les modifications)
     const rw = kl.split(/\s+/).filter(x => x === 'ro' || x === 'rw').pop() === 'rw';
@@ -24036,14 +24343,21 @@ async function biosBoot(o = {}) {
   await sleep(reducedMotion.matches ? 100 : 700);   // et le PC redémarre
   }
   // 3. le noyau (celui de jeudi, si on l'a choisi dans les options avancées)
-  const kv = kEdit?.kv || (choice === 'thursday' ? '6.10.0-thursday' : '6.11.0-friday');
+  const kv = kEdit?.kv || kGoV(choice);             // P97 : le noyau par défaut est le plus récent du menu
   const kl = kEdit?.args ?? kArgs(choice), rk = rsKind(kl), na = /(^|\s)agents=off(\s|$)/.test(kl);   // P86 : ce que dit la ligne linux
   el.innerHTML = '';
   add(`Loading Linux ${kv} ...`);
   add('Loading initial ramdisk ...');
   await wait(320 * slow);
+  if (!nodeAt(['boot', `vmlinuz-${kv}`]) || !nodeAt(['boot', `initrd.img-${kv}`])) {   // P97 : pas de noyau, ou pas d'initramfs : GRUB prévient, le noyau panique
+    await kernPanicStage(kv, kl);
+    removeEventListener('keydown', skipper, true);
+    el.removeEventListener('pointerdown', skipper);
+    return biosBoot({ ...o, crash: undefined });
+  }
   const KB = klogNew(kv, kl, rk, true);                 // P91 : le même démarrage que dmesg (l'écran n'en montre qu'une partie)
   KLOG.next = KB; KLOG.kv = kv; KLOG.kl = kl;
+  kernBooted(kv);                                  // P97 : le nouveau noyau démarre enfin (le succès)
   for (const k of KB.filter(x => x.s)) {
     add(esc(`[${k.t.toFixed(6).padStart(12)}] ${k.m}`), 'dim');
     await wait(34 * slow);
