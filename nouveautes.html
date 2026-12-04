@@ -137,9 +137,9 @@ footer p + p { margin-top: .5em; }
   </nav>
 
   <div class="stats" role="list" aria-label="En chiffres">
-    <div role="listitem"><b>121</b><span>mises à jour</span></div>
-    <div role="listitem"><b>282 h 14</b><span>du premier au dernier commit</span></div>
-    <div role="listitem"><b>6 492 → 27 120</b><span>lignes dans index.html</span></div>
+    <div role="listitem"><b>122</b><span>mises à jour</span></div>
+    <div role="listitem"><b>283 h 18</b><span>du premier au dernier commit</span></div>
+    <div role="listitem"><b>6 492 → 27 339</b><span>lignes dans index.html</span></div>
     <div role="listitem"><b>0</b><span>ligne relue (stable)</span></div>
   </div>
   <p class="legend"><b class="p">+</b> ajouté · <b class="t">~</b> modifié · <b class="m">−</b> retiré</p>
@@ -147,6 +147,7 @@ footer p + p { margin-top: .5em; }
   <nav class="toc" aria-labelledby="toc-t">
     <h2 id="toc-t">Sommaire</h2>
     <ol>
+      <li><span class="n">#122</span><time datetime="2026-11-04T06:45">06 h 45</time><a href="#noyau">Les blagues du noyau : fork bomb, Alt+SysRq, /dev/urandom</a></li>
       <li><span class="n">#121</span><time datetime="2026-11-04T05:41">05 h 41</time><a href="#secu">La sécurité : groupes, ulimit, AppArmor, capabilities</a></li>
       <li><span class="n">#120</span><time datetime="2026-11-04T04:28">04 h 28</time><a href="#debug">Le débogage : strace, ltrace, lsof, ldd, coredumpctl, gdb</a></li>
       <li><span class="n">#119</span><time datetime="2026-11-04T02:34">02 h 34</time><a href="#kern">Les mises à jour du noyau : apt upgrade, redémarrage requis, GRUB, dpkg</a></li>
@@ -271,8 +272,23 @@ footer p + p { margin-top: .5em; }
     </ol>
   </nav>
 
-  <article class="maj latest" id="secu" aria-labelledby="t121">
-    <p class="meta"><span class="n">#121</span><span class="new">dernière</span><span class="v">alpha 0.121</span><time datetime="2026-11-04T05:41">04 nov. 2026 · 05 h 41</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/991c02e">991c02e</a><span>26 536 → 27 120 lignes</span></p>
+  <article class="maj latest" id="noyau" aria-labelledby="t122">
+    <p class="meta"><span class="n">#122</span><span class="new">dernière</span><span class="v">alpha 0.122</span><time datetime="2026-11-04T06:45">04 nov. 2026 · 06 h 45</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/01b3ea6">01b3ea6</a><span>27 120 → 27 339 lignes</span></p>
+    <h2 id="t122"><a href="#noyau">Les blagues du noyau : fork bomb, Alt+SysRq, /dev/urandom</a></h2>
+    <ul>
+      <li>La fork bomb : :(){ :|:& };: (ou bomb(){ bomb|bomb& };bomb). Chaque appel en lance deux ; le noyau refuse au plafond : ulimit -u (RLIMIT_NPROC, threads compris), sinon le TasksMax de user-1000.slice (33 % de threads-max, « cgroup: fork rejected by pids controller »). Plus de fork : seules les commandes internes marchent.</li>
+      <li>Contenue (ulimit -u 500) : ce terminal ne lance plus rien, les autres si. Sinon le PC gèle : tout se traîne, les agents s’arrêtent (spawn EAGAIN), l’OOM killer, le soft lockup. kill -9 %1 l’arrête d’un coup, tout le groupe ; un PID à la fois, elle se reforme.</li>
+      <li>Alt+ImprÉcran puis R E I S U B, au clavier : le masque kernel.sysrq (438) refuse E et I, « This sysrq operation is disabled. » ; S, U, B : le redémarrage. sudo sysctl kernel.sysrq=1 : E suffit. /proc/interrupts suit la bomb ; /proc/softirqs ; entropy_avail : 256.</li>
+      <li>/dev/full (toujours plein), /dev/lp0 (le groupe lp : « lp0 on fire », sans imprimante), cat /dev/urandom : ESC ( 0, les lettres deviennent des traits ; reset les remet, clear non ; cat -v montre les octets.</li>
+    </ul>
+    <blockquote>« « Une fork bomb ? C’est juste un script qui scale bien. » »<cite>l’agent, 06 h 45</cite></blockquote>
+    <div class="shots">
+      <figure><a href="assets/screen-noyau.png" title="Voir en grand"><img src="assets/screen-noyau.png" width="900" height="540" loading="lazy" alt="Le terminal : ulimit -u 500, puis :(){ :|:& };: — la tâche, le déluge de fork failed, l’indice ; ls ne se lance plus ; kill -9 %1 : tout le groupe tombe d’un coup."></a><figcaption>Désamorcée.</figcaption></figure>
+    </div>
+  </article>
+
+  <article class="maj" id="secu" aria-labelledby="t121">
+    <p class="meta"><span class="n">#121</span><span class="v">alpha 0.121</span><time datetime="2026-11-04T05:41">04 nov. 2026 · 05 h 41</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/991c02e">991c02e</a><span>26 536 → 27 120 lignes</span></p>
     <h2 id="t121"><a href="#secu">La sécurité : groupes, ulimit, AppArmor, capabilities</a></h2>
     <ul>
       <li>id et groups : la session, lue à la connexion ; id dev, getent group : /etc/group. sudo usermod -aG docker dev : il faut se reconnecter, ou newgrp docker. gpasswd, adduser et deluser, groupadd, groupdel.</li>
