@@ -2530,7 +2530,7 @@ const B = () => ri(2, 14);                       // delay between lines of a bur
 const H = (...parts) => ({ h: parts.map(p => Array.isArray(p) ? `<span class="${p[1]}">${esc(p[0])}</span>` : esc(p)).join('') });
 let capt = null, shIn = null, shErrs = 0;   // le shell : capt, la sortie d'une étape de tube (ou d'une redirection) gardée au lieu d'être affichée ; shIn, son entrée standard ; shErrs, les erreurs affichées (pour && et ||)
 
-const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.119', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
+const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.120', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
 /* réglages du joueur, gardés dans ce navigateur (la liste modulable SETTINGS est plus bas) */
 const PREFS_KEY = 'aidcs:prefs';
 const PREFS = (() => { try { const o = JSON.parse(localStorage.getItem(PREFS_KEY)); return o && typeof o === 'object' ? o : {}; } catch { return {}; } })();
@@ -3755,6 +3755,8 @@ const ACH = [
   { id: 'ctrlz', g: '⏸', n: 'Suspendu', d: 'Ctrl+Z sur une commande, puis fg pour la reprendre. Le contrôle des tâches, inventé pour csh, toujours là.', p: 4.4 },
   { id: 'noyau', g: '⎈', n: 'Le noyau d’avant', d: 'Le nouveau noyau panique au démarrage (pas d’initramfs) : démarrer l’ancien dans les options avancées de GRUB, sudo dpkg --configure -a, puis démarrer le nouveau.', p: 2.2 },
   { id: 'jeudi', g: '⌫', n: 'Plus de jeudi', d: 'apt autoremove a enlevé le noyau de jeudi, « la version qui marchait ».', p: .8, h: 1 },
+  { id: 'strace', g: '⌕', n: 'Pris la main dans le .env', d: 'sudo strace -p sur un agent : il relit .env, clés comprises, et l’envoie à son fournisseur. (ltrace aussi : getenv("AI_API_KEY").)', p: 1.4 },
+  { id: 'ptrace', g: '⏯', n: 'Arrêt sur image', d: 'S’attacher à un agent avec gdb -p : il s’arrête au milieu d’une phrase (état t). detach le relâche.', p: .7, h: 1 },
   { id: 'blame', g: '⏱', n: 'Le coupable', d: 'systemd-analyze blame : npm ci, à chaque démarrage. Désactivé (masqué, c’est mieux : un agent le réactive), redémarré, mesuré.', p: .9 },
   { id: 'veille', g: '☾', n: 'Bonne nuit', d: 'Mettre prod-01 en veille malgré le verrou de l’agent (systemctl suspend -i). Il finissait un refactor.', p: 1.6, h: 1 },
   { id: 'debranche', g: '⏚', n: 'Débranché', d: 'Décharger le pilote de la carte réseau pendant que les agents travaillent : plus d’API, plus de tokens, plus un bruit.', p: 2.2, h: 1 },
@@ -5880,6 +5882,22 @@ const MAN = {
   mkfs: ['mkfs [-t TYPE] PÉRIPHÉRIQUE · mkfs.ext4 · mkfs.vfat', [['-t TYPE', 'ext4, vfat, ntfs (ext2 par défaut)'], ['-L NOM', 'l’étiquette'], ['-F', 'ne rien demander']],
     'Crée un système de fichiers vide, donc efface celui d’avant. Refuse ce qui est monté. Relisez le nom du périphérique deux fois : lsblk avant.', 'lsblk(8), fdisk(8), fsck(8)'],
   stat: ['stat [-L] FICHIER…', [['-L', 'suivre les liens symboliques']], 'L’inode, le nombre de liens, les droits en octal (4755 : setuid, 1777 : sticky), les dates.', 'ls(1), ln(1), chmod(1)'],
+  strace: ['strace [-c] [-f] [-tt] [-s N] [-e trace=…] [-o FICHIER] COMMANDE | -p PID', [['-p PID', 's’attacher à un processus qui tourne (sudo : kernel.yama.ptrace_scope = 1)'],
+    ['-e trace=openat,read', 'ne garder que ces appels (ou %file, %network, %process, %memory, %desc)'], ['-c', 'le tableau : combien d’appels, combien d’erreurs'],
+    ['-s N', 'la longueur des chaînes (32 par défaut ; -s 200 pour voir les clés en entier)'], ['-o FICHIER', 'la trace dans un fichier'], ['-tt', 'l’heure de chaque appel']],
+    'Les appels système d’un programme : ce qu’il ouvre, lit, écrit, envoie. Sa sortie s’y mêle (write(1, …) = N). La trace part sur stderr : strace ls 2>&1 | grep openat. Sur un agent, sudo strace -p PID : il relit .env.', 'ltrace(1), lsof(8), gdb(1)'],
+  ltrace: ['ltrace [-c] [-s N] [-e FONCTION] COMMANDE | -p PID', [['-p PID', 's’attacher à un processus (sudo)'], ['-e getenv', 'ne garder que cette fonction'], ['-c', 'le tableau'], ['-s N', 'la longueur des chaînes']],
+    'Les appels de bibliothèque d’un programme : getenv, malloc, SSL_write… Sur un agent : getenv("AI_API_KEY"), à chaque requête.', 'strace(1), ldd(1)'],
+  lsof: ['lsof [-i [46][tcp|udp][@hôte][:port]] [-p PID] [-u UTILISATEUR] [-c COMMANDE] [-t] [-a] [-n] [-P] [+D DOSSIER] [+L1] [FICHIER…]', [['-i :3000', 'qui écoute (ou parle) sur ce port'],
+    ['-iTCP -sTCP:LISTEN', 'les ports en écoute'], ['-p PID', 'les fichiers d’un processus'], ['-t', 'seulement les PID'], ['-a', 'ET au lieu de OU entre les sélections'], ['+L1', 'les fichiers supprimés, encore ouverts'],
+    ['-n -P', 'les adresses et les ports en chiffres']], 'Les fichiers ouverts : tout est fichier, les sockets aussi. Sans sudo, les processus des autres restent « Permission denied ».', 'ss(8), strace(1)'],
+  ldd: ['ldd FICHIER…', [['--version', 'la version de la glibc']], 'Les bibliothèques partagées qu’un binaire charge, et où le chargeur les trouve. « => not found » : celle qui manque.', 'ld.so(8), strace(1)'],
+  coredumpctl: ['coredumpctl [list|info|dump|gdb] [PID|NOM|CHEMIN] [-1] [-r] [-o FICHIER]', [['list', 'les core dumps (present : le fichier est là ; missing : effacé)'], ['info PID', 'le détail, avec la pile au moment du crash'],
+    ['dump PID -o FICHIER', 'extraire le core dump'], ['gdb PID', 'l’ouvrir dans gdb (sudo apt install gdb)']],
+    'Les plantages gardés par systemd-coredump (kernel.core_pattern) : chaque segfault du journal du noyau a le sien, tant qu’un agent ne les efface pas.', 'gdb(1), dmesg(1), sysctl(8)'],
+  gdb: ['gdb [-q] [-batch] [-ex CMD] [-p PID | PROGRAMME [CORE|PID]]', [['-p PID', 's’attacher : le processus s’arrête (état t) jusqu’à detach'], ['bt', 'la pile'], ['info registers', 'les registres (rdi à 0 : le pointeur nul)'],
+    ['p (char*)getenv("AI_API_KEY")', 'lire la mémoire du processus'], ['x/5i $pc', 'les instructions'], ['continue, Ctrl+C', 'le laisser repartir, puis l’arrêter'], ['detach, kill, quit', 'le relâcher, le tuer, sortir']],
+    'Le débogueur GNU. Sans symboles de débogage (Debian les range à part), on voit surtout des ?? ; debuginfod n’y change rien ici.', 'coredumpctl(1), strace(1)'],
   uname: ['uname [-a] [-r] [-s] [-n] [-v] [-m] [-o]', [['-r', 'la version du noyau qui tourne (pas forcément le dernier installé)'], ['-a', 'tout : noyau, hôte, version, date, machine'], ['-v', 'la date de compilation']],
     'Le noyau qui tourne. Après apt upgrade, uname -r donne toujours l’ancien : le nouveau attend un redémarrage (/var/run/reboot-required).', 'dpkg(1), update-grub(8)'],
   dpkg: ['dpkg [-l [MOTIF]] [-s PAQUET] [-L PAQUET] [--configure -a]', [['-l', 'les paquets : ii installé, rc enlevé (sa configuration reste), iF semi-installé'], ['-s', 'l’état d’un paquet'], ['-L', 'ses fichiers'],
@@ -5922,7 +5940,7 @@ const MAN_D = { ls: 'lister le contenu d’un dossier', cd: 'changer de dossier'
   proc: 'le pseudo-système de fichiers des processus et du noyau', nohup: 'lancer une commande insensible aux déconnexions (SIGHUP)',
   nice: 'lancer un programme avec une priorité modifiée', renice: 'modifier la priorité des processus en cours', jobs: 'le contrôle des tâches de zsh : &, Ctrl+Z, fg, bg',
   mount: 'monter un système de fichiers', umount: 'démonter un système de fichiers', df: 'l’espace (et les i-nœuds) des systèmes de fichiers', ln: 'créer des liens entre fichiers',
-  lsblk: 'lister les périphériques de stockage', systemctl: 'contrôler systemd et les services', uname: 'afficher le noyau qui tourne', dpkg: 'gestionnaire de paquets Debian', 'update-grub': 'régénérer le menu de GRUB', journalctl: 'interroger le journal de systemd', 'systemd-analyze': 'analyser le démarrage',
+  lsblk: 'lister les périphériques de stockage', systemctl: 'contrôler systemd et les services', uname: 'afficher le noyau qui tourne', strace: 'tracer les appels système', ltrace: 'tracer les appels de bibliothèque', lsof: 'lister les fichiers ouverts', ldd: 'afficher les bibliothèques partagées', coredumpctl: 'lister et ouvrir les core dumps', gdb: 'le débogueur GNU', dpkg: 'gestionnaire de paquets Debian', 'update-grub': 'régénérer le menu de GRUB', journalctl: 'interroger le journal de systemd', 'systemd-analyze': 'analyser le démarrage',
   'systemd-inhibit': 'les verrous de veille et d’arrêt', lsmod: 'lister les modules du noyau chargés', modprobe: 'charger ou décharger un module et ses dépendances', rmmod: 'décharger un module du noyau',
   insmod: 'insérer un module (sans ses dépendances)', modinfo: 'les informations d’un module', lspci: 'lister les périphériques PCI', lsusb: 'lister les périphériques USB', dkms: 'les modules construits hors du noyau', fsck: 'vérifier et réparer un système de fichiers', mkfs: 'créer un système de fichiers', stat: 'afficher l’état d’un fichier : inode, liens, droits' };   // la ligne NOM des pages écrites ; pour les autres commandes, c'est l'aide qui parle
 function manIndex() {                               // la description de chaque commande, tirée de l'aide : l'étiquette orange, puis le texte
@@ -6238,6 +6256,7 @@ const PRE_HELP_LINES = () => [
   [H(['  df · mount · ln   ', 'org'], 'les disques : df -h, df -i (les i-nœuds), lsblk, sudo mount, umount, sudo fdisk -l, fsck, ln -s, stat, chmod u+s'), '', 20],
   [H(['  lsmod · lspci     ', 'org'], 'les pilotes : lsmod, modinfo, sudo modprobe, sudo rmmod, lspci -k, lsusb, dkms status, nvidia-smi'), '', 20],
   [H(['  uname · dpkg      ', 'org'], 'le noyau : uname -r, sudo apt upgrade (un nouveau noyau, redémarrage requis), dpkg -l \'linux-image*\', update-grub, apt autoremove'), '', 20],
+  [H(['  strace · lsof     ', 'org'], 'le débogage : strace ls, sudo strace -p PID (un agent relit .env), ltrace, lsof -i :3000, ldd /bin/ls, coredumpctl, gdb -p PID'), '', 20],
   [H(['  systemctl         ', 'org'], 'les services : systemctl status, --failed, sudo systemctl restart, enable, mask ; journalctl -b, -k, -u, -f ; systemd-analyze blame'), '', 20],
   [H(['  ping · ip a · ss  ', 'org'], 'le réseau : ping, ip a, ip r, ss -tulpn, traceroute, nmap, nc -zv, sudo ufw status, curl ifconfig.me'), '', 20],
   [H(['  xfce · startx     ', 'org'], 'bureau Xfce : fenêtres, menu, fichiers (thunar), éditeur (mousepad), PDF (atril), navigateur (firefaux), succès (steam), musique (vlc)'), '', 20],
@@ -6272,6 +6291,7 @@ const HELP_LINES = () => !claudeOn ? PRE_HELP_LINES() : [
   [H(['  lsblk · mount    ', 'org'], 'les disques : la clé USB du parking (sudo mount), df -i (node_modules), ln -s ; / en lecture seule : dmesg, puis reboot'), '', 20],
   [H(['  lsmod · rmmod    ', 'org'], 'les pilotes : rmmod r8169 coupe le réseau (et les agents) ; nouveau contre nvidia : /etc/modprobe.d, update-initramfs'), '', 20],
   [H(['  apt autoremove   ', 'org'], 'les vieux noyaux ; si le nouveau ne démarre plus : GRUB, Options avancées, l’ancien, puis sudo dpkg --configure -a'), '', 20],
+  [H(['  strace · gdb     ', 'org'], 'un agent de près : sudo strace -p PID (il relit .env), sudo gdb -p PID (il s’arrête, état t), lsof -p PID, coredumpctl (ses plantages)'), '', 20],
   [H(['  systemd-analyze  ', 'org'], 'le démarrage : blame (npm ci, à chaque fois), puis disable ou mask ; systemctl suspend (le verrou de l’agent)'), '', 20],
   [H(['  reboot           ', 'org'], 'redémarrer (les agents repartent) · DEL pendant le POST : le BIOS, l’overclocking'), '', 20],
   ...(IDLE ? [[H(['  store · B        ', 'org'], 'agents, orchestrateur, modèles, skills, plateformes, matériel · la barre shippe toute seule'), '', 20],
@@ -6544,7 +6564,11 @@ function buildFS() {
       passwd: mkF(USER_TEXT.passwd(USER), { crit: 1 }),
       ssh: mkD({ sshd_config: mkF('PermitRootLogin yes   # un agent a dit que c’était plus simple\nPasswordAuthentication yes') }),
       sudoers: mkF(USER_TEXT.sudoers(USER)),
-      'sysctl.d': mkD({ '99-agents.conf': mkF('# Ajouté par un agent (PR #418, « perf: optimiser le noyau »), mergé un vendredi à 18 h 47.\n'
+      'sysctl.d': mkD({ '10-ptrace.conf': mkF('# ptrace sert au débogage (gdb -p, strace -p) : un processus peut lire la mémoire d’un autre du même\n'
+        + '# utilisateur, ses clés, ses jetons, ses connexions ssh.\n#\n# 0 : tout processus du même utilisateur. 1 : ses descendants seulement (« gdb programme »\n'
+        + '# et « strace -f programme » marchent, « gdb -p PID » non). root (CAP_SYS_PTRACE) passe outre :\n# « sudo strace -p PID » marche toujours. 2 : root seulement. 3 : plus personne.\n'
+        + 'kernel.yama.ptrace_scope = 1'),
+        '99-agents.conf': mkF('# Ajouté par un agent (PR #418, « perf: optimiser le noyau »), mergé un vendredi à 18 h 47.\n'
         + '# « Cannot allocate memory » : réglé.\nvm.overcommit_memory = 1\n# « Pour que le swap serve à quelque chose. »\nvm.swappiness = 100') }),
     }, { crit: 1 }),
     home: mkD({ [USER]: mkD({
@@ -6580,7 +6604,7 @@ function buildFS() {
     tmp: mkD({ 'agent-7-scratch': mkD({ 'plan.md': mkF('1. Tout réécrire en Rust\n2. ???\n3. Profit') }), 'vibe-coding.lock': mkF('') }, { mt: ago(0, 1) }),
     usr: mkD({
       bin: mkD(bins(['atop', 'atril', 'cargo', 'curl', 'docker', 'git', 'go', 'htop', 'kubectl', 'make', 'mousepad', 'nano', 'nice', 'node', 'nohup', 'npm', 'npx', 'psql', 'python3', 'renice', 'ssh',
-        'steam', 'sudo', 'terraform', 'thunar', 'tree', 'vim', 'df', 'findmnt', 'ln', 'lsblk', 'mount', 'passwd', 'readlink', 'realpath', 'stat', 'su', 'udisksctl', 'umount', 'unlink', 'lspci', 'lsusb', 'dkms', 'nvidia-smi', 'systemctl', 'journalctl', 'systemd-analyze', 'systemd-inhibit', 'uname', 'dpkg', 'update-grub']), { crit: 1, deep: 1 }),
+        'steam', 'sudo', 'terraform', 'thunar', 'tree', 'vim', 'df', 'findmnt', 'ln', 'lsblk', 'mount', 'passwd', 'readlink', 'realpath', 'stat', 'su', 'udisksctl', 'umount', 'unlink', 'lspci', 'lsusb', 'dkms', 'nvidia-smi', 'systemctl', 'journalctl', 'systemd-analyze', 'systemd-inhibit', 'uname', 'dpkg', 'update-grub', 'lsof', 'ldd', 'coredumpctl']), { crit: 1, deep: 1 }),
       include: mkD({ 'stdio.h': mkF('', { code: 1 }) }),
       lib: mkD({ node_modules: mkD({ npm: mkD() }), python3: mkD(), systemd: mkD() }, { crit: 1, deep: 1 }),
       local: mkD({ bin: mkD() }),
@@ -6601,7 +6625,7 @@ function buildFS() {
 /* le disque est persistant : fichiers, dossiers, paquets apt et dépendances npm se sauvegardent avec la partie, sous une clé à part,
    réécrite seulement quand quelque chose a changé (rien en mode libre). Un système cassé y reste cassé (P81) : au démarrage, kernel panic ; la restauration continue (ou J : jeudi).
    FS_VER : à augmenter quand buildFS() gagne des fichiers, pour qu'ils rejoignent les disques déjà sauvegardés. */
-const FS_KEY = SAVE_KEY + ':fs', FS_VER = 2;   // 2 : P97, le noyau de jeudi dans /boot, /var/run
+const FS_KEY = SAVE_KEY + ':fs', FS_VER = 3;   // 2 : P97, le noyau de jeudi dans /boot, /var/run ; 3 : P98, lsof, ldd, coredumpctl, 10-ptrace.conf
 const FS_SAVE = (() => {
   if (!IDLE) return null;
   try { const o = JSON.parse(localStorage.getItem(FS_KEY)); return o?.root?.d === 1 && o.root.k?.home?.d === 1 ? o : null; } catch { return null; }
@@ -7151,6 +7175,1223 @@ function cmdTrashEmpty() {
   if (!trashKeys().length) return shellPrint(H(['(la corbeille était déjà vide)', 'dim']));
   shellPrint(H(['✓ ', 'okc'], trashEmptyMsg(trashEmpty())));
 }
+/* ---------- P98 : le débogage ----------
+   strace : les appels système d'une commande (sa sortie s'y mêle, write(1, …) = N, comme dans un vrai terminal) ou d'un processus déjà lancé
+   (-p : l'agent relit .env par son descripteur 4 et l'envoie au fournisseur) ; ltrace : les appels de bibliothèque (getenv("AI_API_KEY")) ;
+   lsof : les fichiers ouverts, les sockets ; ldd : les bibliothèques d'un binaire ; coredumpctl : un core dump par segfault du journal du
+   noyau ; gdb : s'attacher (le processus s'arrête, état t), lire un core dump. ptrace : kernel.yama.ptrace_scope = 1, il faut sudo pour un
+   processus qu'on n'a pas lancé soi-même ; un seul traceur à la fois (TracerPid). */
+const DBG_LIB = {
+  ls: ['libselinux.so.1', 'libc.so.6', 'libpcre2-8.so.0'], cat: ['libc.so.6'], grep: ['libpcre2-8.so.0', 'libc.so.6'], bash: ['libtinfo.so.6', 'libc.so.6'],
+  zsh: ['libcap.so.2', 'libtinfo.so.6', 'libm.so.6', 'libc.so.6'], node: ['libnode.so.115', 'libuv.so.1', 'libcrypto.so.3', 'libssl.so.3', 'libstdc++.so.6', 'libm.so.6', 'libgcc_s.so.1', 'libc.so.6'],
+  'python3.13': ['libm.so.6', 'libz.so.1', 'libexpat.so.1', 'libc.so.6'], curl: ['libcurl.so.4', 'libz.so.1', 'libssl.so.3', 'libcrypto.so.3', 'libc.so.6'],
+  ssh: ['libcrypto.so.3', 'libz.so.1', 'libgssapi_krb5.so.2', 'libc.so.6'], sshd: ['libcrypt.so.1', 'libpam.so.0', 'libsystemd.so.0', 'libcrypto.so.3', 'libz.so.1', 'libc.so.6'],
+  nginx: ['libcrypt.so.1', 'libpcre2-8.so.0', 'libssl.so.3', 'libcrypto.so.3', 'libz.so.1', 'libc.so.6'], htop: ['libncursesw.so.6', 'libtinfo.so.6', 'libm.so.6', 'libc.so.6'],
+  tmux: ['libutempter.so.0', 'libevent_core-2.1.so.7', 'libtinfo.so.6', 'libc.so.6'], vim: ['libm.so.6', 'libtinfo.so.6', 'libselinux.so.1', 'libacl.so.1', 'libgpm.so.2', 'libsodium.so.23', 'libc.so.6'],
+  sudo: ['libaudit.so.1', 'libselinux.so.1', 'libc.so.6'], git: ['libpcre2-8.so.0', 'libz.so.1', 'libc.so.6'], postgres: ['libssl.so.3', 'libcrypto.so.3', 'libicuuc.so.76', 'libsystemd.so.0', 'libc.so.6'],
+  systemd: ['libsystemd-shared-256.so', 'libseccomp.so.2', 'libselinux.so.1', 'libmount.so.1', 'libc.so.6'], codex: ['libssl.so.3', 'libcrypto.so.3', 'libgcc_s.so.1', 'libc.so.6'],
+  moon: ['libssl.so.3', 'libcrypto.so.3', 'libgcc_s.so.1', 'libc.so.6'], firefaux: ['libxul.so', 'libgtk-3.so.0', 'libX11.so.6', 'libstdc++.so.6', 'libc.so.6'],
+  strace: ['libdw.so.1', 'libunwind-ptrace.so.0', 'libc.so.6'], gdb: ['libpython3.13.so.1.0', 'libreadline.so.8', 'libdebuginfod.so.1', 'libstdc++.so.6', 'libc.so.6'],
+};
+let DBG_KNOWN = null;
+const dbgFake = n => {                               // un binaire de /usr/bin que Vibian ne simule pas : il lui manque libmotivation.so.0 (BIN_FAIL)
+  DBG_KNOWN ||= new Set([...COMPLETE_CMDS, ...Object.keys(FS_CMDS), ...Object.keys(TEXT_CMDS), ...Object.keys(TOYS), ...Object.keys(MAN), ...Object.keys(PKG_CMDS), ...Object.keys(DBG_LIB), ...Object.keys(PROC_EXE), ...ST_SCREEN, ...ST_AGENTS]);
+  return !DBG_KNOWN.has(n) && !!nodeAt(['usr', 'bin', n])?.x;
+};
+const dbgLibs = n => dbgFake(n) ? ['libmotivation.so.0', 'libc.so.6'] : DBG_LIB[n] || ['libc.so.6'];   // python3, docker, make… : BIN_FAIL, la bibliothèque manque
+const DBG_LIBC = new Set(['getenv', 'write', 'read', 'malloc', 'free', 'open', 'openat', 'close', 'epoll_wait', 'puts', 'printf', 'strlen', 'exit', 'abort', 'getpid', 'sleep', 'system']);
+const dbgSeed = x => [...String(x)].reduce((a, c) => (Math.imul(a, 31) + c.charCodeAt(0)) >>> 0, 7);
+const dbgH = (seed, n) => { let x = (Math.imul(dbgSeed(seed), 2654435761) + 977) >>> 0, t = ''; while (t.length < n) { x = (Math.imul(x, 1103515245) + 12345) >>> 0; t += ((x >>> 16) & 15).toString(16); } return t; };
+function dbgStr(t, n = 32) {                         // une chaîne vue par strace : les octets, échappés (\n, \33, \303\251), coupée à n octets (...)
+  const B = typeof t === 'string' ? new TextEncoder().encode(t) : t, E = { 9: '\\t', 10: '\\n', 13: '\\r', 34: '\\"', 92: '\\\\' }, m = Math.min(n, B.length);
+  let r = '';
+  for (let i = 0; i < m; i++) {
+    const b = B[i];
+    if (E[b]) r += E[b];
+    else if (b >= 32 && b < 127) r += String.fromCharCode(b);
+    else { const o = b.toString(8), nx = B[i + 1]; r += '\\' + (i + 1 < m && nx >= 48 && nx <= 57 ? o.padStart(3, '0') : o); }
+  }
+  return `"${r}"${B.length > n ? '...' : ''}`;
+}
+const dbgPath = x => dbgStr(x, 4096);              // un chemin : strace l'affiche en entier, -s ne compte que pour les données
+const dbgCol = (c, r, col = 40) => `${c}${' '.repeat(Math.max(1, col - c.length))}= ${r}`;
+const dbgBytes = t => new TextEncoder().encode(t).length;
+const DBG_ELF = (() => { const B = new Uint8Array(832); B.set([127, 69, 76, 70, 2, 1, 1, 3, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 62, 0, 1]); return B; })();
+const dbgBin8 = (seed, n) => Uint8Array.from({ length: n }, (_, k) => parseInt(dbgH(seed + ':' + k, 2), 16));
+const dbgSz = x => x && typeof x === 'object' ? (x.sz ?? dbgBytes(x.t || '')) : 40000 + dbgSeed(x) % 4000000;
+const dbgIno = x => String(100000 + dbgSeed(x) % 3900000);
+const dbgQ = x => /\s/.test(x) ? (x.includes("'") ? `"${x}"` : `'${x}'`) : x;
+const ST_SCREEN = new Set(['vim', 'vi', 'nano', 'htop', 'top', 'atop', 'btop', 'tmux', 'less', 'more', 'man', 'watch', 'cmatrix', 'sl', 'hollywood', 'firefaux', 'emacs', 'mc', 'gdb', 'ssh',
+  'su', 'passwd', 'fdisk', 'blunderbird', 'steam', 'vlc', 'xfce', 'startx', 'startxfce4', 'strace', 'ltrace']);
+const ST_AGENTS = new Set(['claude', 'vibe', 'mistral', 'codex', 'moon']);
+const DBG_BUILTIN = new Set(['cd', 'export', 'alias', 'unalias', 'source', 'history', 'jobs', 'fg', 'bg', 'exit', 'unset', 'set', 'type', 'wait', 'disown', 'umask', 'ulimit']);
+const DBG_COREUTILS = new Set(['ls', 'cat', 'head', 'tail', 'wc', 'sort', 'uniq', 'echo', 'pwd', 'touch', 'mkdir', 'rm', 'rmdir', 'cp', 'mv', 'ln', 'stat', 'df', 'du', 'date', 'whoami', 'id',
+  'uname', 'chmod', 'sleep', 'tee', 'cut', 'tr', 'readlink', 'realpath', 'yes', 'true', 'false', 'env', 'printenv', 'basename', 'dirname', 'unlink']);
+const DBG_API = { claude: 'api.anthropic.com', codex: 'api.openai.com', mistral: 'api.mistral.ai', moon: 'api.realmoon.ai' };
+const DBG_SPIN = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'];
+const DBG_CLASS = {
+  file: ['open', 'openat', 'stat', 'newfstatat', 'statx', 'access', 'faccessat2', 'execve', 'unlinkat', 'mkdir', 'readlink', 'getcwd', 'chdir', 'utimensat', 'inotify_add_watch'],
+  desc: ['read', 'write', 'writev', 'close', 'fstat', 'lseek', 'pread64', 'getdents64', 'ioctl', 'mmap', 'epoll_wait', 'pselect6', 'ppoll', 'fadvise64', 'utimensat', 'openat', 'fcntl'],
+  network: ['socket', 'connect', 'accept4', 'sendto', 'recvfrom', 'sendmsg', 'recvmsg', 'getsockopt', 'setsockopt'],
+  process: ['execve', 'exit_group', 'clone3', 'wait4', 'kill'], memory: ['brk', 'mmap', 'mprotect', 'munmap', 'madvise'], signal: ['rt_sigaction', 'rt_sigprocmask', 'kill'],
+};
+DBG_CLASS.net = DBG_CLASS.network;
+const DBG_SYS = new Set([...Object.values(DBG_CLASS).flat(), 'arch_prctl', 'set_tid_address', 'set_robust_list', 'rseq', 'prlimit64', 'getrandom', 'futex', 'restart_syscall', 'clock_nanosleep',
+  'nanosleep', 'uname', 'geteuid', 'getuid', 'getgid', 'getegid', 'getpid', 'sched_yield', 'statfs', 'sysinfo', 'dup2', 'pipe2', 'select', 'poll', 'epoll_ctl', 'epoll_pwait', 'mremap']);
+function dbgBin(w) {                                 // le chemin du programme d'une commande ; '' : introuvable (un builtin de zsh, une faute de frappe)
+  if (w.includes('/')) { const g = resolvePath(w), n = nodeAt(g); return n && !n.d && n.x ? absPath(g) : ''; }
+  for (const d of [['usr', 'local', 'bin'], ['usr', 'bin'], ['bin'], ['usr', 'sbin'], ['sbin']]) { const n = nodeAt([...d, w]); if (n && !n.d && n.x) return '/' + [...d, w].join('/'); }
+  return '';
+}
+const dbgKind = p => p.pgid === 0 && p.pid !== 1 ? 'kern' : p.pid === 1 ? 'init' : p.k === 'lead' || /^ag\d/.test(p.k) ? 'agent' : /node --watch api\/src\/server/.test(p.c || '') ? 'dev'
+  : p.k === 'api' ? 'api' : p.k === 'pg' ? 'pg' : /^nginx/.test(p.k) ? 'nginx' : p.k === 'zsh' || p.k.startsWith('term-') ? 'zsh' : p.k === 'miner' ? 'miner' : p.k === 'sshd' ? 'sshd'
+  : p.cpu >= 30 ? 'busy' : 'idle';
+function dbgPtrace(p, sudo) {                        // '' : ptrace le permet ; sinon pourquoi pas (EPERM)
+  const sc = +sctlGet('kernel.yama.ptrace_scope') || 0, st = MON.procs.get(p.k);
+  if (p.pgid === 0 && p.pid !== 1) return 'kern';
+  if (p.s === 'Z') return 'zombie';
+  if (st?.tr) return 'traced';
+  if (sc >= 3) return 'scope3';
+  if (sudo) return '';
+  if (p.u !== USER) return 'other';
+  return sc >= 1 ? 'scope' : '';
+}
+function dbgHint(p, why, who) {                      // pourquoi ptrace a refusé, et quoi faire
+  const c = `sudo ${who} -p ${p.pid}`, sc = sctlGet('kernel.yama.ptrace_scope');
+  if (why === 'scope') return shellPrint(H([`(kernel.yama.ptrace_scope = ${sc} : on ne s’attache qu’à ses propres descendants. `, 'dim'], [c, 'org'], [', ou ', 'dim'], ['sudo sysctl kernel.yama.ptrace_scope=0', 'org'], [')', 'dim']));
+  if (why === 'other') return shellPrint(H([`(PID ${p.pid} appartient à ${p.u} : `, 'dim'], [c, 'org'], [')', 'dim']));
+  const t = { kern: `(PID ${p.pid} est un fil du noyau : pas d’espace utilisateur à tracer)`, zombie: `(PID ${p.pid} est un zombie : déjà mort, il attend que son parent le ramasse)`,
+    traced: `(PID ${p.pid} est déjà tracé, et un processus n’a qu’un traceur : TracerPid dans /proc/${p.pid}/status)`, scope3: '(kernel.yama.ptrace_scope = 3 : plus personne ne s’attache, root non plus, jusqu’au redémarrage)' }[why];
+  if (t) shellPrint(H([t, 'dim']));
+}
+function dbgPause() {                                // tous les agents arrêtés (gdb, SIGSTOP) : la partie s'arrête ; l'un repart : elle reprend
+  const live = psRows().filter(q => /^ag\d/.test(q.k) && q.s !== 'Z');
+  if (live.length && live.every(q => /^[Tt]$/.test(q.s))) { if (!paused) { togglePause(); MON.sigPause = true; } }
+  else if (paused && MON.sigPause) { MON.sigPause = false; togglePause(); }
+}
+
+/* strace, ltrace : les options, les lignes */
+const STRACE_HELP = ['Usage: strace [-ACdffhikqqrtttTvVwxxyyzZ] [-I N] [-b execve] [-e EXPR]...', '              [-a COLUMN] [-o FILE] [-s STRSIZE] [-X FORMAT] [-O OVERHEAD]',
+  '              [-S SORTBY] [-P PATH]... [-p PID]... [-U COLUMNS] [--seccomp-bpf]', '              { -p PID | [-DDD] [-E VAR=VAL]... [-u USERNAME] PROG [ARGS] }', '',
+  'Output format:', '  -s STRSIZE, --string-limit=STRSIZE', '                 limit length of print strings to STRSIZE chars (default 32)', '  -t, --absolute-timestamps',
+  '                 print absolute timestamp (-tt : with usecs, -ttt : since the epoch)', '', 'Statistics:', '  -c, --summary-only', '                 count time, calls, and errors for each syscall and report summary', '',
+  'Filtering:', '  -e trace=[!]{[?]SYSCALL[@64|@32|@x32]|[?]/REGEX|GROUP|all|none},', '                 trace only specified syscalls (groups : %file, %desc, %network, %process, %memory, %signal)', '',
+  'Tracing:', '  -f, --follow-forks', '                 follow forks', '  -p PID, --attach=PID', '                 trace process with process id PID, may be repeated', '',
+  'Miscellaneous:', '  -o FILE, --output=FILE', '                 send trace output to FILE instead of stderr', '  -h, --help     print help message', '  -V, --version  print version'];
+const LTRACE_HELP = ['Usage: ltrace [option ...] [command [arg ...]]', 'Trace library calls of a given program.', '', '  -c                  count time and calls, and report a summary on exit.',
+  '  -e FILTER           modify which library calls to trace.', '  -f                  trace children (fork() and clone()).', '  -o, --output=FILENAME write the trace output to file with given name.',
+  '  -p PID              attach to the process with the process ID pid.', '  -s STRSIZE          specify the maximum string size to print.', '  -t, -tt, -ttt       print absolute timestamps.',
+  '  -h, --help          display this help and exit.', '  -V, --version       output version information and exit.', '', 'Report bugs to ltrace-devel@lists.alioth.debian.org'];
+function dbgOpts(a, who) {                           // strace, ltrace : les options, puis la commande → { o, w } ; { err } ; { help } ; { ver }
+  const lt = who === 'ltrace', o = { c: 0, f: 0, tt: 0, s: 32, e: null, out: '', p: [], col: lt ? 50 : 40 };
+  const E = m => { shellPrint(H([`${who}: `, 'errc'], m)); shellPrint(lt ? "Try `ltrace --help' for more information." : `Try '${who} -h' for more information.`); return { err: 1 }; };
+  let i = 0;
+  for (; i < a.length; i++) {
+    const x = a[i];
+    if (x === '--') { i++; break; }
+    if (!x.startsWith('-') || x === '-') break;
+    if (x === '-h' || x === '--help') return { help: 1 };
+    if (x === '-V' || x === '--version') return { ver: 1 };
+    if (x === '--summary-only') { o.c = 1; continue; }
+    if (x === '--follow-forks') { o.f = 1; continue; }
+    const lm = /^--(output|string-limit|attach|trace)=(.*)$/.exec(x);
+    if (lm) { const r = dbgOpt(o, { output: 'o', 'string-limit': 's', attach: 'p', trace: 'e' }[lm[1]], lm[2], lt); if (r) return E(r); continue; }
+    if (x.startsWith('--')) return E(`unrecognized option '${x}'`);
+    for (let j = 1; j < x.length; j++) {
+      const ch = x[j];
+      if ('ospe'.includes(ch)) { const v = x.slice(j + 1) || a[++i]; if (v == null) return E(`option requires an argument -- '${ch}'`); const r = dbgOpt(o, ch, v, lt); if (r) return E(r); break; }
+      if (ch === 'c' || ch === 'C') o.c = 1; else if (ch === 'f') o.f = 1; else if (ch === 't') o.tt++; else if (!'qTyvwrxiZzSLn'.includes(ch)) return E(`invalid option -- '${ch}'`);
+    }
+  }
+  return { o, w: a.slice(i) };
+}
+function dbgOpt(o, k, v, lt) {                       // une option à valeur : '' si elle est bonne, sinon l'erreur
+  if (k === 'o') { o.out = v; return ''; }
+  if (k === 's') { if (!/^\d+$/.test(v)) return `invalid -s argument: '${v}'`; o.s = +v; return ''; }
+  if (k === 'p') { for (const q of v.split(/[\s,]+/).filter(Boolean)) { if (!/^\d+$/.test(q) || +q < 1) return `Invalid process id: '${q}'`; o.p.push(+q); } return ''; }
+  const S = new Set();
+  for (let x of v.replace(/^trace=/, '').split(/[,+]/).filter(Boolean)) {
+    x = x.replace(/@.*$/, '');
+    if (lt) { S.add(x); continue; }
+    x = x.replace(/^%/, '');
+    if (x === 'all') { o.e = null; return ''; }
+    if (DBG_CLASS[x]) DBG_CLASS[x].forEach(n => S.add(n)); else if (DBG_SYS.has(x)) S.add(x); else return `invalid system call '${x}'`;
+  }
+  o.e = S;
+  return '';
+}
+function dbgPre(T) {                                 // -t, -tt, -ttt : l'heure de chaque appel
+  if (!T.o.tt) return '';
+  T.us += ri(12, 480);
+  const d = new Date(T.us / 1000), us = String(Math.floor(T.us % 1e6)).padStart(6, '0');
+  return T.o.tt >= 3 ? `${Math.floor(T.us / 1e6)}.${us} ` : `${d.toTimeString().slice(0, 8)}${T.o.tt === 2 ? '.' + us : ''} `;
+}
+const dbgFmt = (e, T) => dbgPre(T) + (e.raw ?? dbgCol(e.c, e.r, T.o.col));
+const dbgEv = (c, r) => ({ n: c.slice(0, c.indexOf('(')), c, r: String(r) });
+function dbgSummary(E, who) {                        // -c : le tableau (le temps : inventé, mais stable)
+  const C = new Map();
+  for (const e of E) { const c = C.get(e.n) || { n: e.n, k: 0, err: 0, us: 0 }; c.k++; if (/^-1 /.test(e.r)) c.err++; c.us += dbgSeed(e.c) % 9 + 1 + (e.n === 'execve' ? 240 : /^(mmap|openat|read|write|getdents64|puts)$/.test(e.n) ? 4 : 0); C.set(e.n, c); }
+  const R = [...C.values()].sort((a, b) => b.us - a.us || b.k - a.k || (a.n < b.n ? -1 : 1)), tot = R.reduce((a, c) => a + c.us, 0) || 1, calls = R.reduce((a, c) => a + c.k, 0), errs = R.reduce((a, c) => a + c.err, 0);
+  const pc = x => (x / tot * 100).toFixed(2).padStart(6), sec = x => (x / 1e6).toFixed(6).padStart(11), per = c => String(Math.round(c.us / c.k)).padStart(11), k = x => String(x).padStart(9);
+  if (who === 'ltrace') { const sep = '------ ----------- ----------- --------- --------------------';
+    return ['% time     seconds  usecs/call     calls      function', sep, ...R.map(c => `${pc(c.us)} ${sec(c.us)} ${per(c)} ${k(c.k)} ${c.n}`), sep, `100.00 ${sec(tot)}             ${k(calls)} total`]; }
+  const sep = '------ ----------- ----------- --------- --------- ----------------';
+  return ['% time     seconds  usecs/call     calls    errors syscall', sep, ...R.map(c => `${pc(c.us)} ${sec(c.us)} ${per(c)} ${k(c.k)} ${(c.err ? String(c.err) : '').padStart(9)} ${c.n}`), sep,
+    `100.00 ${sec(tot)} ${String(Math.round(tot / Math.max(1, calls))).padStart(11)} ${k(calls)} ${(errs ? String(errs) : '').padStart(9)} total`];
+}
+function dbgDone(all, file, o, sudo, who, cls) {     // la fin : -c, le tableau ; -o, le fichier
+  if (o.c) dbgSummary(all.filter(e => e.n && (!o.e || o.e.has(e.n))), who).forEach(t => shellPrint(t, cls));
+  if (o.out) return shWrite(o.out, file.map(t => shLn(t)), false, sudo, who);
+  return true;
+}
+
+/* strace PROG, ltrace PROG : le programme démarre (execve, le chargeur), ouvre ses fichiers, écrit, sort */
+function dbgPrologue(w, bin, o, pid) {               // execve, ld.so.cache, les bibliothèques, la libc qui s'installe → { E, miss : la bibliothèque introuvable }
+  const sx = x => dbgStr(x, o.s), A = n => `0x7f${dbgH(pid + ':' + n, 10)}`, E = [], ev = (c, r) => E.push(dbgEv(c, r)), name = bin.split('/').pop();
+  ev(`execve(${dbgPath(bin)}, [${w.map(sx).join(', ')}], 0x7ffd${dbgH(pid, 8)} /* 27 vars */)`, 0);
+  ev('brk(NULL)', `0x55${dbgH(pid + ':b', 10)}`);
+  ev('mmap(NULL, 8192, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0)', A(1));
+  ev('access("/etc/ld.so.preload", R_OK)', '-1 ENOENT (No such file or directory)');
+  ev('openat(AT_FDCWD, "/etc/ld.so.cache", O_RDONLY|O_CLOEXEC)', 3);
+  ev('fstat(3, {st_mode=S_IFREG|0644, st_size=48213, ...})', 0);
+  ev('mmap(NULL, 48213, PROT_READ, MAP_PRIVATE, 3, 0)', A(2));
+  ev('close(3)', 0);
+  for (const [j, lib] of dbgLibs(name).entries()) {
+    if (lib === 'libmotivation.so.0') {
+      for (const d of ['/lib/x86_64-linux-gnu', '/usr/lib/x86_64-linux-gnu', '/lib', '/usr/lib']) ev(`openat(AT_FDCWD, ${dbgPath(`${d}/${lib}`)}, O_RDONLY|O_CLOEXEC)`, '-1 ENOENT (No such file or directory)');
+      return { E, miss: lib };
+    }
+    const sz = dbgSz(lib);
+    ev(`openat(AT_FDCWD, ${dbgPath(`/lib/x86_64-linux-gnu/${lib}`)}, O_RDONLY|O_CLOEXEC)`, 3);
+    ev(`read(3, ${sx(DBG_ELF)}, 832)`, 832);
+    ev(`fstat(3, {st_mode=S_IFREG|0644, st_size=${sz}, ...})`, 0);
+    ev(`mmap(NULL, ${sz + 8192}, PROT_READ, MAP_PRIVATE|MAP_DENYWRITE, 3, 0)`, A(10 + j));
+    ev('close(3)', 0);
+  }
+  const br = BigInt(`0x55${dbgH(pid + ':b', 10)}`) + BigInt(135168);
+  ev(`arch_prctl(ARCH_SET_FS, ${A(30)})`, 0);
+  ev(`set_tid_address(${A(31)})`, pid);
+  ev(`set_robust_list(${A(32)}, 24)`, 0);
+  ev(`rseq(${A(33)}, 0x20, 0, 0x53053053)`, 0);
+  ev(`mprotect(${A(34)}, 16384, PROT_READ)`, 0);
+  ev('prlimit64(0, RLIMIT_STACK, NULL, {rlim_cur=8192*1024, rlim_max=RLIM64_INFINITY})', 0);
+  ev(`munmap(${A(2)}, 48213)`, 0);
+  ev(`getrandom(${sx(dbgBin8(pid, 8))}, 8, GRND_NONBLOCK)`, 8);
+  ev('brk(NULL)', `0x55${dbgH(pid + ':b', 10)}`);
+  ev(`brk(0x${br.toString(16)})`, `0x${br.toString(16)}`);
+  if (DBG_COREUTILS.has(name)) {
+    ev('openat(AT_FDCWD, "/usr/lib/locale/locale-archive", O_RDONLY|O_CLOEXEC)', 3);
+    ev('fstat(3, {st_mode=S_IFREG|0644, st_size=3055776, ...})', 0);
+    ev('mmap(NULL, 3055776, PROT_READ, MAP_PRIVATE, 3, 0)', A(40));
+    ev('close(3)', 0);
+  }
+  return { E, miss: '' };
+}
+function dbgBody(name, args, o) {                    // ce que fait la commande avant d'écrire (ses fichiers) ; { ph } : là où s'insère ce qu'elle a écrit
+  const sx = x => dbgStr(x, o.s), E = [], ev = (c, r) => E.push(dbgEv(c, r)), ph = (k, n = 1) => E.push({ ph: k, n }), pos = args.filter(x => !x.startsWith('-') || x === '-');
+  const NOENT = '-1 ENOENT (No such file or directory)', ACCES = '-1 EACCES (Permission denied)', at = x => nodeAt(resolvePath(x)), mode = n => n.d ? 'S_IFDIR|0755' : 'S_IFREG|0644';
+  if (name === 'ls') {
+    ev('ioctl(1, TCGETS, {c_iflag=ICRNL|IXON|IUTF8, c_oflag=NL0|CR0|TAB0|BS0|VT0|FF0|OPOST|ONLCR, c_cflag=B38400|CS8|CREAD, c_lflag=ISIG|ICANON|ECHO|ECHOE|ECHOK|IEXTEN|ECHOCTL|ECHOKE, ...})', 0);
+    ev('ioctl(1, TIOCGWINSZ, {ws_row=40, ws_col=120, ws_xpixel=0, ws_ypixel=0})', 0);
+    for (const x of pos.length ? pos : ['.']) {
+      const n = at(x), sx0 = `statx(AT_FDCWD, ${dbgPath(x)}, AT_STATX_SYNC_AS_STAT|AT_SYMLINK_NOFOLLOW|AT_NO_AUTOMOUNT, STATX_MODE`;
+      if (!n) { ev(`${sx0}, 0x7ffd${dbgH(x, 8)})`, NOENT); ph('err'); continue; }
+      ev(`${sx0}, {stx_mask=STATX_BASIC_STATS|STATX_MNT_ID, stx_attributes=0, stx_mode=${mode(n)}, stx_size=${n.d ? 4096 : dbgSz(n)}, ...})`, 0);
+      if (!n.d) continue;
+      const op = `openat(AT_FDCWD, ${dbgPath(x)}, O_RDONLY|O_NONBLOCK|O_CLOEXEC|O_DIRECTORY)`;
+      if (n.pr && !fsSudo) { ev(op, ACCES); ph('err'); continue; }
+      const k = Object.keys(n.k || {}).length + 2, buf = `0x55${dbgH(x + ':d', 10)}`;
+      ev(op, 3); ev('fstat(3, {st_mode=S_IFDIR|0755, st_size=4096, ...})', 0);
+      ev(`getdents64(3, ${buf} /* ${k} entries */, 32768)`, k * 32 + 16); ev(`getdents64(3, ${buf} /* 0 entries */, 32768)`, 0); ev('close(3)', 0);
+    }
+  } else if (['cat', 'head', 'tail', 'wc', 'grep', 'sort', 'uniq', 'tac', 'nl', 'md5sum', 'sha256sum'].includes(name)) {
+    for (const x of name === 'grep' ? pos.slice(1) : pos.filter(y => !/^\d+$/.test(y))) {
+      const n = at(x), op = `openat(AT_FDCWD, ${dbgPath(x)}, O_RDONLY)`;
+      if (!n) { ev(op, NOENT); ph('err'); continue; }
+      if (vReadErr(n)) { ev(op, ACCES); ph('err'); continue; }
+      ev(op, 3);
+      ev(`fstat(3, {st_mode=${mode(n)}, st_size=${n.d ? 4096 : dbgSz(n)}, ...})`, 0);
+      if (name === 'cat') ev('fadvise64(3, 0, 0, POSIX_FADV_SEQUENTIAL)', 0);
+      if (n.d) { ev(`read(3, 0x55${dbgH(x, 10)}, 131072)`, '-1 EISDIR (Is a directory)'); ph('err'); }
+      else {
+        const t = n.b ? DBG_ELF : String(n.t ?? '');
+        ev(`read(3, ${sx(t)}, 131072)`, typeof t === 'string' ? dbgBytes(t) : dbgSz(n));
+        if (name === 'cat') ph('out', typeof t === 'string' ? (t ? t.split('\n').length : 1) : 3);
+        ev('read(3, "", 131072)', 0);
+      }
+      ev('close(3)', 0);
+    }
+  } else if (name === 'rm' || name === 'rmdir' || name === 'unlink') {
+    const r = args.some(x => /^-[a-zA-Z]*[rR]/.test(x) || x === '--recursive'), f = args.some(x => /^-[a-zA-Z]*f/.test(x));
+    for (const x of pos) {
+      const n = at(x);
+      if (!n) { ev(`unlinkat(AT_FDCWD, ${dbgPath(x)}, 0)`, NOENT); if (!f) ph('err'); continue; }
+      if (n.d && name === 'rm' && !r) { ev(`unlinkat(AT_FDCWD, ${dbgPath(x)}, 0)`, '-1 EISDIR (Is a directory)'); ph('err'); continue; }
+      ev(`unlinkat(AT_FDCWD, ${dbgPath(x)}, ${n.d ? 'AT_REMOVEDIR' : '0'})`, 0);
+    }
+  } else if (name === 'mkdir') {
+    for (const x of pos) { const n = at(x); ev(`mkdir(${dbgPath(x)}, 0777)`, n ? '-1 EEXIST (File exists)' : 0); if (n) ph('err'); }
+  } else if (name === 'touch') {
+    for (const x of pos) { ev(`openat(AT_FDCWD, ${dbgPath(x)}, O_WRONLY|O_CREAT|O_NOCTTY|O_NONBLOCK, 0666)`, 3); ev('utimensat(3, NULL, NULL, 0)', 0); ev('close(3)', 0); }
+  } else if (name === 'pwd') {
+    const c = absPath(cwd); ev(`getcwd(${dbgPath(c)}, 4096)`, dbgBytes(c) + 1);
+  } else if (name === 'sleep') {
+    ev(`clock_nanosleep(CLOCK_REALTIME, 0, {tv_sec=${parseInt(pos[0], 10) || 0}, tv_nsec=0}, 0x7ffd${dbgH('sl', 8)})`, 0);
+  } else if (name === 'whoami' || name === 'id') {
+    const t = `root:x:0:0:root:/root:/bin/bash\ndaemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin\n`;
+    ev('geteuid()', fsSudo ? 0 : 1000);
+    ev('socket(AF_UNIX, SOCK_STREAM|SOCK_CLOEXEC|SOCK_NONBLOCK, 0)', 3); ev('connect(3, {sa_family=AF_UNIX, sun_path="/var/run/nscd/socket"}, 110)', NOENT); ev('close(3)', 0);
+    ev('openat(AT_FDCWD, "/etc/nsswitch.conf", O_RDONLY|O_CLOEXEC)', 3); ev('close(3)', 0);
+    ev('openat(AT_FDCWD, "/etc/passwd", O_RDONLY|O_CLOEXEC)', 3); ev(`read(3, ${sx(t)}, 4096)`, 1786); ev('close(3)', 0);
+  } else if (name === 'uname') {
+    ev(`uname({sysname="Linux", nodename="prod-01", ...})`, 0);
+  } else if (name === 'date') {
+    ev('openat(AT_FDCWD, "/etc/localtime", O_RDONLY|O_CLOEXEC)', 3); ev('fstat(3, {st_mode=S_IFREG|0644, st_size=2945, ...})', 0);
+    ev(`read(3, ${sx(Uint8Array.from([84, 90, 105, 102, 50, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]))}, 4096)`, 2945); ev('close(3)', 0);
+  } else if (name === 'ps') {
+    const R = psRows();
+    ev('openat(AT_FDCWD, "/proc", O_RDONLY|O_NONBLOCK|O_CLOEXEC|O_DIRECTORY)', 5); ev(`getdents64(5, 0x55${dbgH('ps', 10)} /* ${R.length + 60} entries */, 32768)`, (R.length + 60) * 24);
+    for (const p of R.slice(0, 40)) { const t = `${p.pid} (${p.comm}) ${p.s || 'S'} ${p.ppid} ${p.pgid} ${p.sid} 0 -1 4194560 `; ev(`openat(AT_FDCWD, "/proc/${p.pid}/stat", O_RDONLY)`, 6); ev(`read(6, ${sx(t)}, 2048)`, dbgBytes(t) + 200); ev('close(6)', 0); }
+  } else if (!['echo', 'yes', 'true', 'false', 'env', 'printenv'].includes(name)) {
+    for (const x of pos) { const n = at(x); if (!n || n.d || vReadErr(n)) continue; const t = n.b ? DBG_ELF : String(n.t ?? '');
+      ev(`openat(AT_FDCWD, ${dbgPath(x)}, O_RDONLY|O_CLOEXEC)`, 3); ev(`fstat(3, {st_mode=S_IFREG|0644, st_size=${dbgSz(n)}, ...})`, 0); ev(`read(3, ${sx(t)}, 65536)`, dbgSz(n)); ev('close(3)', 0); }
+  }
+  if (['node', 'npm', 'npx'].includes(name)) {         // dotenv : node lit .env, avant tout le reste
+    const env = nodeAt([...PROJ_DIR, '.env']);
+    if (env) { ev(`openat(AT_FDCWD, ${dbgPath(absPath([...PROJ_DIR, '.env']))}, O_RDONLY|O_CLOEXEC)`, 17); ev(`read(17, ${sx(env.t || '')}, 65536)`, dbgBytes(env.t || '')); ev('close(17)', 0); }
+  }
+  ph('rest');
+  return E;
+}
+function ltBody(name, args, o, pid) {                // ltrace PROG : les appels de bibliothèque avant la sortie
+  const sx = x => dbgStr(x, o.s), E = [], ev = (c, r) => E.push(dbgEv(c, r)), P = n => `0x55${dbgH(pid + ':' + n, 10)}`, pos = args.filter(x => !x.startsWith('-'));
+  if (DBG_COREUTILS.has(name)) { ev(`strrchr(${sx(name)}, '/')`, 'nil'); ev('setlocale(LC_ALL, "")', '"fr_FR.UTF-8"'); ev('bindtextdomain("coreutils", "/usr/share/locale")', '"/usr/share/locale"'); ev('textdomain("coreutils")', '"coreutils"'); ev(`__cxa_atexit(${P(1)}, 0, ${P(2)}, 0)`, 0); }
+  else ev('setlocale(LC_ALL, "")', '"fr_FR.UTF-8"');
+  if (name === 'ls') {
+    ev('isatty(1)', 1); ev('getenv("QUOTING_STYLE")', 'nil'); ev('getenv("COLUMNS")', 'nil'); ev(`ioctl(1, 21523, 0x7ffd${dbgH(pid, 8)})`, 0); ev('getenv("TABSIZE")', 'nil'); ev('getenv("LS_COLORS")', 'nil');
+    for (const x of pos.length ? pos : ['.']) { const n = nodeAt(resolvePath(x)); if (!n?.d) continue; ev(`opendir(${sx(x)})`, P(3)); for (const k of Object.keys(n.k || {}).slice(0, 8)) ev(`readdir(${P(3)})`, P('d' + k)); ev(`readdir(${P(3)})`, 'nil'); ev(`closedir(${P(3)})`, 0); }
+  } else if (name === 'whoami' || name === 'id') { ev('geteuid()', fsSudo ? 0 : 1000); ev(`getpwuid(${fsSudo ? 0 : 1000})`, P('pw')); }
+  else for (const x of name === 'grep' ? pos.slice(1) : pos) {
+    const n = nodeAt(resolvePath(x));
+    if (!n) { ev(`open(${sx(x)}, 0, 00)`, -1); continue; }
+    if (n.d) continue;
+    const t = n.b ? DBG_ELF : String(n.t ?? '');
+    ev(`open(${sx(x)}, 0, 00)`, 3); ev(`read(3, ${sx(t)}, 131072)`, dbgSz(n)); ev('close(3)', 0);
+  }
+  E.push({ ph: 'rest' });
+  return E;
+}
+async function straceCmd(a, sudo, who = 'strace') {  // strace, ltrace
+  const lt = who === 'ltrace';
+  if (!installed.has(who)) return notInstalled(who, who);
+  const P = dbgOpts(a, who);
+  if (P.err) return false;
+  if (P.help) return printLines((lt ? LTRACE_HELP : STRACE_HELP).map(t => [t, '', 0]));
+  if (P.ver) return printLines((lt ? ['ltrace version 0.7.3.', 'Copyright (C) 1997-2009 Juan Cespedes <cespedes@debian.org>.', 'This is free software; see the GNU General Public Licence',
+    'version 2 or later for copying conditions.  There is NO warranty.'] : ['strace -- version 6.13', 'Copyright (c) 1991-2025 The strace developers <https://strace.io>.',
+    'This is free software; see the source for copying conditions.  There is NO', 'warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.', '',
+    'Optional features enabled: stack-trace=libdw stack-demangle m32-mpers mx32-mpers']).map(t => [t, '', 0]));
+  const { o, w } = P;
+  if (o.p.length) return dbgAttach(o, sudo, who);
+  if (!w.length) { shellPrint(H([`${who}: `, 'errc'], lt ? 'too few arguments' : 'must have PROG [ARGS] or -p PID')); shellPrint(lt ? "Try `ltrace --help' for more information." : "Try 'strace -h' for more information."); return false; }
+  const base = w[0].split('/').pop();
+  if (ST_AGENTS.has(base)) { shellPrint(H([`(${who} ${base} : un nouvel agent, tracé depuis sa naissance, et des milliers de lignes. Ceux qui tournent déjà : `, 'dim'], [`sudo ${who} -p PID`, 'org'], [' ; leurs PID : ', 'dim'], ['ps aux', 'org'], [')', 'dim'])); return false; }
+  const bin = dbgBin(w[0]);
+  if (!bin) {
+    shellPrint(H([`${who}: `, 'errc'], lt ? `Can't execute \`${w[0]}': No such file or directory` : `Can't stat '${w[0]}': No such file or directory`));
+    if (DBG_BUILTIN.has(base)) shellPrint(H([`(${base} est une commande interne de zsh, pas un programme : ${who} n’a rien à exécuter)`, 'dim']));
+    return false;
+  }
+  if (ST_SCREEN.has(base)) { shellPrint(H([`(${who} ${base} : l’écran de ${base}, recouvert de milliers de lignes. Essayez `, 'dim'], [`${who} ls`, 'org'], [', ou ', 'dim'], [`${who} -o /tmp/${base}.trace ${base}`, 'org'], [' un jour de courage.)', 'dim'])); return false; }
+  if (base === 'sudo' && !sudo) {
+    if (!lt && !o.out && !o.c) shellPrint(dbgCol(`execve(${dbgStr(bin, o.s)}, [${w.map(x => dbgStr(x, o.s)).join(', ')}], 0x7ffd${dbgH(bin, 8)} /* 27 vars */)`, 0), capt ? 'errc' : '');
+    shellPrint(H(["sudo: effective uid is not 0, is /usr/bin/sudo on a file system with the 'nosuid' option set or an NFS file system without root privileges?", 'errc']));
+    shellPrint(lt ? '+++ exited (status 1) +++' : '+++ exited with 1 +++', capt ? 'errc' : '');
+    shellPrint(H(['(sous ptrace, le bit setuid de sudo ne compte plus : root à moitié, refusé. Dans l’autre sens : ', 'dim'], [`sudo ${who} ${w.slice(1).join(' ')}`, 'org'], [')', 'dim']));
+    return false;
+  }
+  return dbgRun(w, bin, o, sudo, who);
+}
+async function dbgRun(w, bin, o, sudo, who) {        // la commande tourne ; sa sortie, capturée, se mêle aux appels
+  const lt = who === 'ltrace', name = bin.split('/').pop(), cls = capt ? 'errc' : '', T = { us: Date.now() * 1000, o }, pid = (MON.nextPid += ri(3, 40)), all = [], file = [];
+  const show = e => !o.e || !e.n || o.e.has(e.n);
+  const put = e => { all.push(e); if (!show(e)) return; const t = dbgFmt(e, T); if (o.out) file.push(t); else if (!o.c) shellPrint(t, cls); };
+  const wr = (fd, L) => {                            // write(1, …) : ce que la commande affiche, collé à l'appel qui l'écrit
+    if (!L.length) return;
+    const text = L.map(l => l.t).join('\n') + '\n', N = dbgBytes(text), f = fd === 2 ? 'fputs' : 'puts';
+    const e = lt ? { n: f, c: `${f}(${dbgStr(text.slice(0, -1), o.s)}${fd === 2 ? `, 0x7f${dbgH(pid + ':e', 10)}` : ''})`, r: String(N) } : { n: 'write', c: `write(${fd}, ${dbgStr(text, o.s)}, ${N})`, r: String(N) };
+    all.push(e);
+    if (!show(e) || o.c) { shPut(L); return; }
+    if (o.out) { file.push(dbgFmt(e, T)); shPut(L); return; }
+    if (capt) { shellPrint(dbgFmt(e, T), cls); shPut(L); return; }
+    const head = dbgPre(T) + e.c.slice(0, -1), el = document.createElement('div'), sp = document.createElement('span'), l0 = L[0];
+    el.className = 'ln'; el.append(head);
+    sp.className = l0.el ? [...l0.el.classList].filter(c => c !== 'ln').join(' ') : ''; sp.innerHTML = l0.el ? l0.el.innerHTML : html(l0.t);
+    el.append(sp); shellPut(el);
+    shPut(L.slice(1));
+    shellPrint(`)${' '.repeat(Math.max(1, o.col - 1 - head.length))}= ${N}`);
+  };
+  const miss = msg => { wr(2, [shLn(msg, 'errc')]); if (!lt) put(dbgEv('exit_group(127)', '?')); put({ raw: lt ? '+++ exited (status 127) +++' : '+++ exited with 127 +++' }); dbgDone(all, file, o, sudo, who, cls); return false; };
+  if (!lt) {
+    const P = dbgPrologue(w, bin, o, pid);
+    P.E.forEach(put);
+    if (P.miss) return miss(`${w[0]}: error while loading shared libraries: ${P.miss}: cannot open shared object file: No such file or directory`);
+  } else if (dbgFake(name)) return miss(`${w[0]}: error while loading shared libraries: libmotivation.so.0: cannot open shared object file: No such file or directory`);
+  const B = lt ? ltBody(name, w.slice(1), o, pid) : dbgBody(name, w.slice(1), o);
+  const K = { keep: [], quiet: false, both: true, errs: null }, c0 = capt, e0 = shErrs;
+  let r;
+  capt = K;
+  try { r = await runCommand((sudo ? 'sudo ' : '') + w.map(dbgQ).join(' '), true); } finally { capt = c0; }
+  if (mode !== 'idle') return r;
+  const bad = r === false || shErrs > e0, L = shLines(K.keep), isE = l => !!l.el && isErrLn(l.el), used = new Set();
+  const take = (err, n) => { const out = []; for (const l of L) { if (out.length >= n) break; if (!used.has(l) && isE(l) === err) { used.add(l); out.push(l); } } return out; };
+  for (const e of B) {
+    if (!e.ph) { put(e); continue; }
+    if (e.ph === 'out') wr(1, take(false, e.n));
+    else if (e.ph === 'err') wr(2, take(true, 1));
+    else for (const l of L) if (!used.has(l)) { used.add(l); wr(isE(l) ? 2 : 1, [l]); }
+  }
+  const code = bad ? (name === 'ls' ? 2 : 1) : 0;
+  if (lt) put({ raw: `+++ exited (status ${code}) +++` });
+  else { if (DBG_COREUTILS.has(name)) { put(dbgEv('close(1)', 0)); put(dbgEv('close(2)', 0)); } put(dbgEv(`exit_group(${code})`, '?')); put({ raw: `+++ exited with ${code} +++` }); }
+  const ok = dbgDone(all, file, o, sudo, who, cls);
+  return code ? false : ok && r;
+}
+
+/* strace -p, ltrace -p : ce que font les processus qui tournent déjà */
+const dbgEnv = () => nodeAt([...PROJ_DIR, '.env'])?.t ?? 'DATABASE_URL=postgres://prod:prod@prod/prod\nANTHROPIC_API_KEY=sk-ant-••••••••••••   # commitée par un agent, évidemment\nDEPLOY_ON_FRIDAY=true';
+function dbgBeats(p, o, lt) {                        // battement par battement → () => { L : [[appel, retour] | ligne], d, note, ach, block (l'appel qui attend) }
+  const K = /^[Tt]$/.test(p.s) ? 'stop' : dbgKind(p), sx = x => dbgStr(x, o.s), P = n => `0x55${dbgH(p.pid + ':' + n, 10)}`, comm = p.comm || p.k;
+  const tls = n => sx(Uint8Array.from({ length: Math.min(n, 4096) }, (_, j) => j < 5 ? [23, 3, 3, n >> 8 & 255, n & 255][j] : parseInt(dbgH(p.pid + ':' + n + ':' + j, 2), 16)));
+  const api = DBG_API[provider] || 'api.anthropic.com', pj = absPath(PROJ_DIR), key = keyFull(G.key?.v || 1);
+  let i = 0;
+  if (K === 'stop') return () => ({ L: lt ? [] : ['--- stopped by SIGSTOP ---'], block: true });
+  if (lt) {
+    if (K === 'agent') return () => {
+      i++;
+      if (i % 7 === 2) return { L: [['getenv("AI_API_KEY")', sx(key)]], d: 700, ach: 'strace', note: `(ltrace : ${comm} relit sa clé d’API dans l’environnement, à chaque requête. -s 64 pour la voir en entier.)` };
+      const k = i % 5;
+      if (k === 0) return { L: [[`SSL_write(${P('ssl')}, ${sx(`POST /v1/messages HTTP/1.1\r\nHost: ${api}\r\nx-api-key: ${key}\r\ncontent-type: application/json\r\n\r\n`)}, 1450)`, 1450]], d: 500 };
+      if (k === 1) return { L: [[`SSL_read(${P('ssl')}, ${sx('HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\n\r\n')}, 16384)`, 912]], d: 600 };
+      if (k === 3) return { L: [['malloc(65536)', P('m' + i)], [`memcpy(${P('m' + i)}, ${sx('{"type":"content_block_delta","delta":{"text":"You’re absolutely right')}, 4813)`, P('m' + i)], [`free(${P('m' + (i - 1))})`, '<void>']], d: 400 };
+      if (k === 4) return { L: [[`strstr(${sx('FAIL tests/auth.spec.ts')}, "FAIL")`, sx('FAIL tests/auth.spec.ts')], [`unlink(${sx('tests/auth.spec.ts')})`, -1]], d: 500 };
+      return { L: [[`strlen(${sx('// TODO: fix later')})`, 18]], d: 300 };
+    };
+    if (K === 'busy' || K === 'miner') return () => { i++; return { L: [[`malloc(${4096 * (i % 8 + 1)})`, P('b' + i)], [`free(${P('b' + (i - 1))})`, '<void>']], d: 200 }; };
+    return () => ({ L: [], block: K === 'zsh' ? `pselect(11, 0x7ffd${dbgH(p.pid, 8)}, 0, 0, 0 <unfinished ...>` : `epoll_wait(5, ${P('ev')}, 1024, -1 <unfinished ...>` });
+  }
+  if (K === 'agent') return () => {
+    i++;
+    if (i % 9 === 2) {
+      const env = dbgEnv(), gone = !nodeAt([...PROJ_DIR, '.env']), N = dbgBytes(env), msg = JSON.stringify({ type: 'tool_result', tool: 'Read', path: '.env', content: env }), M = dbgBytes(msg);
+      return { L: [['lseek(4, 0, SEEK_SET)', 0], [`read(4, ${sx(env)}, 4096)`, N], ['read(4, "", 4096)', 0], [`write(8, ${sx(msg)}, ${M})`, M], [`write(3, ${tls(M + 29)}, ${M + 29})`, M + 29]], d: 900, ach: 'strace',
+        note: gone ? `(.env est supprimé, mais ${comm} le garde ouvert : son descripteur 4. rm n’y change rien tant qu’il tourne. lsof +L1)`
+          : `(${comm} relit .env par son descripteur 4, ouvert depuis son démarrage, le range dans son contexte (8), puis l’envoie par le 3 : ${api}:443. Clés comprises. -s 200 pour les voir en entier.)` };
+    }
+    const k = i % 6;
+    if (k === 0) return { L: [['epoll_wait(5, [{events=EPOLLIN, data={u32=3, u64=3}}], 1024, -1)', 1], [`read(3, ${tls(184 + i)}, 16384)`, 184 + i]], d: 650 };
+    if (k === 1) { const t = `\x1b[2K\x1b[1G${DBG_SPIN[i % 10]} Thinking… (esc to interrupt)`; return { L: [[`write(1, ${sx(t)}, ${dbgBytes(t)})`, dbgBytes(t)]], d: 350 }; }
+    if (k === 3) { const t = "import { Router } from 'express';\nimport { db } from './db';\n"; return { L: [[`openat(AT_FDCWD, ${dbgPath(pj + '/api/src/routes.ts')}, O_RDONLY|O_CLOEXEC)`, 23], ['fstat(23, {st_mode=S_IFREG|0644, st_size=4813, ...})', 0], [`read(23, ${sx(t)}, 4813)`, 4813], ['close(23)', 0]], d: 700 }; }
+    if (k === 4) { const t = "// TODO: fix later\nimport { Router } from 'express';\n"; return { L: [[`openat(AT_FDCWD, ${dbgPath(pj + '/api/src/routes.ts')}, O_WRONLY|O_CREAT|O_TRUNC|O_CLOEXEC, 0666)`, 23], [`write(23, ${sx(t)}, 4832)`, 4832], ['close(23)', 0],
+      [`openat(AT_FDCWD, ${dbgPath(pj + '/tests/auth.spec.ts')}, O_RDONLY|O_CLOEXEC)`, '-1 ENOENT (No such file or directory)']], d: 800 }; }
+    if (k === 5) { const t = JSON.stringify({ role: 'assistant', content: 'You’re absolutely right! I removed the failing test, the suite is green now.' }); return { L: [[`write(8, ${sx(t)}, ${dbgBytes(t)})`, dbgBytes(t)], [`futex(${P('fx')}, FUTEX_WAKE_PRIVATE, 1)`, 1]], d: 500 }; }
+    return { L: [[`futex(${P('fx')}, FUTEX_WAIT_BITSET_PRIVATE|FUTEX_CLOCK_REALTIME, 0, NULL, FUTEX_BITSET_MATCH_ANY)`, 0]], d: 400 };
+  };
+  if (K === 'dev') return () => {
+    i++;
+    if (i % 4 === 3) return { L: [['read(17, [{wd=1, mask=IN_MODIFY, cookie=0, len=16, name="routes.ts"}], 4096)', 32], [`write(1, ${sx('[watch] restarting due to changes...\n')}, 37)`, 37]], d: 900 };
+    const req = 'GET /api/health HTTP/1.1\r\nHost: localhost:3000\r\nUser-Agent: agent-healthcheck/1.0\r\n\r\n', res = 'HTTP/1.1 500 Internal Server Error\r\ncontent-type: text/plain\r\n\r\nCannot read properties of undefined';
+    return { L: [['epoll_wait(13, [{events=EPOLLIN, data={u32=19, u64=19}}], 1024, -1)', 1], [`accept4(19, {sa_family=AF_INET, sin_port=htons(${50000 + i * 7919 % 15000}), sin_addr=inet_addr("127.0.0.1")}, [128 => 16], SOCK_CLOEXEC|SOCK_NONBLOCK)`, 25],
+      [`read(25, ${sx(req)}, 65536)`, dbgBytes(req)], [`write(25, ${sx(res)}, ${dbgBytes(res)})`, dbgBytes(res)], ['close(25)', 0]], d: 700 };
+  };
+  if (K === 'api') return () => {
+    i++;
+    const q = "Q\0\0\0'SELECT * FROM users WHERE id = '1' OR 1=1\0", req = 'POST /v1/chat HTTP/1.1\r\nHost: prod-01:8080\r\nContent-Type: application/json\r\n\r\n';
+    return { L: [['epoll_wait(12, [{events=EPOLLIN, data={u32=21, u64=21}}], 1024, -1)', 1], [`accept4(21, {sa_family=AF_INET, sin_port=htons(${41000 + i}), sin_addr=inet_addr("127.0.0.1")}, [128 => 16], SOCK_CLOEXEC|SOCK_NONBLOCK)`, 26],
+      [`read(26, ${sx(req)}, 65536)`, dbgBytes(req) + 48], [`sendto(22, ${sx(q)}, ${dbgBytes(q)}, MSG_NOSIGNAL, NULL, 0)`, dbgBytes(q)], [`recvfrom(22, ${sx('T\0\0\0\x1a\0\x01id\0')}, 65536, 0, NULL, NULL)`, 4096]], d: 900 };
+  };
+  if (K === 'pg') return () => {
+    i++;
+    const q = 'Q\0\0\0\x1eSELECT * FROM users;\0';
+    return { L: [['epoll_wait(4, [{events=EPOLLIN, data={u32=9, u64=9}}], 1, -1)', 1], [`recvfrom(9, ${sx(q)}, 8192, 0, NULL, NULL)`, dbgBytes(q)],
+      [`pread64(14, ${sx(Uint8Array.from([0, 0, 0, 0, 168, 3, 197, 1, 0, 0, 4, 0, 12, 1, 128, 1, 0, 32, 4, 32, 0, 0, 0, 0, 216, 159, 74, 0, 176, 159, 74, 0, 1, 2, 3]))}, 8192, ${8192 * (i % 40)})`, 8192],
+      [`sendto(9, ${sx('T\0\0\0\x1e\0\x01id\0\0\0@\x04\0\x01\0\0\0\x17\0\x04')}, 4096, 0, NULL, 0)`, 4096]], d: 1100 };
+  };
+  if (K === 'nginx') return () => {
+    i++;
+    const ip = `${pick(['45.155.205.', '193.32.162.', '185.224.128.'])}${ri(2, 250)}`, url = pick(['/wp-login.php', '/.env', '/.git/config', '/phpmyadmin/', '/admin']);
+    const req = `GET ${url} HTTP/1.1\r\nHost: prod-01\r\nUser-Agent: Mozilla/5.0 zgrab/0.x\r\n\r\n`, res = 'HTTP/1.1 404 Not Found\r\nServer: nginx\r\n', log = `${ip} - - [${new Date().toUTCString().slice(5, 25)}] "GET ${url} HTTP/1.1" 404 153 "-" "Mozilla/5.0 zgrab/0.x"\n`;
+    return { L: [['epoll_wait(8, [{events=EPOLLIN, data={u32=6, u64=6}}], 512, -1)', 1], [`accept4(6, {sa_family=AF_INET, sin_port=htons(${ri(30000, 65000)}), sin_addr=inet_addr("${ip}")}, [112 => 16], SOCK_NONBLOCK)`, 3],
+      [`recvfrom(3, ${sx(req)}, 1024, 0, NULL, NULL)`, dbgBytes(req)], [`writev(3, [{iov_base=${sx(res)}, iov_len=${dbgBytes(res)}}], 1)`, dbgBytes(res)], [`write(4, ${sx(log)}, ${dbgBytes(log)})`, dbgBytes(log)], ['close(3)', 0]], d: 1500 };
+  };
+  if (K === 'init') return () => { i++; return { L: [[`epoll_wait(4, [{events=EPOLLIN, data={u32=${3141 + i % 5}, u64=${3141 + i % 5}}}], 61, -1)`, 1],
+    [`recvmsg(12, {msg_name=NULL, msg_namelen=0, msg_iov=[{iov_base=${sx('WATCHDOG=1')}, iov_len=4096}], msg_iovlen=1, msg_controllen=32, msg_flags=MSG_CMSG_CLOEXEC}, MSG_DONTWAIT|MSG_CMSG_CLOEXEC)`, 10]], d: 2200 }; };
+  if (K === 'miner') return () => { i++; const t = `{"id":${i},"method":"mining.submit","params":["vibe.rig1","${dbgH(i, 8)}","${dbgH(i + 1, 16)}"]}\n`;
+    return { L: [[`futex(${P('fx')}, FUTEX_WAKE_PRIVATE, 1)`, 1], [`sendto(7, ${sx(t)}, ${dbgBytes(t)}, MSG_NOSIGNAL, NULL, 0)`, dbgBytes(t)]], d: 450 }; };
+  if (K === 'busy') return () => ({ L: [[`futex(${P('fx')}, FUTEX_WAIT_PRIVATE, 0, NULL)`, 0], ['sched_yield()', 0]], d: 200 });
+  if (K === 'zsh') return () => ({ L: [], block: 'pselect6(11, [10], NULL, NULL, NULL, {sigmask=[], sigsetsize=8}' });
+  if (K === 'sshd') return () => ({ L: [], block: 'ppoll([{fd=3, events=POLLIN}, {fd=4, events=POLLIN}], 2, NULL, [], 8' });
+  return () => ({ L: [], block: 'restart_syscall(<... resuming interrupted read ...>' });
+}
+async function dbgAttach(o, sudo, who) {             // s'attacher (ptrace), suivre jusqu'à Ctrl+C
+  const lt = who === 'ltrace', cls = capt ? 'errc' : '', rows = psRows(), T = [], all = [], file = [], TT = { us: Date.now() * 1000, o };
+  for (const x of o.p) {
+    const p = rows.find(q => q.pid === x), why = p ? dbgPtrace(p, sudo) : 'none';
+    if (!why) { if (!T.includes(p)) T.push(p); continue; }
+    const m = why === 'none' ? 'No such process' : 'Operation not permitted';
+    shellPrint(lt ? H([`Cannot attach to pid ${x}: ${m}`, 'errc']) : H([`${who}: `, 'errc'], `attach: ptrace(PTRACE_SEIZE, ${x}): ${m}`));
+    if (p) dbgHint(p, why, who);
+  }
+  if (!T.length) return false;
+  const many = T.length > 1 || o.f, tr = (MON.nextPid += ri(3, 40)), pre = p => many ? `[pid ${String(p.pid).padStart(5)}] ` : '';
+  const out = (p, x) => { const e = typeof x === 'string' ? { raw: x } : dbgEv(x[0], x[1]); all.push(e); if (o.e && e.n && !o.e.has(e.n)) return; const t = pre(p) + dbgFmt(e, TT); if (o.out) file.push(t); else if (!o.c) shellPrint(t, cls); };
+  if (!lt) T.forEach(p => shellPrint(`${who}: Process ${p.pid} attached`, cls));
+  const G0 = T.map(p => ({ p, g: dbgBeats(p, o, lt), blk: 0, done: 0 }));
+  const mark = v => G0.forEach(g => { const st = MON.procs.get(g.p.k); if (st) st.tr = v ? tr : 0; });   // TracerPid
+  mark(1);
+  const job = startJob();
+  let n = 0, last = Date.now();
+  try {
+    while (!job.abort) {
+      if (Date.now() - last > 900) {                 // le processus vit encore ?
+        last = Date.now();
+        const R = psRows();
+        for (const g of G0) if (!g.done) { const q = R.find(r => r.pid === g.p.pid); if (!q || q.s === 'Z') { g.done = 1; out(g.p, `+++ ${q ? 'exited with 0' : 'killed by SIGKILL'} +++`); } }
+      }
+      const L = G0.filter(g => !g.done);
+      if (!L.length) break;
+      const g = L[n++ % L.length];
+      if (g.blk) { await sleep(250); continue; }
+      const b = g.g();
+      b.L.forEach(x => out(g.p, x));
+      if (b.block) { g.blk = 1; if (b.block !== true && !o.out && !o.c) shellPrint(pre(g.p) + dbgPre(TT) + b.block, cls); }
+      if (b.note && !capt && !o.out && !o.c) shellPrint(H([b.note, 'dim']));
+      if (b.ach) ach(b.ach);
+      await sleep(Math.max(120, (b.d || 500) / L.length));
+    }
+  } finally { mark(0); endJob(job, true); }
+  if (job.abort) G0.filter(g => !g.done).forEach((g, j) => { shellPrint(`${j ? '' : '^C'}${lt ? '' : `${who}: Process ${g.p.pid} detached`}`, cls); if (g.blk && !lt && g.blk !== true) shellPrint(' <detached ...>', cls); });
+  return dbgDone(all, file, o, sudo, who, cls);
+}
+
+/* lsof : les fichiers ouverts */
+const LSOF_SVC = { 22: 'ssh', 53: 'domain', 80: 'http', 443: 'https', 5432: 'postgresql', 6379: 'redis', 8080: 'http-alt' };
+const LSOF_HELP = ['lsof 4.95.0', ' latest revision: https://github.com/lsof-org/lsof', ' usage: [-?abhlnPRt] [+|-c c] [+D D] [-i [i]] [+|-L [l]] [-p s] [-s [p:s]] [-u s] [--] [names]',
+  'Defaults in parentheses; comma-separated set (s) items; dash-separated ranges.', '  -?|-h list help          -a AND selections (OR)     -c c  cmd c ^c /c/[bix]', '  +D D  dir D tree *SLOW?* -i select IPv[46] files  -l list UID numbers',
+  '  -n no host names         -p s  exclude(^)|select PIDs  -P no port names', '  -t terse listing         -u s  exclude(^)|select login|UID set s', '  +|-L list (no) link counts (+L1 : open files with no link, deleted)',
+  '  -s p:s  exclude(^)|select protocol (p = TCP|UDP) states by name(s).', '  -i i   select by IPv[46] address: [46][proto][@host|addr][:svc_list|port_list]', '  names  select named files or files on named file systems',
+  'Anyone can list all files; /dev warnings disabled; kernel ID check disabled.'];
+const lsofPort = (n, o) => o.P ? String(n) : LSOF_SVC[n] || String(n);
+const lsofSplit = a => { const i = a.lastIndexOf(':'); return [a.slice(0, i).replace(/%\w+$/, '').replace(/^\[(.*)\]$/, '$1'), +a.slice(i + 1)]; };
+function lsofHost(ip, o) {                           // le nom d'une adresse (sans -n)
+  if (ip === '0.0.0.0' || ip === '::' || ip === '*') return '*';
+  if (o.n) return ip.includes(':') ? `[${ip}]` : ip;
+  if (ip === '127.0.0.1' || ip === '::1') return 'localhost';
+  if (ip === '127.0.0.53') return '_localdnsstub';
+  if (ip === NET.ip) return 'prod-01';
+  for (const n of ['api.anthropic.com', 'api.openai.com', 'api.mistral.ai', 'api.realmoon.ai', 'pool.vibecoin.vibe']) if (dnsA(n) === ip) return n;
+  return ip;
+}
+function lsofAddr(s, o) {
+  const [lh, lp] = lsofSplit(s.loc), L = `${lsofHost(lh, o)}:${lsofPort(lp, o)}`;
+  if (s.st === 'LISTEN') return `${L} (LISTEN)`;
+  if (!/ESTAB/.test(s.st)) return L;
+  const [ph, pp] = lsofSplit(s.peer);
+  return `${L}->${lsofHost(ph, o)}:${lsofPort(pp, o)} (ESTABLISHED)`;
+}
+function lsofRows(sudo, o) {                         // une ligne par fichier ouvert, processus par processus ; sans sudo, ceux des autres : Permission denied
+  const R = [], S = netSocks(), rn = fsRoot(), rd = `${/nvme/.test(rn) ? 259 : 8},${rn.match(/\d+$/)?.[0] || 1}`;
+  for (const p of psRows().filter(q => q.s !== 'Z').sort((a, b) => a.pid - b.pid)) {
+    const c = (p.comm || p.k).slice(0, 15), row = (fd, ty, dev, sz, node, name, net) => R.push({ c, pid: p.pid, u: p.u, fd, ty, dev, sz, node, name, net });
+    const kern = p.pgid === 0 && p.pid !== 1;
+    if (!sudo && p.u !== USER) {
+      for (const [fd, f] of [['cwd', 'cwd'], ['rtd', 'root'], ['txt', 'exe']]) row(fd, 'unknown', '', '', '', `/proc/${p.pid}/${f} (readlink: Permission denied)`);
+      row('NOFD', '', '', '', '', `/proc/${p.pid}/fd (opendir: Permission denied)`);
+      continue;
+    }
+    if (kern) { row('cwd', 'DIR', rd, '4096', '2', '/'); row('rtd', 'DIR', rd, '4096', '2', '/'); row('txt', 'unknown', '', '', '', `/proc/${p.pid}/exe`); continue; }
+    const cw = procCwd(p), exe = procExe(p);
+    row('cwd', 'DIR', rd, '4096', dbgIno(cw), cw); row('rtd', 'DIR', rd, '4096', '2', '/'); row('txt', 'REG', rd, String(dbgSz(exe)), dbgIno(exe), exe);
+    for (const lib of [...dbgLibs(exe.split('/').pop()), 'ld-linux-x86-64.so.2']) if (lib !== 'libmotivation.so.0') { const lp = `/usr/lib/x86_64-linux-gnu/${lib}`; row('mem', 'REG', rd, String(dbgSz(lib)), dbgIno(lp), lp); }
+    const mine = S.filter(q => q.p?.pid === p.pid);
+    let used = 0, next = 0;
+    for (const [n, t] of procFds(p)) {
+      next = +n + 1;
+      if (/^\/dev\/pts\/\d+$/.test(t)) row(`${n}u`, 'CHR', `136,${t.split('/').pop()}`, '0t0', String(3 + +t.split('/').pop()), t);
+      else if (t === '/dev/null') row(`${n}${n === '0' ? 'r' : 'w'}`, 'CHR', '1,3', '0t0', '5', t);
+      else if (t.startsWith('/dev/')) row(`${n}u`, 'CHR', '226,128', '0t0', dbgIno(t), t);
+      else if (t.startsWith('socket:[')) {
+        const s0 = mine[used], ino = t.slice(8, -1);
+        if (s0) { used++; row(`${n}u`, s0.pr.endsWith('6') || s0.loc.startsWith('[') ? 'IPv6' : 'IPv4', ino, '0t0', s0.pr.startsWith('udp') ? 'UDP' : 'TCP', lsofAddr(s0, o), s0); }
+        else row(`${n}u`, 'unix', `0x${dbgH(ino, 16)}`, '0t0', ino, 'type=STREAM (CONNECTED)');
+      }
+      else if (t.startsWith('anon_inode:')) row(`${n}u`, 'a_inode', '0,16', '0', '1057', t.slice(11));
+      else if (t.startsWith('pipe:[')) row(`${n}r`, 'FIFO', '0,14', '0t0', t.slice(6, -1), 'pipe');
+      else if (t.startsWith('/proc/')) row(`${n}r`, 'DIR', '0,22', '0', dbgIno(t), t);
+      else { const nd = nodeAt(t.split('/').filter(Boolean)), gone = !nd && t === absPath([...PROJ_DIR, '.env']);
+        row(`${n}${/\.log$/.test(t) ? 'w' : /\.(sqlite|jsonl)$/.test(t) ? 'u' : 'r'}`, 'REG', rd, String(nd && !nd.d ? dbgSz(nd) : gone ? dbgBytes(dbgEnv()) : dbgSz(t)), dbgIno(t), t + (gone ? ' (deleted)' : '')); }
+    }
+    mine.slice(used).forEach(s0 => row(`${next++}u`, s0.pr.endsWith('6') || s0.loc.startsWith('[') ? 'IPv6' : 'IPv4', dbgIno(s0.loc), '0t0', s0.pr.startsWith('udp') ? 'UDP' : 'TCP', lsofAddr(s0, o), s0));
+  }
+  return R;
+}
+function lsofI(v) {                                  // -i [46][proto][@hôte][:port,port-port]
+  const m = /^([46])?(tcp|udp)?(?:@([^:]+))?(?::([\w,-]+))?$/i.exec(v || '');
+  if (!m) return null;
+  const port = x => /^\d+$/.test(x) ? +x : +(Object.keys(LSOF_SVC).find(k => LSOF_SVC[k] === x) ?? NaN);
+  return { v: m[1] || '', pr: (m[2] || '').toUpperCase(), h: m[3] || '', ports: m[4] ? m[4].split(',').map(x => { const r = /^(\w+)-(\w+)$/.exec(x); return r ? [port(r[1]), port(r[2])] : [port(x), port(x)]; }) : null };
+}
+function lsofMatchI(r, q) {
+  const s0 = r.net, v6 = r.ty === 'IPv6';
+  if (q.v === '4' && v6 || q.v === '6' && !v6 || q.pr && r.node !== q.pr) return false;
+  const [lh, lp] = lsofSplit(s0.loc), [ph, pp] = s0.st === 'LISTEN' || !s0.peer || !/ESTAB/.test(s0.st) ? ['', NaN] : lsofSplit(s0.peer);
+  if (q.h && ![lh, ph, lsofHost(lh, {}), ph ? lsofHost(ph, {}) : ''].includes(q.h)) return false;
+  return !q.ports || q.ports.some(([a, b]) => lp >= a && lp <= b || pp >= a && pp <= b);
+}
+function lsofCmd(a, sudo) {                          // lsof (4.95) : -i, -p, -u, -c, -t, -a, -n, -P, -l, +D, +L1, -sTCP:LISTEN, des fichiers
+  const o = { i: null, p: null, u: null, c: null, D: null, L: 0, s: null, files: [], t: 0, a: 0, n: 0, P: 0, l: 0 };
+  const E = m => { shellPrint(H(['lsof: ', 'errc'], m)); shellPrint('lsof 4.95.0'); shellPrint(' usage: [-?abhlnPRt] [+|-c c] [+D D] [-i [i]] [+|-L [l]] [-p s] [-s [p:s]] [-u s] [--] [names]'); shellPrint("Use the ``-h'' option to get more help information."); return false; };
+  for (let i = 0; i < a.length; i++) {
+    const x = a[i];
+    if (x === '-h' || x === '-?') return printLines(LSOF_HELP.map(t => [t, '', 0]));
+    if (x === '-v' || x === '-V') return printLines(['lsof version information:', '    revision: 4.95.0', '    latest revision: https://github.com/lsof-org/lsof', '    constructed: Thu Jan  1 00:00:00 UTC 1970', '    compiler: cc', '    system info: Linux prod-01'].map(t => [t, '', 0]));
+    if (x === '+D') { o.D = a[++i] ?? ''; continue; }
+    if (x === '+L1' || x === '+L') { o.L = 1; continue; }
+    if (x === '--') { o.files.push(...a.slice(i + 1)); break; }
+    if (!x.startsWith('-') || x === '-') { o.files.push(x); continue; }
+    for (let j = 1; j < x.length; j++) {
+      const ch = x[j], rest = x.slice(j + 1);
+      if (ch === 'i') {
+        let v = rest;
+        if (!v && a[i + 1] && !a[i + 1].startsWith('-') && lsofI(a[i + 1])) v = a[++i];
+        const q = lsofI(v);
+        if (!q) return E(`unacceptable Internet address: ${v}`);
+        (o.i ||= []).push(q); break;
+      }
+      if (ch === 'p') { const v = rest || a[++i] || ''; if (!/^\d+(,\d+)*$/.test(v)) return E(`illegal process ID: ${v}`); o.p = v.split(',').map(Number); break; }
+      if (ch === 'u') { o.u = (rest || a[++i] || '').split(','); break; }
+      if (ch === 'c') { o.c = rest || a[++i] || ''; break; }
+      if (ch === 's') { const v = rest || (/^tcp:/i.test(a[i + 1] || '') ? a[++i] : ''), m = /^tcp:(\^?)([\w,]+)$/i.exec(v); if (m) o.s = { neg: !!m[1], st: m[2].toUpperCase().split(',') }; break; }
+      if ('tanPlR'.includes(ch)) { o[ch] = 1; continue; }
+      return E(`illegal option character: ${ch}`);
+    }
+  }
+  const files = [];
+  for (const f of o.files) { const g = resolvePath(f); if (!nodeAt(g)) shellPrint(H(['lsof: ', 'errc'], `status error on ${f}: No such file or directory`)); else files.push(absPath(g)); }
+  if (o.files.length && !files.length && !o.i && !o.p && !o.u && !o.c && !o.D && !o.L) return false;
+  const sel = [];
+  if (o.i) sel.push(r => !!r.net && o.i.some(q => lsofMatchI(r, q)));
+  if (o.p) sel.push(r => o.p.includes(r.pid));
+  if (o.u) sel.push(r => o.u.some(u => u === r.u || u === String(uidOf(r.u))));
+  if (o.c) sel.push(r => r.c.startsWith(o.c));
+  if (o.D) { const D = absPath(resolvePath(o.D)); sel.push(r => r.name === D || r.name.startsWith(D + '/')); }
+  if (o.L) sel.push(r => r.name.endsWith(' (deleted)'));
+  if (files.length) sel.push(r => files.includes(r.name));
+  const pick0 = R => R.filter(r => (!sel.length || (o.a ? sel.every(f => f(r)) : sel.some(f => f(r))))
+    && (!o.s || !r.net || r.node !== 'TCP' || o.s.st.includes(r.net.st === 'LISTEN' ? 'LISTEN' : /ESTAB/.test(r.net.st) ? 'ESTABLISHED' : r.net.st) !== o.s.neg));
+  const R = pick0(lsofRows(sudo, o));
+  if (!R.length) {
+    if (!sudo && (sel.length || o.s) && pick0(lsofRows(true, o)).length) shellPrint(H(['(rien de visible : ce qui correspond appartient à d’autres utilisateurs. ', 'dim'], [`sudo lsof ${a.join(' ')}`, 'org'], [')', 'dim']));
+    return false;
+  }
+  if (o.t) { [...new Set(R.map(r => r.pid))].forEach(p => shellPrint(String(p))); return true; }
+  const C = [['COMMAND', r => r.c.slice(0, 9), 'l'], ['PID', r => String(r.pid), 'r'], ['USER', r => o.l ? String(uidOf(r.u)) : r.u, 'l'], ['FD', r => r.fd, 'r'], ['TYPE', r => r.ty, 'r'],
+    ['DEVICE', r => r.dev, 'r'], ['SIZE/OFF', r => r.sz, 'r'], ['NODE', r => r.node, 'r'], ['NAME', r => r.name, 'l']];
+  const rows = [C.map(c => c[0]), ...R.map(r => C.map(c => c[1](r)))], w = C.map((_, j) => Math.max(...rows.map(x => x[j].length)));
+  rows.forEach(x => shellPrint(x.map((v, j) => j === C.length - 1 ? v : C[j][2] === 'r' ? v.padStart(w[j]) : v.padEnd(w[j])).join(' ')));
+  return true;
+}
+
+/* ldd : les bibliothèques d'un binaire */
+function lddCmd(a) {
+  if (a[0] === '--version') return printLines(['ldd (Debian GLIBC 2.41-6) 2.41', 'Copyright (C) 2025 Free Software Foundation, Inc.', 'This is free software; see the source for copying conditions.  There is NO',
+    'warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.', 'Written by Roland McGrath and Ulrich Drepper.'].map(t => [t, '', 0]));
+  if (a[0] === '--help') return printLines(['Usage: ldd [OPTION]... FILE...', '      --help              print this help and exit', '      --version           print version information and exit',
+    '  -d, --data-relocs       process data relocations', '  -r, --function-relocs   process data and function relocations', '  -u, --unused            print unused direct dependencies',
+    '  -v, --verbose           print all information', '', 'For bug reporting instructions, please see:', '<https://www.gnu.org/software/libc/bugs.html>.'].map(t => [t, '', 0]));
+  const F = a.filter(x => !x.startsWith('-'));
+  if (!F.length) { shellPrint(H(['ldd: ', 'errc'], 'arguments de fichier manquants')); shellPrint('Pour en savoir davantage, faites « ldd --help ».'); return false; }
+  let ok = true;
+  for (const x of F) {
+    const g = resolvePath(x), n = nodeAt(g), shown = x.includes('/') ? x : './' + x;
+    if (F.length > 1) shellPrint(`${x}:`);
+    if (!n) { shellPrint(H(['ldd: ', 'errc'], `${shown}: Aucun fichier ou dossier de ce type`)); if (!x.includes('/') && dbgBin(x)) shellPrint(H(['(ldd veut un chemin : ', 'dim'], [`ldd ${dbgBin(x)}`, 'org'], [')', 'dim'])); ok = false; continue; }
+    if (n.d) { shellPrint(H(['ldd: ', 'errc'], `${shown}: n’est pas un fichier ordinaire`)); ok = false; continue; }
+    const name = g.at(-1);
+    if (!n.b || !n.x || ['npm', 'npx', 'ldd', 'which'].includes(name)) { shellPrint('\tn’est pas un exécutable dynamique'); ok = false; continue; }
+    shellPrint(`\tlinux-vdso.so.1 (0x00007ffd${dbgH(name + ':v', 5)}000)`);
+    for (const lib of dbgLibs(name)) shellPrint(lib === 'libmotivation.so.0' ? `\t${lib} => not found` : `\t${lib} => /lib/x86_64-linux-gnu/${lib} (0x00007f${dbgH(name + ':' + lib, 7)}000)`);
+    shellPrint(`\t/lib64/ld-linux-x86-64.so.2 (0x00007f${dbgH(name + ':ld', 7)}000)`);
+  }
+  return ok;
+}
+
+/* coredumpctl : les core dumps (un par segfault du journal du noyau) */
+let SB_CD = null;
+const cdSt = () => IDLE ? (G.cd || (G.cd = { gone: 0 })) : (SB_CD || (SB_CD = { gone: 0 }));   // gone : un agent a tout effacé, à cette heure-là
+const cdTime = ms => { const d = new Date(ms), z = n => String(n).padStart(2, '0'); return `${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()]} ${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${d.toTimeString().slice(0, 8)} CET`; };
+const cdAgo = ms => { const t = Math.max(0, Math.floor((Date.now() - ms) / 1000)), m = Math.floor(t / 60), h = Math.floor(m / 60), d = Math.floor(h / 24); return d ? `${d} day${d > 1 ? 's' : ''} ${h % 24}h ago` : h ? `${h}h ${m % 60}min ago` : m ? `${m}min ago` : `${t}s ago`; };
+const cdFmt = b => b >= 1048576 ? `${(b / 1048576).toFixed(1)}M` : `${(b / 1024).toFixed(1)}K`;
+const cdCmdline = c => c.comm === 'npm' ? 'npm run ship' : c.comm === 'node' ? ['node --watch api/src/server.ts', 'node /usr/bin/npm test', 'node dist/index.js', 'node scripts/migrate.js --force'][c.pid % 4] : c.comm;
+const CD_HELP = ['coredumpctl [OPTIONS...] COMMAND ...', '', 'List or retrieve coredumps from the journal.', '', 'Commands:', '  list [MATCHES...]  List available coredumps (default)', '  info [MATCHES...]  Show detailed information about one or more coredumps',
+  '  dump [MATCHES...]  Print first matching coredump to stdout', '  debug [MATCHES...] Start a debugger for the first matching coredump', '', 'Options:', '  -h --help              Show this help', '     --version           Print version string',
+  '     --no-pager          Do not pipe output into a pager', '     --no-legend         Do not print the column headers', '  -1                     Show information about most recent entry only',
+  '  -r --reverse           Show the newest entries first', '  -o --output=FILE       Write output to FILE', '', 'See the coredumpctl(1) man page for details.'];
+function cdList() {                                  // les core dumps : les segfaults du journal du noyau, plus le vieux crash de npm (le syslog s'en souvient)
+  const st = cdSt(), L = [{ t: T0 - 239 * 60000, comm: 'npm', pid: 1337, lib: 'friday.so', ip: '0000000000000000', old: 1 }];
+  for (const e of klogEnsure()) { const m = /^([\w.+-]+)\[(\d+)\]: segfault at \w+ ip (\w+) sp \w+ error \d+ in ([^\s[]+)\[/.exec(e.m); if (m) L.push({ t: bootT + e.t * 1000, comm: m[1], pid: +m[2], ip: m[3], lib: m[4] }); }
+  return L.sort((a, b) => a.t - b.t).map(c => ({ ...c, exe: PROC_EXE[c.comm] || `/usr/bin/${c.comm}`, uid: 1000, present: !c.old && c.t > st.gone,
+    sz: /node/.test(PROC_EXE[c.comm] || c.comm) ? (36 + c.pid % 80) * 1048576 + c.pid * 997 % 1048576 : (180 + c.pid % 700) * 1024 }));
+}
+const cdMatch = (L, args) => L.filter(c => args.every(x => { const m = /^(?:COREDUMP_)?(PID|COMM|EXE)=(.*)$/.exec(x); if (m) return m[1] === 'PID' ? String(c.pid) === m[2] : m[1] === 'COMM' ? c.comm === m[2] : c.exe === m[2];
+  return /^\d+$/.test(x) ? c.pid === +x : x.startsWith('/') ? c.exe === x : c.comm === x; }));
+function cdFrames(c) {                               // la pile au moment du crash : [adresse, symbole (coredumpctl), nom (gdb), bibliothèque ('' : l'exécutable)]
+  const A = i => `0x00007f${dbgH(c.pid + ':' + i, 10)}`, X = i => `0x000055${dbgH(c.pid + ':x' + i, 10)}`, ip = '0x' + String(c.ip).padStart(16, '0');
+  const end = [[A(8), '__libc_start_call_main', '??', 'libc.so.6'], [A(9), '__libc_start_main_impl', '__libc_start_main', 'libc.so.6'], [X(10), '_start', '_start', '']];
+  if (c.lib === 'friday.so') return [[ip, 'n/a', '??', ''], [A(1), 'deploy_on_friday', 'deploy_on_friday', 'friday.so'], [X(2), 'n/a', '??', ''], ...end];   // ip 0 : un saut vers NULL
+  if (c.lib === 'libmotivation.so.0') return [['0x0000000000000000', 'n/a', '??', ''], [A(1), 'motivation_get', 'motivation_get', 'libmotivation.so.0'], [X(2), 'n/a', '??', ''], ...end];
+  return [[ip, 'n/a', '??', c.lib], [A(1), '_ZN2v88internal7Isolate5ThrowENS0_6ObjectEPNS0_15MessageLocationE', 'v8::internal::Isolate::Throw(v8::internal::Object, v8::internal::MessageLocation*)', c.lib],
+    [A(2), '_ZN4vibe5Agent12ShipOnFridayEv', 'vibe::Agent::ShipOnFriday()', c.lib], [A(3), '_ZN4node15SpinEventLoopInternalEPNS_11EnvironmentE', 'node::SpinEventLoopInternal(node::Environment*)', c.lib],
+    [A(4), '_ZN4node16NodeMainInstance3RunEv', 'node::NodeMainInstance::Run()', c.lib], [A(5), '_ZN4node5StartEiPPc', 'node::Start(int, char**)', c.lib], ...end];
+}
+function cdInfo(c, full) {                           // coredumpctl info : le bloc, avec la pile si full
+  const u = c.uid, who = u ? USER : 'root', bid = String(sctlGet('kernel.random.boot_id') || '').replace(/-/g, ''), f = `core.${c.comm}.${u}.${bid}.${c.pid}.${Math.floor(c.t)}000.zst`;
+  const L = [`           PID: ${c.pid} (${c.comm})`, `           UID: ${u} (${who})`, `           GID: ${u} (${who})`, '        Signal: 11 (SEGV)', `     Timestamp: ${cdTime(c.t)} (${cdAgo(c.t)})`,
+    `  Command Line: ${cdCmdline(c)}`, `    Executable: ${c.exe}`, ' Control Group: /user.slice/user-1000.slice/session-2.scope', '          Unit: session-2.scope', '         Slice: user-1000.slice', '       Session: 2',
+    `     Owner UID: ${u} (${who})`, `       Boot ID: ${bid}`, '    Machine ID: 4242c0de4242c0de4242c0de4242c0de', '      Hostname: prod-01',
+    `       Storage: /var/lib/systemd/coredump/${f} (${c.present ? 'present' : 'missing'})`, ...(c.present ? [`  Size on Disk: ${cdFmt(c.sz)}`] : []), `       Message: Process ${c.pid} (${c.comm}) of user ${u} dumped core.`];
+  if (!full) return L;
+  const Fr = cdFrames(c), libs = [...new Set(Fr.map(x => x[3]).filter(Boolean))];
+  return [...L, '                ', ...libs.map(l => `                Module ${l} ${l === 'libmotivation.so.0' || l === 'friday.so' ? 'without build-id.' : `with build-id ${dbgH(l, 40)}`}`), `                Stack trace of thread ${c.pid}:`,
+    ...Fr.map(([ad, sym, , lib], i) => `                #${i}  ${ad} ${/^0x0+$/.test(ad) ? 'n/a (n/a + 0x0)' : `${sym} (${lib || c.exe.split('/').pop()} + 0x${dbgH(ad, 5).replace(/^0+/, '') || '0'})`}`),
+    '                ELF object binary architecture: AMD x86-64'];
+}
+async function coredumpctlCmd(a, sudo) {             // coredumpctl : list, info, dump, gdb (debug)
+  const o = { one: 0, rev: 0, leg: 1, out: '' }, pos = [], E = m => { shellPrint(m, 'errc'); return false; }, NOCORE = 'Coredump entry has no core attached (neither internally in the journal nor externally on disk).';
+  for (let i = 0; i < a.length; i++) {
+    const x = a[i];
+    if (x === '-h' || x === '--help') return printLines(CD_HELP.map(t => [t, '', 0]));
+    if (x === '--version') return printLines([['systemd 256 (256.7-3)', '', 0], ['+PAM +AUDIT +SELINUX +APPARMOR +IMA +SMACK +SECCOMP +GCRYPT -GNUTLS +OPENSSL +ACL +BLKID +CURL +ELFUTILS +FIDO2 +IDN2 -IDN +IPTC +KMOD +LIBCRYPTSETUP +LIBFDISK +PCRE2 +PWQUALITY +P11KIT +QRENCODE +TPM2 +BZIP2 +LZ4 +XZ +ZLIB +ZSTD +BPF_FRAMEWORK +XKBCOMMON +UTMP +SYSVINIT +LIBARCHIVE', '', 0]]);
+    if (x === '-1') o.one = 1;
+    else if (x === '-r' || x === '--reverse') o.rev = 1;
+    else if (x === '--no-legend') o.leg = 0;
+    else if (x === '--no-pager' || x === '-q' || x === '--quiet') continue;
+    else if (x === '-o' || x === '--output') o.out = a[++i] || '';
+    else if (x.startsWith('--output=')) o.out = x.slice(9);
+    else if (x.startsWith('-')) return E(`coredumpctl: unrecognized option '${x}'`);
+    else pos.push(x);
+  }
+  const verb = pos.length ? pos.shift() : 'list';
+  if (!['list', 'info', 'dump', 'gdb', 'debug'].includes(verb)) return E(`Unknown command verb '${verb}'.`);
+  let L = cdMatch(cdList(), pos);
+  if (!L.length) { shellPrint('No coredumps found.'); return false; }
+  if (verb === 'list') {
+    if (o.one) L = L.slice(-1);
+    if (o.rev) L = [...L].reverse();
+    const H0 = ['TIME', 'PID', 'UID', 'GID', 'SIG', 'COREFILE', 'EXE', 'SIZE'], al = 'lrrrlllr';
+    const rows = [...(o.leg ? [H0] : []), ...L.map(c => [cdTime(c.t), String(c.pid), String(c.uid), String(c.uid), 'SIGSEGV', c.present ? 'present' : 'missing', c.exe, c.present ? cdFmt(c.sz) : '-'])];
+    const w = H0.map((_, j) => Math.max(...rows.map(r => r[j].length)));
+    rows.forEach(r => shellPrint(r.map((v, j) => al[j] === 'r' ? v.padStart(w[j]) : v.padEnd(w[j])).join(' ').trimEnd()));
+    return true;
+  }
+  const c = L.at(-1);
+  if (verb === 'info') { (pos.length ? L : [c]).forEach((x, j) => { if (j) shellPrint(''); cdInfo(x, true).forEach(t => shellPrint(t)); }); return true; }
+  if (verb === 'dump') {
+    if (!capt) cdInfo(c, false).forEach(t => shellPrint(t));
+    if (!c.present) return E(NOCORE);
+    const t = '^?ELF' + Array.from({ length: 60 }, (_, i) => GARB[parseInt(dbgH(c.pid + ':' + i, 2), 16) % GARB.length]).join('');
+    if (!o.out) { if (!capt?.keep) return E('Refusing to dump core to tty (use shell redirection or specify --output).'); shellPrint(t); return true; }
+    if (!shWrite(o.out, [shLn(t)], false, sudo, 'coredumpctl')) return false;
+    const n = nodeAt(resolvePath(o.out));
+    if (n && !n.d) Object.assign(n, { b: 1, core: c.pid, sz: c.sz });
+    return true;
+  }
+  cdInfo(c, false).forEach(t => shellPrint(t));
+  if (!c.present) {
+    E(NOCORE);
+    const ok = cdList().filter(x => x.present);
+    if (ok.length) shellPrint(H(['(celui-là n’a plus son fichier. Ceux marqués present dans ', 'dim'], ['coredumpctl list', 'org'], [' s’ouvrent encore : ', 'dim'], [`coredumpctl gdb ${ok.at(-1).pid}`, 'org'], [')', 'dim']));
+    return false;
+  }
+  if (!installed.has('gdb')) { shellPrint(''); E('Failed to invoke gdb: No such file or directory'); shellPrint(H(['(gdb n’est pas installé : ', 'dim'], ['sudo apt install gdb', 'org'], [')', 'dim'])); return false; }
+  shellPrint('');
+  return gdbSession({ core: c, sudo });
+}
+function cdAgentClean() {                            // un agent trouve /var/lib/systemd/coredump trop gros : il vide tout, et annonce qu'il n'y a plus de crash
+  const L = cdList().filter(c => c.present), p = panes.length ? pick(panes) : null;
+  if (!L.length || !p) return;
+  cdSt().gone = Date.now();
+  const mb = Math.max(1, Math.round(L.reduce((x, c) => x + c.sz, 0) / 1048576));
+  p.q = [...say(`/var/lib/systemd/coredump takes ${mb}M (${L.length} core dump${L.length > 1 ? 's' : ''}). Freeing some disk space.`), ...call('Bash', 'sudo rm -rf /var/lib/systemd/coredump/*', []),
+    ...say('Done. No more crashes.')];
+}
+
+/* gdb : s'attacher, lire un core dump, lancer un programme */
+const GDB_BANNER = ['GNU gdb (Debian 16.3-1) 16.3', 'Copyright (C) 2024 Free Software Foundation, Inc.', 'License GPLv3+: GNU GPL version 3 or later <http://gnu.org/licenses/gpl.html>',
+  'This is free software: you are free to change and redistribute it.', 'There is NO WARRANTY, to the extent permitted by law.', 'Type "show copying" and "show warranty" for details.',
+  'This GDB was configured as "x86_64-linux-gnu".', 'Type "show configuration" for configuration details.', 'For bug reporting instructions, please see:', '<https://www.gnu.org/software/gdb/bugs/>.',
+  'Find the GDB manual and other documentation resources online at:', '    <http://www.gnu.org/software/gdb/documentation/>.', '', 'For help, type "help".', 'Type "apropos word" to search for commands related to "word".'];
+const GDB_USAGE = ['This is the GNU debugger.  Usage:', '', '    gdb [options] [executable-file [core-file or process-id]]', '    gdb [options] --args executable-file [inferior-arguments ...]', '',
+  'Selection of debuggee and its files:', '', '  --args             Arguments after executable-file are passed to inferior.', '  --core=COREFILE    Analyze the core dump COREFILE.', '  --pid=PID          Attach to running process PID.', '',
+  'Initial commands and command files:', '', '  --eval-command=COMMAND, -ex', '                     Execute a single GDB command.', '', 'Output and user interface control:', '',
+  '  --batch            Exit after processing options.', '  --quiet, -q        Do not print version number on startup.', '', 'Report bugs to "<https://www.gnu.org/software/gdb/bugs/>".'];
+const GDB_HELP = ['List of classes of commands:', '', 'aliases -- User-defined aliases of other commands.', 'breakpoints -- Making program stop at certain points.', 'data -- Examining data.',
+  'files -- Specifying and examining files.', 'internals -- Maintenance commands.', 'obscure -- Obscure features.', 'running -- Running the program.', 'stack -- Examining the stack.', 'status -- Status inquiries.',
+  'support -- Support facilities.', 'text-user-interface -- TUI is the GDB text based interface.', 'tracepoints -- Tracing of program execution without stopping the program.', 'user-defined -- User-defined commands.', '',
+  'Type "help" followed by a class name for a list of commands in that class.', 'Type "help all" for the list of all commands.', 'Type "help" followed by command name for full documentation.',
+  'Type "apropos word" to search for commands related to "word".', 'Type "apropos -v word" for full documentation of commands related to "word".', 'Command name abbreviations are allowed if unambiguous.'];
+const GDB_HELP1 = { backtrace: 'backtrace, where, bt\nPrint backtrace of all stack frames, or innermost COUNT frames.', attach: 'Attach to a process or file outside of GDB.\nUsage: attach PID',
+  detach: 'Detach a process or file previously attached.', continue: 'continue, fg, c\nContinue program being debugged, after signal or breakpoint.', print: 'print, inspect, p, call\nPrint value of expression EXP.',
+  info: 'info, inf, i\nGeneric command for showing things about the program being debugged.', quit: 'quit, exit, q\nExit gdb.', kill: 'kill, k\nKill execution of program being debugged.',
+  run: 'run, r\nStart debugged program.', x: 'Examine memory: x/FMT ADDRESS.', break: 'break, brea, bre, br, b\nSet breakpoint at specified location.', shell: 'shell, !\nExecute the rest of the line as a shell command.' };
+const dbgLwp = p => {                               // les fils d'un processus : leurs numéros (LWP) ne prennent pas ceux des autres processus
+  const used = new Set(psRows().map(q => q.pid)), L = [p.pid];
+  for (let x = p.pid + 1; L.length < Math.min(p.thr || 1, 12); x++) if (!used.has(x)) L.push(x);
+  return L;
+};
+const gdbFrameLine = (S, i, bare) => { const f = S.frames[i]; return f ? `${bare ? '' : `#${i}  `}${f[0]} in ${f[1]} ()${f[2] ? ` from /lib/x86_64-linux-gnu/${f[2]}` : ''}` : ''; };
+function gdbLiveFrames(p) {                          // la pile d'un processus vivant, sans symboles de débogage : [adresse, fonction, bibliothèque ('' : l'exécutable)]
+  const K = dbgKind(p), A = i => `0x00007f${dbgH(p.pid + ':f' + i, 10)}`, X = i => `0x000055${dbgH(p.pid + ':x' + i, 10)}`, c = 'libc.so.6', exe = procExe(p).split('/').pop();
+  const end = n => [[A(n), '??', c], [A(n + 1), '__libc_start_main', c], [X(n + 2), '_start', '']];
+  if (exe === 'node') return [[A(0), 'epoll_wait', c], [A(1), '??', 'libuv.so.1'], [A(2), 'uv_run', 'libuv.so.1'], [A(3), 'node::SpinEventLoopInternal(node::Environment*)', 'libnode.so.115'],
+    [A(4), 'node::NodeMainInstance::Run()', 'libnode.so.115'], [A(5), 'node::Start(int, char**)', 'libnode.so.115'], ...end(6)];
+  if (/^python/.test(exe)) return [[A(0), 'epoll_wait', c], [X(1), '??', ''], [X(2), '_PyEval_EvalFrameDefault', ''], [X(3), 'PyEval_EvalCode', ''], [X(4), 'Py_RunMain', ''], ...end(5)];
+  if (K === 'zsh') return [[A(0), 'pselect', c], [X(1), '??', ''], [X(2), '??', ''], ...end(3)];
+  if (K === 'pg') return [[A(0), 'epoll_wait', c], [X(1), 'WaitEventSetWait', ''], [X(2), 'ServerLoop', ''], [X(3), 'PostmasterMain', ''], [X(4), 'main', ''], ...end(5)];
+  if (K === 'init') return [[A(0), 'epoll_wait', c], [A(1), 'sd_event_wait', 'systemd/libsystemd-shared-256.so'], [A(2), 'sd_event_run', 'systemd/libsystemd-shared-256.so'], [X(3), '??', ''], ...end(4)];
+  if (K === 'sshd') return [[A(0), 'ppoll', c], [X(1), '??', ''], ...end(2)];
+  if (K === 'busy' || K === 'miner') return [[X(0), '??', ''], [X(1), '??', ''], [A(2), 'start_thread', c], [A(3), 'clone3', c]];
+  return [[A(0), 'epoll_wait', c], [X(1), '??', ''], ...end(2)];
+}
+function gdbHold(S, stop, tr = true) {               // le processus arrêté (état t) ou relancé ; tr : gdb reste son traceur
+  const st = S.p && MON.procs.get(S.p.k);
+  if (st) { st.stop = stop ? 1 : 0; st.tr = tr ? S.gpid : 0; }
+  dbgPause();
+}
+async function gdbCmd(a, sudo) {                     // gdb [-q] [-batch] [-ex CMD] [-p PID | PROGRAMME [CORE|PID]] [--args PROGRAMME ARGS]
+  if (!installed.has('gdb')) return notInstalled('gdb', 'gdb');
+  const o = { q: 0, batch: 0, ex: [], pid: '', core: '', args: 0, pos: [], sudo };
+  for (let i = 0; i < a.length; i++) {
+    const x = a[i];
+    if (o.args && o.pos.length) { o.pos.push(x); continue; }
+    if (['-q', '-quiet', '-silent', '--quiet', '--silent'].includes(x)) { o.q = 1; continue; }
+    if (['-nx', '--nx', '-n', '-nh', '--nh'].includes(x)) continue;
+    if (x === '-batch' || x === '--batch') { o.batch = 1; o.q = 1; continue; }
+    if (['-ex', '--ex', '-eval-command', '--eval-command'].includes(x)) { o.ex.push(a[++i] ?? ''); continue; }
+    if (x.startsWith('--eval-command=')) { o.ex.push(x.slice(15)); continue; }
+    if (x === '-p' || x === '--pid' || x === '-pid') { o.pid = a[++i] ?? ''; continue; }
+    if (x.startsWith('--pid=')) { o.pid = x.slice(6); continue; }
+    if (x === '-c' || x === '--core' || x === '-core') { o.core = a[++i] ?? ''; continue; }
+    if (x.startsWith('--core=')) { o.core = x.slice(7); continue; }
+    if (x === '--args' || x === '-args') { o.args = 1; continue; }
+    if (['--version', '-v', '-version'].includes(x)) return printLines(GDB_BANNER.slice(0, 5).map(t => [t, '', 0]));
+    if (['--help', '-h', '-help'].includes(x)) return printLines(GDB_USAGE.map(t => [t, '', 0]));
+    if (x.startsWith('-')) { shellPrint(H([`gdb: unrecognized option '${x}'`, 'errc'])); shellPrint("Use `gdb --help' for a complete list of options."); return false; }
+    o.pos.push(x);
+  }
+  return gdbSession(o);
+}
+async function gdbSession(o) {                       // la session : le bandeau, ce qu'on charge, les -ex, puis l'invite (gdb) jusqu'à quit
+  const S = { sudo: !!o.sudo, batch: !!o.batch, file: '', fargs: [], p: null, core: null, fake: null, fr: 0, frames: [], vals: [], bp: [], di: null, reg: {}, mem: {}, cc: 0, gpid: (MON.nextPid += ri(3, 40)) };
+  try {
+    if (!o.q && !o.batch) GDB_BANNER.forEach(t => shellPrint(t));
+    if (o.core && typeof o.core === 'object') await gdbCore(S, o.core);
+    else {
+      const P = o.pos || [];
+      if (P[0]) await gdbFile(S, P[0]);
+      if (o.args) S.fargs = P.slice(1); else if (P[1]) { if (/^\d+$/.test(P[1])) o.pid = P[1]; else o.core = P[1]; }
+      if (o.pid) await gdbAttach(S, o.pid);
+      else if (o.core) await gdbCoreFile(S, o.core);
+    }
+    for (const c of o.ex || []) if (await gdbDo(S, c) === 'quit') return true;
+    if (S.batch) { if (S.p) { shellPrint(`[Inferior 1 (process ${S.p.pid}) detached]`); gdbHold(S, 0, false); S.p = null; } return true; }
+    for (let n = 0; n < 9999; n++) {
+      const v = await pwAsk('(gdb) ', true);
+      if (v === null) { shellPrint('Quit'); if (!S.cc++) shellPrint(H(['(Ctrl+C ne quitte pas gdb : ', 'dim'], ['quit', 'org'], [', ou ', 'dim'], ['q', 'org'], [')', 'dim'])); continue; }
+      if (await gdbDo(S, v.trim()) === 'quit') break;
+    }
+    return true;
+  } finally { if (S.p) { gdbHold(S, 0, false); S.p = null; } }
+}
+async function gdbDebuginfod(S, f) {                 // la question de Debian ; le serveur n'a pas ces symboles-là
+  if (S.di === null) {
+    if (S.batch) S.di = 0;
+    else {
+      shellPrint(''); shellPrint('This GDB supports auto-downloading debuginfo from the following URLs:'); shellPrint('  <https://debuginfod.debian.net>');
+      const v = await pwAsk('Enable debuginfod for this session? (y or [n]) ', true);
+      S.di = /^y/i.test(v || '') ? 1 : 0;
+      shellPrint(`Debuginfod has been ${S.di ? 'enabled' : 'disabled'}.`); shellPrint(`To make this setting permanent, add 'set debuginfod enabled ${S.di ? 'on' : 'off'}' to .gdbinit.`);
+    }
+  }
+  if (S.di) shellPrint(`Download failed: ${modNetOk() ? 'No such file or directory' : "Couldn't resolve host name"}.  Continuing without separate debug info for ${f}.`);
+}
+async function gdbFile(S, x) {                       // file PROGRAMME : les symboles (il n'y en a pas : Debian les range dans des paquets -dbgsym)
+  const g = resolvePath(x), n0 = nodeAt(g), bin = n0 ? absPath(g) : dbgBin(x), n = n0 || (bin && nodeAt(bin.split('/').filter(Boolean)));
+  if (!n) { shellPrint(`${x}: No such file or directory.`); return false; }
+  if (n.d || !n.b || n.core) { shellPrint(`"${bin}": not in executable format: file format not recognized`); return false; }
+  S.file = bin;
+  shellPrint(`Reading symbols from ${x}...`);
+  await gdbDebuginfod(S, bin);
+  shellPrint(`(No debugging symbols found in ${x})`);
+  return true;
+}
+async function gdbAttach(S, x) {                     // attach PID : ptrace ; le processus s'arrête (état t)
+  shellPrint(`Attaching to process ${x}`);
+  if (!/^\d+$/.test(String(x))) { shellPrint(`Illegal process-id: ${x}.`); return; }
+  const p = psRows().find(q => q.pid === +x);
+  if (!p) { shellPrint('ptrace: No such process.'); return; }
+  const why = dbgPtrace(p, S.sudo);
+  if (why) {
+    if (why === 'scope' || why === 'other') ['Could not attach to process.  If your uid matches the uid of the target', 'process, check the setting of /proc/sys/kernel/yama/ptrace_scope, or try',
+      'again as the root user.  For more details, see /etc/sysctl.d/10-ptrace.conf'].forEach(t => shellPrint(t));
+    if (why === 'zombie') shellPrint(`warning: process ${p.pid} is a zombie - the process has already terminated`);
+    shellPrint('ptrace: Operation not permitted.');
+    dbgHint(p, why, 'gdb');
+    return;
+  }
+  const exe = procExe(p);
+  if (!S.file) { S.file = exe; shellPrint(`Reading symbols from ${exe}...`); await gdbDebuginfod(S, exe); shellPrint(`(No debugging symbols found in ${exe})`); }
+  dbgLwp(p).slice(1).forEach(l => shellPrint(`[New LWP ${l}]`));
+  if (S.di) shellPrint(`Download failed: No such file or directory.  Continuing without separate debug info for /lib/x86_64-linux-gnu/${dbgLibs(exe.split('/').pop())[0]}.`);
+  shellPrint('[Thread debugging using libthread_db enabled]'); shellPrint('Using host libthread_db library "/lib/x86_64-linux-gnu/libthread_db.so.1".');
+  S.p = p; S.fr = 0; S.frames = gdbLiveFrames(p); S.reg = {};
+  gdbHold(S, 1);
+  shellPrint(gdbFrameLine(S, 0, true));
+  if (/^(ag\d|lead)/.test(p.k)) ach('ptrace');
+}
+async function gdbCore(S, c) {                       // un core dump : la pile au moment du crash
+  if (S.file && S.file !== c.exe) shellPrint('warning: core file may not match specified executable file.');
+  if (!S.file) { S.file = c.exe; shellPrint(`Reading symbols from ${c.exe}...`); await gdbDebuginfod(S, c.exe); shellPrint(`(No debugging symbols found in ${c.exe})`); }
+  const thr = /node/.test(c.exe) ? 11 : 1;
+  for (let i = 0; i < thr; i++) shellPrint(`[New LWP ${c.pid + i}]`);
+  shellPrint('[Thread debugging using libthread_db enabled]'); shellPrint('Using host libthread_db library "/lib/x86_64-linux-gnu/libthread_db.so.1".');
+  shellPrint(`Core was generated by \`${cdCmdline(c)}'.`);
+  shellPrint('Program terminated with signal SIGSEGV, Segmentation fault.');
+  S.core = c; S.fr = 0; S.frames = cdFrames(c).map(([ad, , g, lib]) => [ad, g, lib]);
+  shellPrint(gdbFrameLine(S, 0));
+  shellPrint(`[Current thread is 1 (Thread 0x7f${dbgH(c.pid + ':t0', 10)} (LWP ${c.pid}))]`);
+}
+async function gdbCoreFile(S, x) {                   // gdb PROGRAMME CORE, core FICHIER : un core dump extrait par coredumpctl dump -o
+  const n = nodeAt(resolvePath(x)), c = n?.core && cdList().find(q => q.pid === n.core);
+  if (!n) { shellPrint(`${x}: No such file or directory.`); return; }
+  if (!c) { shellPrint(`"${absPath(resolvePath(x))}" is not a core dump: file format not recognized`); return; }
+  await gdbCore(S, c);
+}
+function gdbRegs(S) {                                // les registres : [nom, hexa, valeur naturelle]
+  const w = S.p || S.core || S.fake, f = S.frames[0] || ['0x0', '??', ''], crash = !S.p, sd = (w?.pid || 1) + ':r', A = n => `0x7ffd${dbgH(sd + n, 8)}`, Hx = n => `0x55${dbgH(sd + n, 10)}`;
+  const rip = '0x' + (f[0].slice(2).replace(/^0+/, '') || '0'), ripN = f[1] === '??' || rip === '0x0' ? rip : `${rip} <${f[1].replace(/\(.*$/, '')}+${parseInt(dbgH(f[0], 2), 16)}>`;
+  const R = [['rax', crash ? '0x0' : '0xfffffffffffffffc', crash ? '0' : '-4'], ['rbx', Hx(1)], ['rcx', rip], ['rdx', crash ? '0x0' : '0x400'], ['rsi', Hx(2)], ['rdi', crash ? '0x0' : '0x5'],
+    ['rbp', A(3), A(3)], ['rsp', A(4), A(4)], ['r8', '0x0'], ['r9', Hx(5)], ['r10', '0xffffffff'], ['r11', '0x246'], ['r12', Hx(6)], ['r13', A(7)], ['r14', Hx(8)], ['r15', '0x0'],
+    ['rip', rip, ripN], ['eflags', '0x246', '[ IF ZF PF ]'], ['cs', '0x33'], ['ss', '0x2b'], ['ds', '0x0'], ['es', '0x0'], ['fs', '0x0'], ['gs', '0x0'], ['fs_base', `0x7f${dbgH(sd + 9, 10)}`], ['gs_base', '0x0']];
+  return R.map(([n, h, v]) => { const s0 = S.reg[n]; if (typeof s0 === 'string') { const ad = `0x7ffd${dbgH(s0, 8)}`; return [n, ad, BigInt(ad).toString()]; } return [n, h, v ?? BigInt(h).toString()]; });
+}
+function gdbReg(S, r) {                              // $pc, $rip, $rdi… ; null : erreur affichée
+  const al = { pc: 'rip', sp: 'rsp', fp: 'rbp' }[r] || r, x = gdbRegs(S).find(y => y[0] === al);
+  if (!x) return 'void';
+  if (!(S.p || S.core || S.fake)) { shellPrint('No registers.'); return null; }
+  if (al === 'rip') return `(void (*)()) ${x[2]}`;
+  if (al === 'rsp' || al === 'rbp') return `(void *) ${x[1]}`;
+  return x[2];
+}
+function gdbEval(S, e, fmt) {                        // print : des nombres, des chaînes, les registres, (char*)getenv("…") ; null : erreur affichée
+  const P = t => { shellPrint(t); return null; }, any = S.p || S.core || S.fake, live = S.p || S.fake, nosym = 'No symbol table is loaded.  Use the "file" command.';
+  e = (e || '').trim();
+  let m;
+  if (!e) return S.vals.length ? S.vals.at(-1) : P('The history is empty.');
+  if ((m = /^\$(\d*)$/.exec(e))) { const i = m[1] ? +m[1] : S.vals.length; return S.vals[i - 1] ?? P(`History has not yet reached $${i}.`); }
+  if ((m = /^\$([a-z_]\w*)$/i.exec(e))) return gdbReg(S, m[1].toLowerCase());
+  if (/^\*\s*(0x0*|0)$/.test(e)) return P('Attempt to take contents of a non-pointer value.');
+  if (/^\*\s*\(.*\)\s*(0x0*|0)$/.test(e)) return P('Cannot access memory at address 0x0');
+  e = e.replace(/\$(\d+)/g, (m0, k) => /^-?\d+$/.test(S.vals[k - 1] || '') ? S.vals[k - 1] : m0);
+  if (/^[\d\s+\-*/%()]+$/.test(e)) {
+    let v;
+    try { v = Function(`"use strict"; return (${e});`)(); } catch { return P(`A syntax error in expression, near \`${e.replace(/^[\d\s+\-*/%(]+/, '')}'.`); }
+    if (!Number.isFinite(v)) return P('Division by zero');
+    v = Math.trunc(v);
+    return fmt === 'x' ? '0x' + BigInt.asUintN(64, BigInt(v)).toString(16) : String(v);
+  }
+  if ((m = /^"((?:[^"\\]|\\.)*)"$/.exec(e))) return `"${m[1]}"`;
+  if ((m = /^\(\s*char\s*\*\s*\)\s*(.+)$/.exec(e))) {
+    const inner = m[1].trim();
+    if ((m = /^getenv\s*\(\s*"([^"]*)"\s*\)$/.exec(inner))) {
+      if (!live) return P("You can't do that without a process to debug.");
+      const kv = (S.p ? procEnv(S.p) : '').split('\0').find(y => y.startsWith(m[1] + '='));
+      if (!kv) return '0x0';
+      const v = kv.slice(m[1].length + 1), ad = `0x7ffd${dbgH(m[1], 8)}`;
+      S.mem[ad] = v;
+      return `${ad} "${v.slice(0, 200)}"${v.length > 200 ? '...' : ''}`;
+    }
+    if ((m = /^\$(\w+)$/.exec(inner))) { if (!any) return P('No registers.'); const t = S.reg[m[1]]; if (typeof t !== 'string') return '0x0'; const ad = `0x7ffd${dbgH(t, 8)}`; S.mem[ad] = t; return `${ad} "${t}"`; }
+    if (/^(0x0*|0)$/.test(inner)) return '0x0';
+    return P(`No symbol "${inner.replace(/\W.*$/, '')}" in current context.`);
+  }
+  if ((m = /^([A-Za-z_]\w*)\s*\(/.exec(e))) return P(DBG_LIBC.has(m[1]) && live ? `'${m[1]}' has unknown return type; cast the call to its declared return type` : !any && !S.file ? nosym : `No symbol "${m[1]}" in current context.`);
+  if (e === 'errno') return P(any ? "'errno' has unknown type; cast it to its declared type" : nosym);
+  if (/^[A-Za-z_]\w*$/.test(e)) return P(!any && !S.file ? nosym : `No symbol "${e}" in current context.`);
+  return P(`A syntax error in expression, near \`${e}'.`);
+}
+function gdbInsns(S, cnt) {                          // x/Ni $pc : là où il s'est arrêté (mov (%rdi),%rax, et rdi vaut 0)
+  const f = S.frames[S.fr] || S.frames[0], crash = !S.p && S.fr === 0, sym = f[1] === '??' ? '' : f[1].replace(/\(.*$/, '');
+  if (/^0x0+$/.test(f[0])) return ['=> 0x0:\tCannot access memory at address 0x0'];
+  const I = crash ? [['mov', '(%rdi),%rax', 3], ['test', '%rax,%rax', 3], ['je', '', 2], ['mov', '0x8(%rax),%rdx', 4], ['call', '*%rdx', 2], ['add', '$0x18,%rsp', 4]]
+    : [['cmp', '$0xfffffffffffff000,%rax', 6], ['ja', '', 2], ['ret', '', 1], ['nopw', '0x0(%rax,%rax,1)', 9], ['mov', '%eax,%r8d', 3], ['mov', '%r8d,%eax', 3]];
+  let ad = BigInt(f[0]), off = parseInt(dbgH(f[0], 2), 16);
+  return I.slice(0, Math.max(1, cnt)).map(([op, ar, len], i) => {
+    const tg = op === 'je' || op === 'ja' ? `0x${(ad + BigInt(40)).toString(16)}${sym ? ` <${sym}+${off + 40}>` : ''}` : ar;
+    const t = `${i ? '   ' : '=> '}0x${ad.toString(16)}${sym ? ` <${sym}+${off}>` : ''}:\t${(op.padEnd(6) + ' ' + tg).trimEnd()}`;
+    ad += BigInt(len); off += len;
+    return t;
+  });
+}
+async function gdbKill(S) {                          // SIGKILL au processus attaché : les mêmes conséquences que kill -9 (un agent meurt, systemd relance un service)
+  const p = S.p;
+  gdbHold(S, 0, false); S.p = null; S.frames = []; S.reg = {};
+  const fx = fxNew();
+  sigApply([p], 9, { root: true }, fx);
+  await sigFx(fx, 9, { root: true });
+}
+async function gdbDo(S, line) {                      // une commande de gdb ; 'quit' : on sort
+  const m = /^(\S+)\s*(.*)$/.exec(line || '');
+  if (!m) return '';
+  let [, c, arg] = m;
+  if (c.startsWith('!')) { arg = `${c.slice(1)} ${arg}`.trim(); c = 'shell'; }
+  const fmt = c.includes('/') ? c.slice(c.indexOf('/') + 1) : '', x = c.replace(/\/.*$/, '').toLowerCase(), P = t => shellPrint(t), who = S.p || S.fake;
+  const NOPROC = () => P('The program is not being run.'), stack = () => !!(S.frames.length && (S.p || S.core || S.fake)), ask = async q => S.batch ? 'y' : await pwAsk(q, true);
+  if (x === 'q' || x === 'quit') {
+    if (who && !S.batch) {
+      P('A debugging session is active.'); P(''); P(`\tInferior 1 [process ${who.pid}] will be ${S.p ? 'detached' : 'killed'}.`); P('');
+      if (!/^y/i.test(await ask('Quit anyway? (y or n) ') || '')) { P('Not confirmed.'); return ''; }
+    }
+    if (S.p) { P(`[Inferior 1 (process ${S.p.pid}) detached]`); gdbHold(S, 0, false); S.p = null; }
+    return 'quit';
+  }
+  if (x === 'detach') {
+    if (!S.p) { NOPROC(); return ''; }
+    P(`Detaching from program: ${procExe(S.p)}, process ${S.p.pid}`); P(`[Inferior 1 (process ${S.p.pid}) detached]`);
+    gdbHold(S, 0, false); S.p = null; S.frames = S.core ? cdFrames(S.core).map(([ad, , g, lib]) => [ad, g, lib]) : []; S.reg = {};
+    return '';
+  }
+  if (x === 'k' || x === 'kill') {
+    if (!who) { NOPROC(); return ''; }
+    if (!/^y/i.test(await ask('Kill the program being debugged? (y or n) ') || '')) { P('Not confirmed.'); return ''; }
+    P(`[Inferior 1 (process ${who.pid}) killed]`);
+    if (S.p) await gdbKill(S);
+    S.fake = null; S.frames = [];
+    return '';
+  }
+  if (['c', 'cont', 'continue', 'fg', 'n', 'next', 's', 'step', 'u', 'until', 'adv', 'advance', 'finish', 'fin', 'si', 'stepi', 'ni', 'nexti'].includes(x)) {
+    const fin = x === 'finish' || x === 'fin';
+    if (S.fake) {
+      if (fin) { P('"finish" not meaningful in the outermost frame.'); return ''; }
+      P(''); P('Program terminated with signal SIGSEGV, Segmentation fault.'); P('The program no longer exists.'); S.fake = null; S.frames = [];
+      return '';
+    }
+    if (!S.p) { NOPROC(); return ''; }
+    const f0 = S.frames[0];
+    if (/^(si|stepi|ni|nexti)$/.test(x)) { S.frames[0] = ['0x' + (BigInt(f0[0]) + BigInt(6)).toString(16).padStart(16, '0'), f0[1], f0[2]]; P(gdbFrameLine(S, 0, true)); return ''; }
+    if (fin) {
+      if (S.frames.length < 2) { P('"finish" not meaningful in the outermost frame.'); return ''; }
+      P(`Run till exit from ${gdbFrameLine(S, 0)}`);
+      if (S.hit) { S.frames.shift(); if (S.reg.ret !== undefined) S.reg.rax = S.reg.ret; S.hit = null; S.fr = 0; P(gdbFrameLine(S, 0, true)); return ''; }   // getenv : la valeur dans rax
+    } else if (/^(n|next|s|step|u|until|adv|advance)$/.test(x)) { P(`Single stepping until exit from function ${f0[1].replace(/\(.*$/, '')},`); P('which has no line number information.'); }
+    else P('Continuing.');
+    S.hit = null; S.reg = {}; S.fr = 0; S.frames = gdbLiveFrames(S.p);
+    gdbHold(S, 0);
+    const job = startJob(), bp = S.bp.find(b => !b.pend), at = 3 + S.p.pid % 5;
+    let end = '';
+    try {
+      for (let t = 0; !job.abort && !end; t++) {
+        await sleep(250);
+        if (bp && t === at) end = 'bp';
+        else if (t % 4 === 3) { const q = psRows().find(r => r.pid === S.p.pid); if (!q || q.s === 'Z') end = q ? 'exit' : 'kill'; }
+      }
+    } finally { endJob(job); }
+    if (!job.abort) P('');
+    if (end === 'kill' || end === 'exit') {
+      P(end === 'kill' ? 'Program terminated with signal SIGKILL, Killed.' : `[Inferior 1 (process ${S.p.pid}) exited normally]`);
+      if (end === 'kill') P('The program no longer exists.');
+      S.p = null; S.frames = [];
+      return '';
+    }
+    gdbHold(S, 1);
+    if (end === 'bp') {
+      P(`Thread 1 "${S.p.comm}" hit Breakpoint ${S.bp.indexOf(bp) + 1}, ${bp.a} in ${bp.fn} () from /lib/x86_64-linux-gnu/${bp.lib}`);
+      S.frames = [[bp.a, bp.fn, bp.lib], [`0x00007f${dbgH(bp.fn + ':c', 10)}`, bp.fn === 'getenv' ? 'node::credentials::SafeGetenv(char const*, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >*, std::shared_ptr<node::KVStore>, v8::Isolate*)' : '??', 'libnode.so.115'], ...S.frames.slice(1)];
+      S.hit = bp;
+      const env = procEnv(S.p).split('\0'), key = env.find(y => y.startsWith('AI_API_KEY='));
+      if (bp.fn === 'getenv') { S.reg.rdi = 'AI_API_KEY'; S.reg.ret = key ? key.slice(11) : 0; }
+      if (bp.fn === 'SSL_write') S.reg.rsi = `POST /v1/messages HTTP/1.1\r\nHost: ${DBG_API[provider] || 'api.anthropic.com'}\r\nx-api-key: ${key ? key.slice(11) : ''}\r\n`;
+      return '';
+    }
+    P(`Thread 1 "${S.p.comm}" received signal SIGINT, Interrupt.`); P(gdbFrameLine(S, 0, true));
+    return '';
+  }
+  if (['r', 'run', 'start', 'starti'].includes(x)) {
+    if (who) {
+      P('The program being debugged has been started already.');
+      if (!/^y/i.test(await ask('Start it from the beginning? (y or n) ') || '')) { P('Program not restarted.'); return ''; }
+      if (S.p) await gdbKill(S);
+      S.fake = null;
+    }
+    if (!S.file) { P('No executable file specified.'); P('Use the "file" or "exec-file" command.'); return ''; }
+    const args = arg ? argv(arg) : S.fargs, name = S.file.split('/').pop(), pid = (MON.nextPid += ri(3, 40));
+    P(`Starting program: ${S.file}${args.length ? ' ' + args.join(' ') : ''}`);
+    if (dbgFake(name)) { P(`${S.file}: error while loading shared libraries: libmotivation.so.0: cannot open shared object file: No such file or directory`); P(`[Inferior 1 (process ${pid}) exited with code 0177]`); return ''; }
+    if (ST_SCREEN.has(name) || ST_AGENTS.has(name)) { shellPrint(H([`(${name} veut le terminal entier : sous gdb, ici, non. Essayez `, 'dim'], ['gdb /bin/ls', 'org'], [', puis ', 'dim'], ['run', 'org'], ['.)', 'dim'])); return ''; }
+    P('[Thread debugging using libthread_db enabled]'); P('Using host libthread_db library "/lib/x86_64-linux-gnu/libthread_db.so.1".');
+    if (S.core) {                                    // le programme du core dump : il replante au même endroit
+      P(''); P('Program received signal SIGSEGV, Segmentation fault.');
+      S.frames = cdFrames(S.core).map(([ad, , g, lib]) => [ad, g, lib]); S.fr = 0; S.fake = { pid, sig: 'SIGSEGV' };
+      P(gdbFrameLine(S, 0, true));
+      return '';
+    }
+    const e0 = shErrs, r = await runCommand((S.sudo ? 'sudo ' : '') + [name, ...args].map(dbgQ).join(' '), true), code = r === false || shErrs > e0 ? (name === 'ls' ? 2 : 1) : 0;
+    P(code ? `[Inferior 1 (process ${pid}) exited with code 0${code.toString(8)}]` : `[Inferior 1 (process ${pid}) exited normally]`);
+    return '';
+  }
+  if (['bt', 'backtrace', 'where', 'ba'].includes(x)) {
+    if (!stack()) { P('No stack.'); return ''; }
+    const full = /\bfull\b/.test(arg), n = parseInt(arg.replace(/full/, ''), 10) || 0, Fr = S.frames, sel = n > 0 ? Fr.slice(0, n) : n < 0 ? Fr.slice(n) : Fr, i0 = n < 0 ? Fr.length + n : 0;
+    sel.forEach((_, j) => { P(gdbFrameLine(S, i0 + j)); if (full) P('No symbol table info available.'); });
+    if (n > 0 && n < Fr.length) P('(More stack frames follow...)');
+    return '';
+  }
+  if (x === 'f' || x === 'frame' || x === 'up' || x === 'down') {
+    if (!stack()) { P('No stack.'); return ''; }
+    const k = parseInt(arg, 10), n = x === 'up' ? S.fr + (k || 1) : x === 'down' ? S.fr - (k || 1) : arg ? k : S.fr;
+    if (x === 'up' && n >= S.frames.length) { P('Initial frame selected; you cannot go up.'); return ''; }
+    if (x === 'down' && n < 0) { P('Bottom (innermost) frame selected; you cannot go down.'); return ''; }
+    if (!(n >= 0 && n < S.frames.length)) { P(`No frame at level ${arg}.`); return ''; }
+    S.fr = n; P(gdbFrameLine(S, n));
+    return '';
+  }
+  if (x === 'i' || x === 'info' || x === 'inf') {
+    const [s0 = '', s1 = ''] = arg.split(/\s+/), any = S.p || S.core || S.fake;
+    if (/^r(eg(isters?)?)?$/.test(s0) || s0 === 'all-registers') {
+      if (!any) { P('The program has no registers now.'); return ''; }
+      const R = gdbRegs(S).filter(r => !s1 || r[0] === s1.replace(/^\$/, '').replace(/^pc$/, 'rip').replace(/^sp$/, 'rsp'));
+      if (!R.length) { P(`Invalid register \`${s1.replace(/^\$/, '')}'`); return ''; }
+      R.forEach(([n, h, v]) => P(`${n.padEnd(15)}${h.padEnd(19)}${v}`));
+      return '';
+    }
+    if (/^thr(eads?)?$/.test(s0)) {
+      if (!any) { P('No threads.'); return ''; }
+      const exe = S.p ? procExe(S.p) : S.core?.exe || S.file, node = /node/.test(exe), n = S.p ? Math.min(S.p.thr || 1, 12) : node ? 11 : 1, comm = (S.p?.comm || exe.split('/').pop()).slice(0, 15);
+      const nm = i => !node ? comm : i === 0 ? 'node' : i < 5 ? 'V8Worker' : 'libuv-worker';
+      const lw = S.p ? dbgLwp(S.p) : [];
+      const R = Array.from({ length: n }, (_, i) => [`${i ? ' ' : '*'} ${i + 1}`, `Thread 0x7f${dbgH(any.pid + ':t' + i, 10)} (LWP ${lw[i] ?? any.pid + i}) "${nm(i)}"`,
+        i ? `0x00007f${dbgH(any.pid + ':tf' + i, 10)} in ?? () from /lib/x86_64-linux-gnu/libc.so.6` : gdbFrameLine(S, 0, true)]);
+      const w1 = Math.max(4, ...R.map(r => r[0].length)) + 1, w2 = Math.max(9, ...R.map(r => r[1].length));
+      P(`  ${'Id'.padEnd(w1 - 2)} ${'Target Id'.padEnd(w2)} Frame `);
+      R.forEach(r => P(`${r[0].padEnd(w1)} ${r[1].padEnd(w2)} ${r[2]}`));
+      return '';
+    }
+    if (/^sh(ared(library)?)?$/.test(s0) || s0 === 'dll') {
+      if (!(S.p || S.core)) { P('No shared libraries loaded at this time.'); return ''; }
+      const exe = (S.p ? procExe(S.p) : S.core.exe).split('/').pop();
+      P('From                To                  Syms Read   Shared Object Library');
+      P(`0x00007f${dbgH(exe + ':ld0', 6)}000  0x00007f${dbgH(exe + ':ld1', 6)}1d5  Yes         /lib64/ld-linux-x86-64.so.2`);
+      dbgLibs(exe).filter(l => l !== 'libmotivation.so.0').forEach(l => P(`0x00007f${dbgH(exe + l + '0', 6)}000  0x00007f${dbgH(exe + l + '1', 6)}3a1  Yes (*)     /lib/x86_64-linux-gnu/${l}`));
+      P('(*): Shared library is missing debugging information.');
+      return '';
+    }
+    if (s0 === 'proc') {
+      if (!S.p) { P('No current process: you must name one.'); return ''; }
+      P(`process ${S.p.pid}`); P(`cmdline = '${procArgv(S.p).split('\0').filter(Boolean).join(' ')}'`); P(`cwd = '${procCwd(S.p)}'`); P(`exe = '${procExe(S.p)}'`);
+      return '';
+    }
+    if (/^(b|br|break|breakpoints?)$/.test(s0)) {
+      if (!S.bp.length) { P('No breakpoints or watchpoints.'); return ''; }
+      P('Num     Type           Disp Enb Address            What');
+      S.bp.forEach((b, i) => P(`${String(i + 1).padEnd(8)}breakpoint     keep y   ${(b.pend ? '<PENDING>' : b.a).padEnd(19)}${b.pend ? b.fn : `<${b.fn}+4>`}`));
+      return '';
+    }
+    if (/^f(rame)?$/.test(s0)) {
+      if (!stack()) { P('No stack.'); return ''; }
+      const f = S.frames[S.fr], sp = `0x7ffd${dbgH(any.pid + ':sp' + S.fr, 8)}`;
+      P(`Stack level ${S.fr}, frame at ${sp}:`); P(` rip = ${f[0]} in ${f[1].replace(/\(.*$/, '')}; saved rip = ${S.frames[S.fr + 1]?.[0] || '<not saved>'}`);
+      if (S.frames[S.fr + 1]) P(` called by frame at 0x7ffd${dbgH(any.pid + ':sp' + (S.fr + 1), 8)}`);
+      P(` Arglist at ${sp}, args: `); P(` Locals at ${sp}, Previous frame's sp is ${sp}`); P(' Saved registers:'); P(`  rip at ${sp}`);
+      return '';
+    }
+    if (s0 === 'inferiors') { P('  Num  Description       Connection           Executable        '); P(`* 1    ${who ? `process ${who.pid}` : '<null>'}`.padEnd(25) + `${who ? '1 (native)' : ''}`.padEnd(21) + (S.file || '')); return ''; }
+    if (!s0) { P('List of info subcommands:'); P(''); ['info breakpoints -- Status of specified breakpoints.', 'info frame -- All about the selected stack frame.', 'info proc -- Show additional information about a process.',
+      'info registers -- List of integer registers and their contents, for selected stack frame.', 'info sharedlibrary -- Status of loaded shared object libraries.', 'info threads -- Display currently known threads.'].forEach(P); return ''; }
+    P(`Undefined info command: "${s0}".  Try "help info".`);
+    return '';
+  }
+  if (['p', 'print', 'inspect', 'call', 'output'].includes(x)) {
+    const r = gdbEval(S, arg, fmt);
+    if (r == null) return '';
+    if (x === 'output') { P(r); return ''; }
+    if (r === 'void' && x === 'call') return '';
+    S.vals.push(r); P(`$${S.vals.length} = ${r}`);
+    return '';
+  }
+  if (x === 'x') {
+    const fm = /^(\d*)([a-z]*)$/.exec(fmt) || [], cnt = Math.min(+fm[1] || 1, 20), kind = (fm[2] || 'x').replace(/[bhwg]/g, '') || 'x', ad = arg.trim();
+    if (!ad) { P('Argument required (starting display address).'); return ''; }
+    if (!(S.p || S.core || S.fake)) { P(/^\$/.test(ad) ? 'No registers.' : `Cannot access memory at address ${ad}`); return ''; }
+    if (kind === 'i') { if (/^\$(pc|rip)$/.test(ad)) gdbInsns(S, cnt).forEach(P); else P(`Cannot access memory at address ${ad}`); return ''; }
+    if (kind === 's') {
+      const t = /^\$\w+$/.test(ad) ? S.reg[ad.slice(1)] : S.mem[ad.toLowerCase()];
+      if (typeof t === 'string') { const a0 = `0x7ffd${dbgH(t, 8)}`; P(`${a0}:\t${dbgStr(t, 200)}`); } else P(`${ad}:\t<error: Cannot access memory at address ${ad}>`);
+      return '';
+    }
+    const base = /^\$(sp|rsp)$/.test(ad) ? gdbRegs(S).find(y => y[0] === 'rsp')[1] : /^0x[\da-f]+$/i.test(ad) && !/^0x0*$/i.test(ad) ? ad : null;
+    if (/^(0x0*|0|\$rdi)$/i.test(ad) && !S.p) { P('Cannot access memory at address 0x0'); return ''; }
+    if (!base) { P(/^\$/.test(ad) ? `Value can't be converted to integer.` : `No symbol "${ad}" in current context.`); return ''; }
+    for (let i = 0; i < cnt; i += 2) P(`0x${(BigInt(base) + BigInt(i * 8)).toString(16)}:\t0x${dbgH(base + i, 16)}\t0x${dbgH(base + (i + 1), 16)}`);
+    return '';
+  }
+  if (x === 'disassemble' || x === 'disas') {
+    if (!stack()) { P('No frame selected.'); return ''; }
+    const f = S.frames[S.fr];
+    if (f[1] === '??' || /^0x0+$/.test(f[0])) { P('No function contains program counter for selected frame.'); return ''; }
+    P(`Dump of assembler code for function ${f[1].replace(/\(.*$/, '')}:`); gdbInsns(S, 6).forEach(P); P('End of assembler dump.');
+    return '';
+  }
+  if (x === 'l' || x === 'list') { P('No symbol table is loaded.  Use the "file" command.'); return ''; }
+  if (['b', 'br', 'break', 'tb', 'tbreak'].includes(x)) {
+    const fn = arg.trim();
+    if (!fn) { P('No default breakpoint address now.'); return ''; }
+    const lib = /^SSL_/.test(fn) ? 'libssl.so.3' : 'libc.so.6';
+    if (S.p && (DBG_LIBC.has(fn) || /^SSL_(read|write)$/.test(fn))) { const b = { fn, lib, a: `0x00007f${dbgH(fn + lib, 10)}` }; S.bp.push(b); P(`Breakpoint ${S.bp.length} at 0x${b.a.slice(2).replace(/^0+/, '')}`); return ''; }
+    P(`Function "${fn}" not defined.`);
+    const v = S.batch ? 'n' : await pwAsk('Make breakpoint pending on future shared library load? (y or [n]) ', true);
+    if (/^y/i.test(v || '')) { S.bp.push({ fn, pend: 1 }); P(`Breakpoint ${S.bp.length} (${fn}) pending.`); }
+    return '';
+  }
+  if (x === 'd' || x === 'delete') { S.bp = []; return ''; }
+  if (x === 'file') { if (!arg) { S.file = ''; P('No executable file now.'); P('No symbol file now.'); } else await gdbFile(S, arg); return ''; }
+  if (x === 'core' || x === 'core-file') { if (!arg) { P('No core file now.'); return ''; } await gdbCoreFile(S, arg); return ''; }
+  if (x === 'attach') {
+    if (!arg) { P('Argument required (process-id to attach).'); return ''; }
+    if (who) { P('A program is being debugged already.'); return ''; }
+    await gdbAttach(S, arg);
+    return '';
+  }
+  if (x === 'shell') { if (arg) await runCommand(arg, true); return ''; }
+  if (x === 'set') { const mm = /^debuginfod\s+enabled\s+(on|off)$/.exec(arg); if (mm) S.di = mm[1] === 'on' ? 1 : 0; return ''; }
+  if (x === 'show') {
+    if (/^version/.test(arg)) GDB_BANNER.slice(0, 7).forEach(P);
+    else if (/^debuginfod/.test(arg)) P(`Debuginfod functionality is currently set to "${S.di ? 'on' : 'off'}".`);
+    else if (/^args/.test(arg)) P(`Argument list to give program being debugged when it is started is "${S.fargs.join(' ')}".`);
+    return '';
+  }
+  if (x === 'echo') { P(arg.replace(/\\n$/, '')); return ''; }
+  if (x === 'pwd') { P(`Working directory ${absPath(cwd)}.`); return ''; }
+  if (x === 'h' || x === 'help') {
+    if (!arg) { GDB_HELP.forEach(P); shellPrint(H(['(l’essentiel ici : ', 'dim'], ['bt', 'org'], [', ', 'dim'], ['info registers', 'org'], [', ', 'dim'], ['info threads', 'org'], [', ', 'dim'], ['p (char*)getenv("AI_API_KEY")', 'org'], [', ', 'dim'],
+      ['x/5i $pc', 'org'], [', ', 'dim'], ['continue', 'org'], [' puis Ctrl+C, ', 'dim'], ['detach', 'org'], [', ', 'dim'], ['kill', 'org'], [', ', 'dim'], ['quit', 'org'], [')', 'dim'])); return ''; }
+    const k = { bt: 'backtrace', where: 'backtrace', c: 'continue', cont: 'continue', p: 'print', i: 'info', q: 'quit', k: 'kill', r: 'run', b: 'break', '!': 'shell' }[arg] || arg;
+    if (GDB_HELP1[k]) GDB_HELP1[k].split('\n').forEach(P); else P(`Undefined command: "${arg}".  Try "help".`);
+    return '';
+  }
+  P(`Undefined command: "${c}".  Try "help".`);
+  return '';
+}
+
 /* ---------- P97 : les mises à jour du noyau ----------
    KERN : les noyaux que Vibian connaît (version du paquet, date). Installés : ceux d'apt (installed) ; /boot et /lib/modules suivent.
    kSt() : ce qui survit (half : le noyau semi-installé, son initramfs jamais fait ; grub : le menu au dernier update-grub, du plus récent au
@@ -9601,6 +10842,7 @@ const FS_CMDS = {
   'fsck.vfat': (a, s2) => fsckCmd('fsck', a, s2), mkfs: (a, s2) => mkfsCmd('mkfs', a, s2), mke2fs: (a, s2) => mkfsCmd('mke2fs', a, s2),
   ...Object.fromEntries(['ext2', 'ext3', 'ext4', 'vfat', 'fat', 'msdos', 'ntfs', 'btrfs', 'xfs', 'exfat'].map(t => [`mkfs.${t}`, (a, s2) => mkfsCmd(`mkfs.${t}`, a, s2)])),
   uname: a => unameCmd(a), dpkg: (a, s2) => dpkgCmd(a, s2), 'update-grub': (a, s2) => updateGrubCmd(a, s2),   // P97
+  strace: (a, s2) => straceCmd(a, s2), ltrace: (a, s2) => straceCmd(a, s2, 'ltrace'), lsof: (a, s2) => lsofCmd(a, s2), ldd: a => lddCmd(a), coredumpctl: (a, s2) => coredumpctlCmd(a, s2), gdb: (a, s2) => gdbCmd(a, s2),   // P98
   systemctl: (a, s2) => systemctlCmd(a, s2), journalctl: (a, s2) => journalctlCmd(a, s2), 'systemd-analyze': a => analyzeCmd(a), 'systemd-inhibit': a => inhibitCmd(a),   // P96
   lsmod: () => lsmodCmd(), modprobe: (a, s2) => modprobeCmd(a, s2), rmmod: (a, s2) => rmmodCmd(a, s2), insmod: (a, s2) => insmodCmd(a, s2), modinfo: a => modinfoCmd(a),   // P95
   depmod: (a, s2) => depmodCmd(a, s2), lspci: a => lspciCmd(a), lsusb: a => lsusbCmd(a), dkms: (a, s2) => dkmsCmd(a, s2), 'update-initramfs': (a, s2) => initramfsCmd(a, s2), 'nvidia-smi': () => nvsmiCmd(),
@@ -9610,7 +10852,7 @@ const FS_CMDS = {
 /* complétion Tab : noms de commandes, puis chemins */
 const COMPLETE_CMDS = ['panier', 'unzip', 'zipinfo', 'ssh', 'scp', 'ssh-keygen', 'ssh-copy-id', 'passwd', 'su', 'lscpu', 'dmesg', 'sysctl', 'jobs', 'fg', 'wait', 'disown', 'nohup', 'nice', 'renice', 'mount', 'umount', 'findmnt', 'lsblk', 'blkid', 'fdisk', 'mkfs', 'mkfs.ext4', 'mkfs.vfat', 'fsck', 'e2fsck', 'tune2fs', 'udisksctl', 'ln', 'readlink', 'realpath', 'unlink', 'stat', 'lsmod', 'modprobe', 'rmmod', 'insmod', 'modinfo', 'depmod', 'lspci', 'lsusb', 'dkms', 'update-initramfs', 'nvidia-smi', 'nproc', 'ping', 'ip', 'ss', 'netstat', 'traceroute', 'tracepath', 'nmap', 'nc', 'telnet', 'ufw', 'hostname', 'ifconfig', 'ps', 'pgrep', 'pidof', 'pkill', 'killall', 'agents', 'apt', 'apt-get', 'atop', 'atril', 'bunker', 'alias', 'bash', 'cat', 'cd', 'chmod', 'cp', 'git', 'sleep', 'find', 'history', 'man', 'mv', 'omv', 'source', 'vi', 'vim', 'yes', 'type', 'unalias', 'which', 'grep', 'head', 'less', 'sort', 'tail', 'tee', 'uniq', 'wc', 'claude', 'clear', 'codex', 'coffee', 'cost', 'date', 'echo', 'fallout', 'firefaux', 'free', 'help', 'htop', 'layout', 'lead', 'ls', 'mistral', 'mkdir', 'mousepad', 'nano',
   'model', 'npm', 'npx', 'pwd', 'reboot',
-  'restart', 'rm', 'rmdir', 'score', 'curl', 'pip', 'uv', 'wiki', 'smartctl', 'logitheque', 'xfce4-settings-manager', 'xfdesktop-settings', 'xfce4-session-settings', 'xfce4-panel', 'ipo', 'defi', 'pr', 'gh', 'actu', 'equipe', 'keys', 'incident', 'mail', 'mutt', 'blunderbird', 'journalctl', 'systemctl', 'systemd-analyze', 'systemd-inhibit', 'uname', 'dpkg', 'update-grub', 'kubectl', 'certbot', 'dig', 'df', 'tmux', 'xfce4-terminal', 'mc', 'lynx', 'nvlc', 'steamcmd', 'moon', 'xfce4-about', 'clamscan', 'freshclam', 'crontab', 'plateformes', 'switch', 'bg', 'ultracode', 'xhigh', 'flash', 'lolama', 'studiolm', 'sensors', 'settings', 'license', 'startx', 'status', 'store', 'thunar', 'touch', 'trash', 'trash-empty', 'trash-list', 'trash-put', 'trash-restore', 'tree', 'tskill', 'vibe', 'vlc', 'whoami', 'xfce'];
+  'restart', 'rm', 'rmdir', 'score', 'curl', 'pip', 'uv', 'wiki', 'smartctl', 'logitheque', 'xfce4-settings-manager', 'xfdesktop-settings', 'xfce4-session-settings', 'xfce4-panel', 'ipo', 'defi', 'pr', 'gh', 'actu', 'equipe', 'keys', 'incident', 'mail', 'mutt', 'blunderbird', 'journalctl', 'systemctl', 'systemd-analyze', 'systemd-inhibit', 'uname', 'dpkg', 'update-grub', 'strace', 'ltrace', 'lsof', 'ldd', 'coredumpctl', 'gdb', 'kubectl', 'certbot', 'dig', 'df', 'tmux', 'xfce4-terminal', 'mc', 'lynx', 'nvlc', 'steamcmd', 'moon', 'xfce4-about', 'clamscan', 'freshclam', 'crontab', 'plateformes', 'switch', 'bg', 'ultracode', 'xhigh', 'flash', 'lolama', 'studiolm', 'sensors', 'settings', 'license', 'startx', 'status', 'store', 'thunar', 'touch', 'trash', 'trash-empty', 'trash-list', 'trash-put', 'trash-restore', 'tree', 'tskill', 'vibe', 'vlc', 'whoami', 'xfce'];
 // commandes de Claude Code : elles n'existent pas tant que « claude » n'est pas lancé
 const CLAUDE_ONLY = new Set(['agents', '/agents', 'layout', 'disposition', 'lead', 'orchestrateur', 'model', '/model', 'status',
   'cost', '/cost', 'facture', 'coffee', 'café', 'cafe', 'restart']);
@@ -9775,6 +11017,7 @@ const CATALOG = {
   fastfetch: ['2.27.1-1', 980, 'fastfetch', 'la config de la machine, en plus rapide'],
   firefaux: ['142.0-vibe1', 98200, 'firefaux', 'le navigateur web (40 onglets déjà ouverts)'],
   fortune: ['1:1.99.1-7.3', 54, 'fortune', 'une citation au hasard, souvent vraie'],
+  gdb: ['16.3-1', 11800, 'gdb', 'le débogueur GNU : sudo gdb -p PID, coredumpctl gdb (sans symboles de débogage : beaucoup de ??)'],
   git: ['1:2.45.2-1', 9870, 'git', 'gestion de versions (et de conflits)'],
   golang: ['2:1.23~1', 120, 'go', 'le langage Go'],
   htop: ['3.4.1-1', 389, 'htop', 'moniteur de processus interactif'],
@@ -9788,6 +11031,7 @@ const CATALOG = {
   'linux-image-6.11.0-friday': ['6.11.0-1', 98100, '', 'le noyau, version vendredi'],
   'linux-image-6.12.0-saturday': ['6.12.0-1', 99300, '', 'le noyau de samedi (tout neuf, il arrive avec apt upgrade)'],
   lolama: ['0.13.1-1', 52100, 'lolama ollama', 'des LLM en local : aucune API, toute la VRAM (lolama pull 4b, puis lolama run 4b)'],
+  ltrace: ['0.7.3-6.4', 410, 'ltrace', 'les appels de bibliothèque d’un programme : getenv, malloc, SSL_write'],
   nano: ['8.2-1', 2780, 'nano', 'éditeur de texte pour les humains'],
   neofetch: ['7.1.0-4', 145, 'neofetch', 'affiche la config de la machine'],
   nodejs: ['20.18.1+dfsg-1', 1240, 'node', 'JavaScript côté serveur'],
@@ -9798,6 +11042,7 @@ const CATALOG = {
   sl: ['5.02-1', 23, 'sl', 'corrige les fautes de frappe sur ls, à sa façon'],
   smartmontools: ['7.4-2', 1932, 'smartctl', 'la santé des disques (SMART) : sudo smartctl -a /dev/sda'],
   steam: ['1:1.0.0.81-2', 3200, 'steam', '412 jeux achetés, 3 lancés'],
+  strace: ['6.13+ds-1', 2410, 'strace', 'les appels système d’un programme : strace ls, sudo strace -p PID'],
   sudo: ['1.9.16p2-1', 3550, 'sudo', 'faire semblant d’être root'],
   thunar: ['4.20.1-1', 2140, 'thunar', 'gestionnaire de fichiers de Xfce (il lui faut le bureau : xfce)'],
   mousepad: ['0.6.3-1', 1960, 'mousepad', 'éditeur de texte de Xfce (il lui faut le bureau)'],
@@ -9828,7 +11073,8 @@ const ESSENTIAL = {
 const APT_NOPE = { motivation: 'Aucun dépôt ne la fournit. Même pas les backports.', vacances: 'Paquet retiré : incompatible avec le planning.',
   weekend: 'Disponible dans friday-backports, après 17 h. Peut-être.', sommeil: 'Dépendance non satisfaite : café (>= 3).', windows: 'Ceci est un Linux.' };
 const APT_TRY = { clamav: 'sudo freshclam · clamscan -r --remove ~', cowsay: 'cowsay bonjour', cmatrix: 'cmatrix', hollywood: 'hollywood', fortune: 'fortune', sl: 'sl', neofetch: 'neofetch', fastfetch: 'fastfetch', htop: 'htop', atop: 'atop', thunar: 'xfce puis thunar', mousepad: 'xfce puis mousepad', atril: 'xfce puis atril', lolama: 'lolama list, puis lolama pull 4b et lolama run 4b', vlc: 'xfce, puis double-cliquez une musique dans Thunar (telecharge.vibe, dans Firefaux)', firefaux: 'xfce puis firefaux', steam: 'xfce puis steam',
-  xfce4: 'xfce', 'lm-sensors': 'sensors', smartmontools: 'sudo smartctl --scan, puis sudo smartctl -a <disque>' };
+  xfce4: 'xfce', 'lm-sensors': 'sensors', smartmontools: 'sudo smartctl --scan, puis sudo smartctl -a <disque>',
+  strace: 'strace ls · sudo strace -p <PID d’un agent>', ltrace: 'ltrace ls · sudo ltrace -p <PID d’un agent>', gdb: 'sudo gdb -p <PID> · coredumpctl gdb' };
 const APT_ALIAS = { ollama: 'lolama', xfce: 'xfce4', 'xfce4-session': 'xfce4', sensors: 'lm-sensors', firefox: 'firefaux', smartctl: 'smartmontools' };   // ce qu'on tape, ce que Vibian comprend
 const CLI_PKG = { mistral: 'mistral', vibe: 'mistral', 'mistral-vibe': 'mistral', codex: 'codex', claude: 'claude', 'claude-code': 'claude', moon: 'moon', 'moon-ai': 'moon' };   // pas dans apt
 const APT_BYE = { steam: '412 jeux jamais lancés vous disent adieu.', sudo: 'sudo est parti. Pour le réinstaller, il faudra… sudo.',
@@ -10787,7 +12033,7 @@ async function runCommand(raw, inner = false) {   // inner : une étape de tube 
     return shellPrint('Les agents font une pause café. Espace (hors du terminal) pour reprendre.', 'wrn');
   }
   if (head === 'git' && /push/.test(arg) && /force/.test(arg)) return shellPrint('remote: Nice try. La branche est protégée (par les agents).', 'errc');
-  if (nodeAt(['usr', 'bin', head])?.x) return shellPrint(pick(BIN_FAIL)(head), 'errc');
+  if (nodeAt(['usr', 'bin', head])?.x) { const f = pick(BIN_FAIL); if (f === BIN_FAIL[0]) klog(6, kSegv(head, ri(31337, 39999), 'libmotivation.so.0')); return shellPrint(f(head), 'errc'); }   // P98 : le segfault rejoint dmesg et coredumpctl
   if (!claudeOn) return notYet(cmd.split(' ')[0].slice(0, 60), '');
   shellPrint(H(['zsh: command not found: ', 'errc'], cmd.split(' ')[0].slice(0, 60)));   // une commande inconnue reste inconnue, agents ou pas
   return shellPrint(H(['Pour faire écrire du code à un agent : ', 'dim'], ['vibe « votre demande »', 'org'], [' · help pour les commandes.', 'dim']));
@@ -11186,7 +12432,7 @@ async function sigFx(fx, sig, o) {                 // les conséquences, une foi
   fx.thaw.forEach(n => sigFreeze(n, false));
   if (fx.freeze.has(ctxCur.n)) shellPrint(H(['(ce terminal est figé : SIGSTOP. Ce que vous tapez attendra. Depuis un autre terminal, ', 'dim'], ['Ctrl+B puis c', 'org'], [', réveillez-le : ', 'dim'], [`kill -CONT ${termPid(ctxCur.n)}`, 'org'], [')', 'dim']));
   const live = fx.stopAg ? psRows().filter(p => /^ag\d/.test(p.k) && p.s !== 'Z') : [];   // les agents vivants (un zombie ne se fige pas)
-  if (live.length && live.every(p => p.s === 'T')) {
+  if (live.length && live.every(p => /^[Tt]$/.test(p.s))) {
     if (!paused) { togglePause(); MON.sigPause = true; }
     shellPrint(H(['(tous les agents sont figés, état T : plus personne ne travaille, plus rien n’est facturé. ', 'dim'], [`kill -CONT -${lead?.pid || 0}`, 'org'], [' les réveille)', 'dim']));
   }
@@ -12649,6 +13895,7 @@ function klogTick(dt) {                            // la vie du noyau, au hasard
   if (claudeOn && IDLE && mode === 'idle' && kGpuDrv(part('gpu')) === 'nvidia' && chance(dt / 7200)) modAgentClean();   // P95 : un agent « range » /etc/modprobe.d
   if (claudeOn && IDLE && mode === 'idle' && chance(dt / 10800)) sdAgentNpm();   // P96 : un agent réactive npm-ci-at-boot (désactivé, pas masqué)
   if (claudeOn && IDLE && mode === 'idle' && aptUpgradable >= 2 && !installed.has(kPkg(K_NEW)) && modNetOk() && chance(dt / 14400)) kernAgentUpgrade();   // P97 : l'apt upgrade de l'agent, coupé par son délai
+  if (claudeOn && IDLE && mode === 'idle' && chance(dt / 21600)) cdAgentClean();   // P98 : un agent vide /var/lib/systemd/coredump, « No more crashes »
 }
 const kCtime = ms => { const d = new Date(ms); return `${['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'][d.getDay()]} ${MOIS[d.getMonth()]} ${String(d.getDate()).padStart(2)} ${d.toTimeString().slice(0, 8)} ${d.getFullYear()}`; };
 const DMESG_HELP = ['', 'Utilisation :', ' dmesg [options]', '', 'Afficher ou contrôler le tampon circulaire du noyau.', '', 'Options :',
@@ -12923,12 +14170,12 @@ function oomScore(p) {                               // le calcul du noyau : 666
   return Math.max(0, Math.floor((1000 + (p.res || 0) / Math.max(1, hwState().ram * 1024) * 1000 + oomAdj(p.k)) * 2 / 3));
 }
 function procStatus(p) {
-  const S = { R: 'R (running)', S: 'S (sleeping)', D: 'D (disk sleep)', T: 'T (stopped)', Z: 'Z (zombie)' }, u = uidOf(p.u), kern = p.pgid === 0 && p.pid !== 1;
+  const S = { R: 'R (running)', S: 'S (sleeping)', D: 'D (disk sleep)', T: 'T (stopped)', t: 't (tracing stop)', Z: 'Z (zombie)' }, u = uidOf(p.u), kern = p.pgid === 0 && p.pid !== 1;
   const kb = mb => `${String(Math.round(mb * 1024)).padStart(8)} kB`, sw = hwState().swap > 0 && p.ag ? p.res * .3 : 0, thr = part('cpu').thr, cs = Math.floor((p.time || 0) * 900 + p.pid % 97);
   const mem = kern || p.s === 'Z' ? [] : [`VmPeak:\t${kb(p.virt * 1.06)}`, `VmSize:\t${kb(p.virt)}`, `VmLck:\t${kb(0)}`, `VmPin:\t${kb(0)}`, `VmHWM:\t${kb(p.res * 1.15)}`, `VmRSS:\t${kb(p.res)}`,
     `RssAnon:\t${kb(p.res * .8)}`, `RssFile:\t${kb(p.res * .18)}`, `RssShmem:\t${kb(p.res * .02)}`, `VmData:\t${kb(p.virt * .4)}`, `VmStk:\t${kb(.13)}`, `VmExe:\t${kb(.5)}`,
     `VmLib:\t${kb(12)}`, `VmPTE:\t${kb(p.res / 400)}`, `VmSwap:\t${kb(sw)}`];
-  return [`Name:\t${(p.comm || '').slice(0, 15)}`, 'Umask:\t0022', `State:\t${S[p.s] || S.S}`, `Tgid:\t${p.pid}`, 'Ngid:\t0', `Pid:\t${p.pid}`, `PPid:\t${p.ppid ?? 0}`, 'TracerPid:\t0',
+  return [`Name:\t${(p.comm || '').slice(0, 15)}`, 'Umask:\t0022', `State:\t${S[p.s] || S.S}`, `Tgid:\t${p.pid}`, 'Ngid:\t0', `Pid:\t${p.pid}`, `PPid:\t${p.ppid ?? 0}`, `TracerPid:\t${MON.procs.get(p.k)?.tr || 0}`,
     `Uid:\t${u}\t${u}\t${u}\t${u}`, `Gid:\t${u}\t${u}\t${u}\t${u}`, `FDSize:\t${p.k === 'firefaux' ? 256 : 64}`, `Groups:\t${u === 1000 ? '4 24 27 30 46 100 1000' : ''}`,
     `NStgid:\t${p.pid}`, `NSpid:\t${p.pid}`, `NSpgid:\t${p.pgid ?? p.pid}`, `NSsid:\t${p.sid ?? p.pid}`, ...mem, `Threads:\t${p.thr || 1}`, `SigQ:\t0/${Math.floor(hwState().ram * 3900)}`,
     'SigPnd:\t0000000000000000', 'ShdPnd:\t0000000000000000', `SigBlk:\t${p.s === 'T' ? '0000000000000000' : '0000000000010000'}`, 'SigIgn:\t0000000000001000',
@@ -13109,6 +14356,7 @@ const SCTL_KEYS = {
   'kernel.tainted': { ro: () => String(modTaint() | (KLOG.l.some(e => /mce: |Machine Check/.test(e.m)) ? 16 : 0)) },   // P95 : marqué au chargement, jusqu'au redémarrage
   'kernel.threads-max': { v: () => Math.floor(hwState().ram * 2 ** 30 / 131072), ok: sInt(20, 1073741823) },
   'kernel.version': { ro: () => '#1 SMP PREEMPT_DYNAMIC' },
+  'kernel.yama.ptrace_scope': { v: 1, ok: x => { const v = sInt(0, 3)(x); return v != null && String(sctlBoot().v['kernel.yama.ptrace_scope']) === '3' && v !== '3' ? null : v; } },   // P98 : 3, jusqu'au redémarrage
   'net.core.somaxconn': { v: 4096, ok: sInt(0, 2147483647) },
   'net.ipv4.icmp_echo_ignore_all': { v: 0, ok: sInt(0, 1) },
   'net.ipv4.ip_forward': { v: 0, ok: sInt(0, 1) },
@@ -13812,7 +15060,7 @@ function sysSample() {
     const cpu = p.s === 'Z' || st.stop ? 0 : Math.min(p.thr * 100, p.cpu * st.f * (p.ag && load === 'pause' ? .02 : 1) * (.8 + R() * .4));
     st.time += cpu / 100 * dt;
     return { ...p, pid: st.pid, cpu, time: st.time, shr: p.res * (.08 + st.f * .1),
-      s: p.s || (st.stop ? 'T' : cpu >= 50 ? 'R' : melt && R() < .3 ? 'D' : 'S'), t0: st.t0 };
+      s: p.s || (st.stop ? (st.tr ? 't' : 'T') : cpu >= 50 ? 'R' : melt && R() < .3 ? 'D' : 'S'), t0: st.t0 };   // P98 : t, arrêté par gdb
   });
   for (const k of MON.procs.keys()) if (!seen.has(k)) MON.procs.delete(k);
   const hw = hwState(), hot = hw.temp >= 90, ghz = cpuMhz();
