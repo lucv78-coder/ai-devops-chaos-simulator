@@ -137,9 +137,9 @@ footer p + p { margin-top: .5em; }
   </nav>
 
   <div class="stats" role="list" aria-label="En chiffres">
-    <div role="listitem"><b>117</b><span>mises à jour</span></div>
-    <div role="listitem"><b>276 h 59</b><span>du premier au dernier commit</span></div>
-    <div role="listitem"><b>6 492 → 24 111</b><span>lignes dans index.html</span></div>
+    <div role="listitem"><b>118</b><span>mises à jour</span></div>
+    <div role="listitem"><b>278 h 10</b><span>du premier au dernier commit</span></div>
+    <div role="listitem"><b>6 492 → 24 974</b><span>lignes dans index.html</span></div>
     <div role="listitem"><b>0</b><span>ligne relue (stable)</span></div>
   </div>
   <p class="legend"><b class="p">+</b> ajouté · <b class="t">~</b> modifié · <b class="m">−</b> retiré</p>
@@ -147,6 +147,7 @@ footer p + p { margin-top: .5em; }
   <nav class="toc" aria-labelledby="toc-t">
     <h2 id="toc-t">Sommaire</h2>
     <ol>
+      <li><span class="n">#118</span><time datetime="2026-11-04T01:37">01 h 37</time><a href="#sd">systemd sur le PC : systemctl, journalctl, systemd-analyze, la veille</a></li>
       <li><span class="n">#117</span><time datetime="2026-11-04T00:26">00 h 26</time><a href="#mods">Les modules et les pilotes : lsmod, modprobe, lspci, nouveau</a></li>
       <li><span class="n">#116</span><time datetime="2026-11-03T23:27">23 h 27</time><a href="#fsys">Les systèmes de fichiers : mount, df -i, fsck, ln</a></li>
       <li><span class="n">#115</span><time datetime="2026-11-03T22:08">22 h 08</time><a href="#jobs">Le contrôle des tâches : &, Ctrl+Z, fg, bg</a></li>
@@ -267,8 +268,23 @@ footer p + p { margin-top: .5em; }
     </ol>
   </nav>
 
-  <article class="maj latest" id="mods" aria-labelledby="t117">
-    <p class="meta"><span class="n">#117</span><span class="new">dernière</span><span class="v">alpha 0.117</span><time datetime="2026-11-04T00:26">04 nov. 2026 · 00 h 26</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/8eecd46">8eecd46</a><span>23 514 → 24 111 lignes</span></p>
+  <article class="maj latest" id="sd" aria-labelledby="t118">
+    <p class="meta"><span class="n">#118</span><span class="new">dernière</span><span class="v">alpha 0.118</span><time datetime="2026-11-04T01:37">04 nov. 2026 · 01 h 37</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/407e430">407e430</a><span>24 111 → 24 974 lignes</span></p>
+    <h2 id="t118"><a href="#sd">systemd sur le PC : systemctl, journalctl, systemd-analyze, la veille</a></h2>
+    <ul>
+      <li>systemctl --failed, status, list-units, list-timers, cat : les unités de prod-01, celles de Vibian, celles du jeu (tokens, vibe-check, agents.socket, prod.target) et celles que les agents ont ajoutées. unit-tests.service est en échec depuis toujours : prod-01 est « degraded ».</li>
+      <li>sudo systemctl stop, start, restart, enable --now, disable, mask : cron arrêté, plus de crontab ; ollama arrêté, plus de relecteur local ; NetworkManager désactivé, plus d’adresse au démarrage suivant. Sans sudo : Interactive authentication required.</li>
+      <li>journalctl -b, -b -1, --list-boots, -k, -u, -p err, -xeu, -f : le noyau, systemd, les services et sudo, ce démarrage et le précédent. Vous êtes dans le groupe adm : tout se lit sans sudo.</li>
+      <li>systemd-analyze blame : npm ci, à chaque démarrage, une minute sur le vieux disque dur. Le masquer (un agent réactive ce qui est seulement désactivé), redémarrer : un succès. systemctl suspend bute sur le verrou de l’agent ; -i passe outre, et prod-01 s’endort.</li>
+    </ul>
+    <blockquote>« « Operation inhibited by "codestral-1", reason is "Je finis ce refactor (encore 5 minutes)". » C’était il y a quarante minutes. »<cite>l’agent, 01 h 37</cite></blockquote>
+    <div class="shots">
+      <figure><a href="assets/screen-sd.png" title="Voir en grand"><img src="assets/screen-sd.png" width="900" height="540" loading="lazy" alt="Le terminal : systemctl --failed (unit-tests.service), systemd-analyze (plus d’une minute en espace utilisateur), blame (npm-ci-at-boot juste sous plymouth), le journal de npm ci, systemd-inhibit --list et systemctl suspend, bloqué par l’agent."></a><figcaption>systemd-analyze blame : npm ci, à chaque démarrage.</figcaption></figure>
+    </div>
+  </article>
+
+  <article class="maj" id="mods" aria-labelledby="t117">
+    <p class="meta"><span class="n">#117</span><span class="v">alpha 0.117</span><time datetime="2026-11-04T00:26">04 nov. 2026 · 00 h 26</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/8eecd46">8eecd46</a><span>23 514 → 24 111 lignes</span></p>
     <h2 id="t117"><a href="#mods">Les modules et les pilotes : lsmod, modprobe, lspci, nouveau</a></h2>
     <ul>
       <li>lsmod, modinfo, sudo modprobe, sudo rmmod, insmod et /proc/modules : les modules du noyau chargés, leur taille, qui s’en sert. Un module tenu ne se décharge pas (ext4, sous /) ; modprobe -r emporte les dépendances devenues inutiles, insmod ne les charge pas (Unknown symbol in module).</li>

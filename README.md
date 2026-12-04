@@ -13,11 +13,11 @@
 <p align="center"><sub>Les chiffres sortent des <a href="https://lucv78-coder.github.io/ai-devops-chaos-simulator/nouveautes.html">nouveautés</a> : le journal des mises à jour, raconté par l'agent qui n'a rien relu.</sub></p>
 
 <p align="center">
-  <img src="assets/badges/version.svg" alt="version : alpha 0.117">
+  <img src="assets/badges/version.svg" alt="version : alpha 0.118">
   <img src="assets/badges/build.svg" alt="build : passing / failing / hallucinating / vibing">
   <img src="assets/badges/coverage.svg" alt="coverage : 98 % / 137 % / 420 % / NaN %">
   <img src="assets/badges/tests.svg" alt="tests : 0 / 0 passed">
-  <img src="assets/badges/relues.svg" alt="lignes relues : 0 / 24 111">
+  <img src="assets/badges/relues.svg" alt="lignes relues : 0 / 24 974">
   <br>
   <img src="assets/badges/review.svg" alt="code review : LGTM (par l'agent)">
   <img src="assets/badges/deploy.svg" alt="deploy : vendredi 17 h">
@@ -89,7 +89,7 @@ C'est un idle game : le jeu se joue tout seul. Comme votre carrière depuis 2025
 - **Quatre espaces de travail, et un écran verrouillé.** Prod, Dev, Réunions (personne ne vient) et Vendredi : `Ctrl+Alt+Page↑ Page↓` ou la molette pour passer de l'un à l'autre, `Ctrl+Alt+Maj+← →` pour emporter une fenêtre. Vos agents y emmènent parfois la leur, « pour se concentrer ». Le menu dev ▾ verrouille l'écran (tapez n'importe quel mot de passe ; les agents shippent pendant ce temps), met en veille, et propose d'éteindre, avec la facture en cours. Les agents annulent l'arrêt.
 - **Hardware-in-the-loop.** Vous démarrez sur un PC patate, boîtier ouvert, posé par terre. Lancez trop d'agents et il rame, swappe, chauffe à 94 °C, puis part en kernel panic. L'agent appelle ça « un redémarrage planifié ».
 - **La facture d'électricité.** Le compteur tourne tant que les agents travaillent : ce que tire le PC, overclocking compris, divisé par le rendement de l'alim (la no-name en perd un tiers). Payée à chaque ship, avec les tokens. L'IA locale ne paie pas de tokens, mais elle paie l'électricité. Les contrats Vibe Énergie vont des heures creuses au petit réacteur modulaire.
-- **Les succès, dans Steam.** 160 succès (dont 45 cachés) : ships, trésorerie, matériel, BIOS, memtest86+, et quelques bêtises (rm -rf /, shipper un vendredi). Steam s'ouvre enfin dans Xfce, avec la fiche du jeu, le temps de jeu et des pourcentages de joueurs inventés. Une notification à chaque succès. Rien ne se débloque dans le bac à sable : c'est de la triche.
+- **Les succès, dans Steam.** 162 succès (dont 46 cachés) : ships, trésorerie, matériel, BIOS, memtest86+, et quelques bêtises (rm -rf /, shipper un vendredi). Steam s'ouvre enfin dans Xfce, avec la fiche du jeu, le temps de jeu et des pourcentages de joueurs inventés. Une notification à chaque succès. Rien ne se débloque dans le bac à sable : c'est de la triche.
 - **VLC, et la musique.** `sudo apt install vlc`, puis la musique se télécharge dans Firefaux, sur telecharge.vibe (trois publicités, un compte à rebours, et le vrai lien, en tout petit). Double-cliquez-la dans Thunar : VLC la joue, avec un spectre en caractères. Les deux morceaux, « Mon morceau 35 » et « J'ai mal », sont de Christopher GASQ, le seul humain à avoir produit quelque chose de concret sur ce jeu. Les MP3 des agents, eux, ne contiennent que du silence.
 - **nano, et des réglages en plein écran.** `nano fichier` ouvre un vrai nano dans le terminal : ^O écrire, ^X quitter, et ^F pour chercher, parce que ^W fermerait l'onglet du navigateur. Les réglages (`M`) et le choix des agents (`A`) ont leur propre écran dans le terminal, façon nmtui, et leur vraie fenêtre sous Xfce.
 - **Kernel panic certifié.** L'écran donne la cause (« alimentation dépassée, 499 W demandés, 230 W disponibles »), une pile d'appels authentique (`tokens_burn_all`, `npm_install_universe`, `friday_deploy`), puis « Rebooting in 5 seconds.. ». Le PC redémarre sur le BIOS. Personne n'a lu la pile d'appels.
@@ -111,6 +111,7 @@ C'est un idle game : le jeu se joue tout seul. Comme votre carrière depuis 2025
 - **kill, pour de vrai.** `ps aux`, `pgrep`, `kill -l`, les groupes de processus (`kill -STOP -PGID` fige tous les agents), `operation not permitted` sur les processus des autres, zsh qui ignore SIGTERM, init qui ignore SIGKILL, `pkill node` qui vise large. Et le bug de dix ans de `/bin/kill` (procps) : `sudo kill -TERM -1204` est lu comme `-1`, et tout meurt, l'API de prod comprise. Le double tiret protège. Le contrôle des tâches aussi : `sleep 30 &`, Ctrl+Z, `jobs`, `fg`, `bg`, `kill %1`, `wait`, avec les messages de zsh (`[1]  + done`, `zsh: suspended`) ; fermer un terminal envoie SIGHUP à ses tâches, sauf à celles de `nohup` ou de `disown`, qu'init adopte. Et `renice 19` sur un agent : il travaille trois fois moins vite, et sans root, impossible de lui rendre sa place.
 - **Les disques, pour de vrai.** `lsblk`, `blkid`, `sudo fdisk -l` : le disque du PC, celui de Windows, et une clé USB « trouvée sur le parking » qu'un agent a branchée pour voir. `sudo mount /dev/sdc1 /mnt` (ou `udisksctl mount`), « cible occupée », `df -h` et `df -i` : node_modules épuise les i-nœuds d'un disque à moitié vide. Une erreur EXT4 remonte `/` en lecture seule (dmesg), les agents n'écrivent plus rien, et seul un redémarrage, avec son fsck, répare. `mkfs` refuse ce qui est monté (sauf `-F -F`), `ln` et `ln -s` partagent ou désignent un inode (`ls -i`, `stat`), et `chmod 4755` pose le setuid.
 - **Les modules et les pilotes.** `lsmod`, `modinfo`, `sudo modprobe`, `sudo rmmod`, `lspci -k`, `lsusb -t` : le matériel, son pilote, et qui tient quoi (`ext4` ne se décharge pas sous `/`). `sudo rmmod r8169` coupe la carte réseau : `ping`, `curl`, `apt`, `git push` et Firefaux échouent, les agents n'ont plus d'API. Le pilote NVIDIA marque le noyau (`kernel.tainted = 4097`), DKMS le reconstruit, `nvidia-smi` le montre ; et si un agent « range » `/etc/modprobe.d`, nouveau prend la carte au démarrage : blacklist, `sudo update-initramfs -u`, redémarrage.
+- **systemd.** `systemctl --failed` (unit-tests.service, depuis toujours), `systemctl status`, `sudo systemctl stop`, `enable --now`, `mask` ; `journalctl -b`, `-b -1`, `-k`, `-u`, `-p err`, `-xeu`, `-f` (le groupe adm : sans sudo). NetworkManager désactivé : plus d'adresse au démarrage suivant ; `systemd-analyze blame` montre `npm ci` à chaque démarrage (un agent l'a ajouté, un autre le réactive si on ne fait que le désactiver) ; `systemctl suspend` bute sur le verrou de l'agent (`systemd-inhibit --list`), `-i` passe outre ; `systemctl hibernate` manque de swap.
 - **Le réseau.** `ping` (jusqu'à Ctrl+C, dans un terminal à côté), `ip a`, `ss -tulpn`, `traceroute`, `nmap` (Postgres est exposé sur Internet : un agent), `nc`, `telnet`, `curl ifconfig.me`, et `ufw` (activé sans autoriser ssh : la console de secours). `/etc/hosts` compte, l'incident DNS et l'API tuée se voient du réseau.
 - **Plusieurs terminaux, en même temps.** `Ctrl+B` puis `c` ouvre un terminal de plus, comme une fenêtre tmux, avec son dossier, son historique et ses commandes : une commande longue continue dans le sien pendant que vous travaillez ailleurs (le drapeau `#` de tmux signale l'activité). Sous Xfce, chacun a sa fenêtre, toutes en direct. `exit` le ferme. Une seule session d'agents pour tous.
 - **Sans bureau, les versions terminal.** Sans Xfce, `thunar` s'ouvre façon mc (deux panneaux, F5 copie, F8 supprime), `firefaux` façon lynx (le Web en texte, et pas une pub), `vlc` façon nvlc, `steam` façon steamcmd, `mousepad` dans nano. Atril, qui n'a pas d'équivalent, répond *cannot open display*.
@@ -126,7 +127,7 @@ C'est un idle game : le jeu se joue tout seul. Comme votre carrière depuis 2025
 - **Bouton « tout effacer ».** Paramètres, Réinitialiser la partie, deux clics. L'agent a appris à demander confirmation. Une fois.
 - **Au doigt.** Sur un téléphone ou une tablette, le texte grandit (12 px au moins, 9 avant : il fallait plisser les yeux pour lire la facture), les boutons se touchent sans viser (44 px), et l'iPhone ne zoome plus dans le terminal à chaque commande. Le store garde « Fermer » en vue, les réglages se changent avec ◀ ▶, et la fenêtre des agents tient enfin dans l'écran. En bas, la barre du pouce remplace les lettres du clavier : Agents, Store, Ship, Terminal, Menu ; glissez de côté pour changer d'onglet. Dans le terminal, une commande affichée se touche (elle se pose sur la ligne, sans partir en prod), ↵ la lance sans ouvrir le clavier, et le clavier ouvert a sa rangée de touches : Tab, ↑ ↓, ^C, les tubes. Le clavier ne s'ouvre que si on touche la ligne, et les alertes du tableau de bord (clé exposée, incident) passent sous la barre de ship au lieu de lui marcher dessus. Sous Xfce, l'appui long fait le clic droit, même sur iPhone. Ajouté à l'écran d'accueil, le jeu s'ouvre en plein écran comme une appli (« Chaos Sim »), et le téléphone vibre pendant les incidents, comme un pager.
 - **Exporter, importer.** Paramètres, Exporter la partie : un fichier .vibe, et le même code dans le presse-papiers. Dans un autre navigateur, Importer une partie la reprend, disque, succès et temps de jeu compris. Les agents, eux, n'ont toujours pas de sauvegarde.
-- **Monolithe artisanal.** 1 fichier, 24 111 lignes, 0 dépendance. Une seule exception : une police d'écriture, l'agent a insisté. Le [journal des mises à jour](https://lucv78-coder.github.io/ai-devops-chaos-simulator/nouveautes.html) a eu droit à sa propre page : l'agent venait de découvrir qu'on pouvait créer un deuxième fichier. Puis un troisième : le [wiki](https://lucv78-coder.github.io/ai-devops-chaos-simulator/wiki.html), illustré, avec toutes les commandes (chacune se copie d'un clic), le store et le matériel. Puis un manifeste d'appli et quatre icônes : le jeu voulait son icône sur l'écran d'accueil des téléphones.
+- **Monolithe artisanal.** 1 fichier, 24 974 lignes, 0 dépendance. Une seule exception : une police d'écriture, l'agent a insisté. Le [journal des mises à jour](https://lucv78-coder.github.io/ai-devops-chaos-simulator/nouveautes.html) a eu droit à sa propre page : l'agent venait de découvrir qu'on pouvait créer un deuxième fichier. Puis un troisième : le [wiki](https://lucv78-coder.github.io/ai-devops-chaos-simulator/wiki.html), illustré, avec toutes les commandes (chacune se copie d'un clic), le store et le matériel. Puis un manifeste d'appli et quatre icônes : le jeu voulait son icône sur l'écran d'accueil des téléphones.
 
 ## <img src="assets/readme/g-hardware.svg" width="30" height="30" align="top" alt=""> Le matériel
 
@@ -195,7 +196,7 @@ Livraison en 0 seconde, installation à chaud, garantie zéro jour. Ne faites pa
 
 ## <img src="assets/readme/g-architecture.svg" width="30" height="30" align="top" alt=""> Architecture
 
-<p align="center"><img src="assets/architecture.svg" width="100%" alt="Schéma : vous, puis l'agent IA en mode YOLO, puis index.html (24 111 lignes), puis la prod en feu. Une boucle relie la prod à l'agent : bug, « corrige », deux bugs. Sur le côté, barrés : tests, revue de code, Kubernetes, microservices, documentation, promis par l'agent et jamais livrés."></p>
+<p align="center"><img src="assets/architecture.svg" width="100%" alt="Schéma : vous, puis l'agent IA en mode YOLO, puis index.html (24 974 lignes), puis la prod en feu. Une boucle relie la prod à l'agent : bug, « corrige », deux bugs. Sur le côté, barrés : tests, revue de code, Kubernetes, microservices, documentation, promis par l'agent et jamais livrés."></p>
 
 > Architecture validée par l'agent qui l'a écrite. Revue par les pairs : le même agent, dans une autre fenêtre de contexte. Conclusion : « excellente architecture, rien à signaler ».
 
@@ -357,14 +358,14 @@ Ou, plus simple : **[jouez en ligne](https://lucv78-coder.github.io/ai-devops-ch
 **Le code a-t-il été relu ?**
 Non. Question suivante.
 
-**Pourquoi un seul fichier de 24 111 lignes ?**
+**Pourquoi un seul fichier de 24 974 lignes ?**
 L'agent ne savait pas qu'on pouvait créer d'autres fichiers. On n'a pas voulu le contrarier. Il l'a découvert le jour où il a fallu écrire [les nouveautés](https://lucv78-coder.github.io/ai-devops-chaos-simulator/nouveautes.html). Le jeu, lui, tient toujours dans un seul fichier.
 
 **Est-ce que ça scale ?**
 Ça tient dans un onglet de navigateur. C'est plus que la plupart des startups. Et maintenant, ça scale horizontalement : il suffit d'acheter une alim plus grosse.
 
 **Pourquoi le jeu démarre-t-il avec un BIOS ?**
-Charger 24 111 lignes de HTML prend 0,1 seconde. C'était trop rapide pour être crédible.
+Charger 24 974 lignes de HTML prend 0,1 seconde. C'était trop rapide pour être crédible.
 
 **Mon PC siffle, c'est normal ?**
 Dans le jeu, c'est l'alim no-name : changez-la. Dans la vraie vie, aussi.
