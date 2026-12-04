@@ -2530,7 +2530,7 @@ const B = () => ri(2, 14);                       // delay between lines of a bur
 const H = (...parts) => ({ h: parts.map(p => Array.isArray(p) ? `<span class="${p[1]}">${esc(p[0])}</span>` : esc(p)).join('') });
 let capt = null, shIn = null, shErrs = 0;   // le shell : capt, la sortie d'une étape de tube (ou d'une redirection) gardée au lieu d'être affichée ; shIn, son entrée standard ; shErrs, les erreurs affichées (pour && et ||)
 
-const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.121', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
+const GAME = 'AI DevOps Chaos Simulator', VERSION = 'alpha 0.122', CLI_VER = '0.9.0-friday';   // VERSION : le jeu (alpha 0.N, N : le numéro de la mise à jour dans les nouveautés, posé à la publication) ; CLI_VER : les faux CLI
 /* réglages du joueur, gardés dans ce navigateur (la liste modulable SETTINGS est plus bas) */
 const PREFS_KEY = 'aidcs:prefs';
 const PREFS = (() => { try { const o = JSON.parse(localStorage.getItem(PREFS_KEY)); return o && typeof o === 'object' ? o : {}; } catch { return {}; } })();
@@ -3154,6 +3154,7 @@ function jobKill(j, sig, quiet) {                  // la tâche meurt : elle se 
   if (j.st === 'gone') return;
   const T = j.T, fg = T.fgJob === j, what = SIG_ZSH[sig] || `signal ${sig}`, line = jobLine(j, what);
   j.st = 'gone';
+  if (j.fb) fbEnd(j, sig);                       // P100 : la fork bomb, tout son groupe
   const i = JOBS.indexOf(j);
   if (i >= 0) JOBS.splice(i, 1);
   if (j.C) { const d = j.C === ctxCur ? dumping : j.C.dumping; if (d) d.abort = true; j.C.mute = 1; }
@@ -3757,6 +3758,10 @@ const ACH = [
   { id: 'jeudi', g: '⌫', n: 'Plus de jeudi', d: 'apt autoremove a enlevé le noyau de jeudi, « la version qui marchait ».', p: .8, h: 1 },
   { id: 'strace', g: '⌕', n: 'Pris la main dans le .env', d: 'sudo strace -p sur un agent : il relit .env, clés comprises, et l’envoie à son fournisseur. (ltrace aussi : getenv("AI_API_KEY").)', p: 1.4 },
   { id: 'ptrace', g: '⏯', n: 'Arrêt sur image', d: 'S’attacher à un agent avec gdb -p : il s’arrête au milieu d’une phrase (état t). detach le relâche.', p: .7, h: 1 },
+  { id: 'forkbomb', g: '✺', n: 'Fork bomb', d: ':(){ :|:& };: — chaque appel en lance deux. Le noyau tient jusqu’au plafond : ulimit -u, ou le TasksMax de systemd.', p: .8, h: 1 },
+  { id: 'desamorce', g: '✂', n: 'Désamorcée', d: 'Une fork bomb arrêtée sans redémarrer : kill -9 %1, tout son groupe d’un coup (un PID à la fois, elle se reforme).', p: 1.2 },
+  { id: 'reisub', g: '⎈', n: 'Raising Elephants', d: 'Alt+ImprÉcran puis R, E, I, S, U, B, au clavier, dans l’ordre : « Raising Elephants Is So Utterly Boring ». Avec kernel.sysrq = 438, E et I ne font rien.', p: 1 },
+  { id: 'lp0', g: '♨', n: 'lp0 on fire', d: 'Écrire dans /dev/lp0 (le groupe lp, ou sudo tee) : le pilote lp répond « lp0 on fire ». Il n’y a pas d’imprimante.', p: .6, h: 1 },
   { id: 'sansa', g: '⊘', n: 'Sans le -a', d: 'usermod -G sans -a (ou deluser) : plus dans le groupe sudo. Au démarrage suivant, sudo vous refuse ; GRUB, le mode de dépannage et usermod -aG sudo réparent.', p: .8, h: 1 },
   { id: 'aaenforce', g: '⛨', n: 'Enforce', d: 'sudo aa-enforce agents : le profil AppArmor des agents refuse de nouveau (un agent l’avait passé en complain, « pour ne rien bloquer »).', p: 1.2 },
   { id: 'capsr', g: '⚿', n: 'Au cas où', d: 'sudo setcap -r /usr/bin/node : plus de cap_sys_admin pour node (un agent l’avait ajouté « au cas où »).', p: 1.2 },
@@ -4613,7 +4618,7 @@ function tmuxCmd(a) {                              // tmux, depuis l'intérieur 
     [H(['  Ou le préfixe : ', 'dim'], ['Ctrl+B', 'org'], [' puis c (nouveau), & (fermer), n / p (suivant, précédent), 0-9, w (la liste).', 'dim']), '', 20]]);
 }
 
-const lnEl = (t, cls = '') => { const el = document.createElement('div'); el.className = 'ln' + (cls ? ' ' + cls : ''); el.innerHTML = html(t); return el; };
+const lnEl = (t, cls = '') => { const el = document.createElement('div'); el.className = 'ln' + (cls ? ' ' + cls : ''); el.innerHTML = html(t); if (!/\bg0x\b/.test(cls) && g0On()) decEl(el); return el; };
 const isErrLn = el => el.classList.contains('errc') || (el.firstChild?.nodeType === 1 && el.firstChild.classList.contains('errc'));   // « zsh: », « E: », « ls: » en rouge : stderr
 function shellPut(el) {
   if (ctxCur.mute) return el;                       // P93 : une tâche tuée ne dit plus rien
@@ -4748,6 +4753,7 @@ const shLn = (t, cls = '') => { const el = lnEl(t, cls); return { t: el.textCont
 function shWrite(path, lines, append, sudo, who = 'zsh') {   // écrire des lignes dans un fichier : vrai si c'est écrit
   if (winPath(path)) { shellPrint(winMsg(who, path)); return false; }
   const segs = fsReal(resolvePath(path)), abs = absPath(segs);   // P94 : écrire dans un lien symbolique, c'est écrire dans sa cible (quitte à la créer)
+  if (abs === '/dev/full' || abs === '/dev/lp0') return devWrite(abs, sudo, who);   // P100
   if (['/dev/null', '/dev/zero'].includes(abs)) return true;
   if (['/dev/stdout', '/dev/stderr', '/dev/tty'].includes(abs)) { shPut(lines); return true; }
   if (segs[0] === 'proc' || segs[0] === 'sys') return vWrite(segs, lines, sudo, who, path);   // P92
@@ -5886,6 +5892,7 @@ const MAN = {
   mkfs: ['mkfs [-t TYPE] PÉRIPHÉRIQUE · mkfs.ext4 · mkfs.vfat', [['-t TYPE', 'ext4, vfat, ntfs (ext2 par défaut)'], ['-L NOM', 'l’étiquette'], ['-F', 'ne rien demander']],
     'Crée un système de fichiers vide, donc efface celui d’avant. Refuse ce qui est monté. Relisez le nom du périphérique deux fois : lsblk avant.', 'lsblk(8), fdisk(8), fsck(8)'],
   stat: ['stat [-L] FICHIER…', [['-L', 'suivre les liens symboliques']], 'L’inode, le nombre de liens, les droits en octal (4755 : setuid, 1777 : sticky), les dates.', 'ls(1), ln(1), chmod(1)'],
+  reset: ['reset · tset', [], 'Réinitialiser le terminal : les modes, le jeu de caractères, puis l’écran. Après un cat de binaire (ESC ( 0 : les lettres deviennent des traits), tapez reset, même à l’aveugle ; clear ne suffit pas.', 'clear(1), tput(1)'],
   id: ['id [-u|-g|-G] [-n] [UTILISATEUR]', [['-u, -g, -G', 'l’identifiant, le groupe principal, tous les groupes'], ['-n', 'les noms plutôt que les numéros']],
     'Qui vous êtes pour le noyau : uid, gid, groupes. Sans argument : la session (ses groupes, lus à la connexion) ; avec un nom : /etc/group, tel qu’il est. Après un usermod -aG, les deux diffèrent jusqu’à la connexion suivante.', 'groups(1), usermod(8), newgrp(1)'],
   groups: ['groups [UTILISATEUR…]', [], 'Les groupes de la session ; ou, avec un nom, ceux du compte d’après /etc/group.', 'id(1), usermod(8)'],
@@ -5963,7 +5970,7 @@ const MAN_D = { ls: 'lister le contenu d’un dossier', cd: 'changer de dossier'
   proc: 'le pseudo-système de fichiers des processus et du noyau', nohup: 'lancer une commande insensible aux déconnexions (SIGHUP)',
   nice: 'lancer un programme avec une priorité modifiée', renice: 'modifier la priorité des processus en cours', jobs: 'le contrôle des tâches de zsh : &, Ctrl+Z, fg, bg',
   mount: 'monter un système de fichiers', umount: 'démonter un système de fichiers', df: 'l’espace (et les i-nœuds) des systèmes de fichiers', ln: 'créer des liens entre fichiers',
-  lsblk: 'lister les périphériques de stockage', systemctl: 'contrôler systemd et les services', uname: 'afficher le noyau qui tourne', strace: 'tracer les appels système', ltrace: 'tracer les appels de bibliothèque', lsof: 'lister les fichiers ouverts', ldd: 'afficher les bibliothèques partagées', coredumpctl: 'lister et ouvrir les core dumps', gdb: 'le débogueur GNU', id: 'afficher les identifiants d’utilisateur et de groupe', groups: 'afficher les groupes', newgrp: 'changer de groupe principal', getent: 'lire les bases administratives', usermod: 'modifier un compte (ses groupes)', gpasswd: 'administrer /etc/group', ulimit: 'les plafonds du shell', 'aa-status': 'l’état d’AppArmor', 'aa-enforce': 'changer le mode d’un profil AppArmor', getcap: 'lire les capabilities d’un fichier', setcap: 'donner des capabilities à un fichier', capsh: 'les capabilities, lisibles', dpkg: 'gestionnaire de paquets Debian', 'update-grub': 'régénérer le menu de GRUB', journalctl: 'interroger le journal de systemd', 'systemd-analyze': 'analyser le démarrage',
+  lsblk: 'lister les périphériques de stockage', systemctl: 'contrôler systemd et les services', uname: 'afficher le noyau qui tourne', strace: 'tracer les appels système', ltrace: 'tracer les appels de bibliothèque', lsof: 'lister les fichiers ouverts', ldd: 'afficher les bibliothèques partagées', coredumpctl: 'lister et ouvrir les core dumps', gdb: 'le débogueur GNU', reset: 'réinitialiser le terminal', tset: 'réinitialiser le terminal', id: 'afficher les identifiants d’utilisateur et de groupe', groups: 'afficher les groupes', newgrp: 'changer de groupe principal', getent: 'lire les bases administratives', usermod: 'modifier un compte (ses groupes)', gpasswd: 'administrer /etc/group', ulimit: 'les plafonds du shell', 'aa-status': 'l’état d’AppArmor', 'aa-enforce': 'changer le mode d’un profil AppArmor', getcap: 'lire les capabilities d’un fichier', setcap: 'donner des capabilities à un fichier', capsh: 'les capabilities, lisibles', dpkg: 'gestionnaire de paquets Debian', 'update-grub': 'régénérer le menu de GRUB', journalctl: 'interroger le journal de systemd', 'systemd-analyze': 'analyser le démarrage',
   'systemd-inhibit': 'les verrous de veille et d’arrêt', lsmod: 'lister les modules du noyau chargés', modprobe: 'charger ou décharger un module et ses dépendances', rmmod: 'décharger un module du noyau',
   insmod: 'insérer un module (sans ses dépendances)', modinfo: 'les informations d’un module', lspci: 'lister les périphériques PCI', lsusb: 'lister les périphériques USB', dkms: 'les modules construits hors du noyau', fsck: 'vérifier et réparer un système de fichiers', mkfs: 'créer un système de fichiers', stat: 'afficher l’état d’un fichier : inode, liens, droits' };   // la ligne NOM des pages écrites ; pour les autres commandes, c'est l'aide qui parle
 function manIndex() {                               // la description de chaque commande, tirée de l'aide : l'étiquette orange, puis le texte
@@ -6279,6 +6286,7 @@ const PRE_HELP_LINES = () => [
   [H(['  df · mount · ln   ', 'org'], 'les disques : df -h, df -i (les i-nœuds), lsblk, sudo mount, umount, sudo fdisk -l, fsck, ln -s, stat, chmod u+s'), '', 20],
   [H(['  lsmod · lspci     ', 'org'], 'les pilotes : lsmod, modinfo, sudo modprobe, sudo rmmod, lspci -k, lsusb, dkms status, nvidia-smi'), '', 20],
   [H(['  uname · dpkg      ', 'org'], 'le noyau : uname -r, sudo apt upgrade (un nouveau noyau, redémarrage requis), dpkg -l \'linux-image*\', update-grub, apt autoremove'), '', 20],
+  [H(['  fork · sysrq      ', 'org'], 'les blagues du noyau : :(){ :|:& };: (ulimit -u 500 d’abord), Alt+ImprÉcran puis R E I S U B, cat /proc/interrupts, cat /dev/urandom (puis reset)'), '', 20],
   [H(['  id · groups       ', 'org'], 'la sécurité : id, groups, sudo usermod -aG docker dev (sans -a : adieu sudo), ulimit -n, sudo aa-status, getcap -r /'), '', 20],
   [H(['  strace · lsof     ', 'org'], 'le débogage : strace ls, sudo strace -p PID (un agent relit .env), ltrace, lsof -i :3000, ldd /bin/ls, coredumpctl, gdb -p PID'), '', 20],
   [H(['  systemctl         ', 'org'], 'les services : systemctl status, --failed, sudo systemctl restart, enable, mask ; journalctl -b, -k, -u, -f ; systemd-analyze blame'), '', 20],
@@ -6582,7 +6590,7 @@ function buildFS() {
     bin: mkD(bins(['bash', 'cat', 'chmod', 'cp', 'date', 'dmesg', 'echo', 'grep', 'kill', 'ls', 'mkdir', 'mv', 'ps', 'rm', 'rmdir', 'sed', 'sh', 'touch', 'zsh']), { crit: 1, deep: 1 }),
     boot: mkD({ 'initrd.img-6.11.0-friday': bin(), 'vmlinuz-6.11.0-friday': bin(), 'initrd.img-6.10.0-thursday': bin(), 'vmlinuz-6.10.0-thursday': bin(),
       grub: mkD({ 'grub.cfg': mkF("menuentry 'Vibian GNU/Linux (mode vendredi)' {\n    linux /boot/vmlinuz-6.11.0-friday root=/dev/sda1 ro quiet yolo\n}") }) }, { crit: 1, deep: 1 }),
-    dev: mkD({ null: mkF(''), random: bin(), sda: bin(), sda1: bin(), tty: mkF(''), urandom: bin(), zero: mkF('') }, { crit: 1, deep: 1 }),
+    dev: mkD({ full: mkF(''), lp0: mkF(''), null: mkF(''), random: bin(), sda: bin(), sda1: bin(), tty: mkF(''), urandom: bin(), zero: mkF('') }, { crit: 1, deep: 1 }),
     etc: mkD({
       'apparmor.d': mkD({ agents: mkF(aaProfText('agents')), 'usr.sbin.nginx': mkF(aaProfText('nginx')), disable: mkD() }),
       'cron.d': mkD({ ship: mkF(USER_TEXT.cron(USER)) }),
@@ -6637,7 +6645,7 @@ function buildFS() {
     tmp: mkD({ 'agent-7-scratch': mkD({ 'plan.md': mkF('1. Tout réécrire en Rust\n2. ???\n3. Profit') }), 'vibe-coding.lock': mkF('') }, { mt: ago(0, 1) }),
     usr: mkD({
       bin: mkD(capSeed(bins(['atop', 'atril', 'cargo', 'curl', 'docker', 'git', 'go', 'htop', 'kubectl', 'make', 'mousepad', 'nano', 'nice', 'node', 'nohup', 'npm', 'npx', 'psql', 'python3', 'renice', 'ssh',
-        'steam', 'sudo', 'terraform', 'thunar', 'tree', 'vim', 'df', 'findmnt', 'ln', 'lsblk', 'mount', 'passwd', 'readlink', 'realpath', 'stat', 'su', 'udisksctl', 'umount', 'unlink', 'lspci', 'lsusb', 'dkms', 'nvidia-smi', 'systemctl', 'journalctl', 'systemd-analyze', 'systemd-inhibit', 'uname', 'dpkg', 'update-grub', 'lsof', 'ldd', 'coredumpctl', 'id', 'groups', 'newgrp', 'getent', 'gpasswd', 'ping'])), { crit: 1, deep: 1 }),
+        'steam', 'sudo', 'terraform', 'thunar', 'tree', 'vim', 'df', 'findmnt', 'ln', 'lsblk', 'mount', 'passwd', 'readlink', 'realpath', 'stat', 'su', 'udisksctl', 'umount', 'unlink', 'lspci', 'lsusb', 'dkms', 'nvidia-smi', 'systemctl', 'journalctl', 'systemd-analyze', 'systemd-inhibit', 'uname', 'dpkg', 'update-grub', 'lsof', 'ldd', 'coredumpctl', 'id', 'groups', 'newgrp', 'getent', 'gpasswd', 'ping', 'reset', 'tset'])), { crit: 1, deep: 1 }),
       include: mkD({ 'stdio.h': mkF('', { code: 1 }) }),
       lib: mkD({ node_modules: mkD({ npm: mkD() }), python3: mkD(), systemd: mkD() }, { crit: 1, deep: 1 }),
       local: mkD({ bin: mkD() }),
@@ -6658,7 +6666,7 @@ function buildFS() {
 /* le disque est persistant : fichiers, dossiers, paquets apt et dépendances npm se sauvegardent avec la partie, sous une clé à part,
    réécrite seulement quand quelque chose a changé (rien en mode libre). Un système cassé y reste cassé (P81) : au démarrage, kernel panic ; la restauration continue (ou J : jeudi).
    FS_VER : à augmenter quand buildFS() gagne des fichiers, pour qu'ils rejoignent les disques déjà sauvegardés. */
-const FS_KEY = SAVE_KEY + ':fs', FS_VER = 4;   // 2 : P97, le noyau de jeudi dans /boot, /var/run ; 3 : P98, lsof, ldd, coredumpctl, 10-ptrace.conf ; 4 : P99, /etc/group, limits.conf, apparmor.d, id, usermod, getcap…
+const FS_KEY = SAVE_KEY + ':fs', FS_VER = 5;   // 2 : P97, le noyau de jeudi dans /boot, /var/run ; 3 : P98, lsof, ldd, coredumpctl, 10-ptrace.conf ; 4 : P99, /etc/group, limits.conf, apparmor.d, id, usermod, getcap… ; 5 : P100, /dev/full, /dev/lp0, reset
 const FS_SAVE = (() => {
   if (!IDLE) return null;
   try { const o = JSON.parse(localStorage.getItem(FS_KEY)); return o?.root?.d === 1 && o.root.k?.home?.d === 1 ? o : null; } catch { return null; }
@@ -6997,7 +7005,7 @@ const GARB = ['^@', '^?', '▒', '░', '▓', '¤', '§', '¶', 'ÿ', 'Ð', '@'
 function fileLines(n, segs, vis) {
   const path = absPath(segs);
   if (n.pach) ach(n.pach);                         // P92 : la clé d'API, dans l'environnement d'un agent
-  if (['/dev/null', '/dev/zero', '/dev/tty'].includes(path)) return [];
+  if (['/dev/null', '/dev/zero', '/dev/tty', '/dev/full', '/dev/lp0'].includes(path)) return [];
   if (n.b) {
     const g = () => Array.from({ length: ri(40, 64) }, () => pick(GARB)).join('');
     return [['^?ELF' + g(), 'dim', 10], [g(), 'dim', 10], [H([`(binaire de ${fmtSize(n.sz)} : le terminal a fait semblant de comprendre)`, 'wrn']), '', 10]];
@@ -7021,7 +7029,8 @@ function cmdCat(args) {
     else if (vReadErr(n)) {                        // P92
       out.push([H(['cat: ', 'errc'], `${p}: ${vReadErr(n)}`), '', 10]);
       if (n.pr && !fsSudo && !n.pdeny) out.push([H(['(à son propriétaire et à root seulement : ', 'dim'], [`sudo cat ${p}`, 'org'], [')', 'dim']), '', 10]);
-    } else out.push(...fileLines(n, segs, vis));
+    } else if (/^\/dev\/u?random$/.test(absPath(segs))) out.push(...catRandom(vis));   // P100 : le flux sans fin, et ESC ( 0
+    else out.push(...fileLines(n, segs, vis));
   }
   return printLines(out);
 }
@@ -7209,6 +7218,203 @@ function cmdTrashEmpty() {
   if (!trashKeys().length) return shellPrint(H(['(la corbeille était déjà vide)', 'dim']));
   shellPrint(H(['✓ ', 'okc'], trashEmptyMsg(trashEmpty())));
 }
+/* ---------- P100 : les blagues du noyau ----------
+   La fork bomb : une tâche « : | : » (j.fb) et FB, son état (le plafond, les processus, le gel). Le plafond : ulimit -u du terminal
+   (RLIMIT_NPROC compte les threads de tous vos processus), sinon le TasksMax de user-1000.slice (systemd : 33 % de threads-max).
+   Plus de place : fork failed, sauf pour les commandes internes (forkGate). Alt+SysRq au clavier, avec le masque kernel.sysrq. */
+let FB = null;
+const fbOn = () => !!FB && FB.boot === bootT && FB.j.st !== 'gone';
+const fbFrozen = () => fbOn() && FB.gel && FB.j.st === 'run';
+const fbLoad = () => fbOn() && FB.j.st === 'run' ? FB.n : 0;
+const tasksMax = () => Math.floor(Math.min(+sctlGet('kernel.pid_max') || 32768, +sctlGet('kernel.threads-max') || 32768) * .33);
+const forkCap = (T = ctxCur) => Math.min(ulGet(T).u[0], tasksMax());
+const FORK_ERR = 'zsh: fork failed: resource temporarily unavailable';
+const fbErrLine = () => H(['zsh: ', 'errc'], 'fork failed: resource temporarily unavailable');
+function userTasks() {                               // RLIMIT_NPROC : les tâches (threads compris) de l'utilisateur, la bomb en plus
+  return psRows().reduce((t, p) => t + (p.u === USER && !p.fb ? p.thr || 1 : 0), 0) + (fbOn() ? FB.n : 0);
+}
+function fbMatch(cmd) {                              // :(){ :|:& };: ; la définition seule : la fonction attend son appel
+  const m = cmd.match(/^(?:function\s+)?([^\s(){};|&]+)\s*\(\)\s*\{\s*\1\s*\|\s*\1\s*&\s*;?\s*\}\s*(;\s*\1)?\s*;?$/);
+  if (m) return { fn: m[1], call: !!m[2] };
+  return ctxCur.fbFn && cmd === ctxCur.fbFn ? { fn: cmd, call: true } : null;
+}
+function fbPids() { const a = []; let x = MON.nextPid; for (let i = 0; i < 48; i++) a.push(x += ri(1, 9)); MON.nextPid = x + ri(50, 400); return a; }
+function fbStart(fb) {
+  const T = jobHost();
+  if (!fb.call) { ctxCur.fbFn = fb.fn; return; }   // zsh définit la fonction, sans un mot
+  ach('forkbomb');
+  const cap = forkCap(T), base = userTasks(), room = cap - base;
+  if (fbOn() || room <= 0) {
+    shellPrint(fbErrLine());
+    if (!fbOn()) shellPrint(H([`(plafond déjà atteint : ulimit -u ${cap}, et vous avez ${frNumI(base)} tâches, threads compris (RLIMIT_NPROC les compte toutes). La bomb n’a pas forké une seule fois.)`, 'dim']));
+    return false;
+  }
+  const j = jobNew(T, ': | :');
+  Object.assign(j, { fb: 1, pc: 'zsh' });
+  shellPrint(`[${j.n}] ${j.pid} ${j.pid + 1}`);
+  MON.nextPid += room * 3;
+  const F = FB = { j, T, fn: fb.fn, boot: bootT, t0: Date.now(), n: 2, room, cap, lim: ulGet(T).u[0] < tasksMax() ? 'ulimit' : 'pids', gel: false, pids: fbPids() };
+  F.gelOk = room > hwState().ram * 600;          // plus de processus que la RAM n'en tient : le PC gèle
+  fbRun(F);
+}
+async function fbRun(F) {
+  const live = () => FB === F && fbOn();
+  for (let i = 0; i < 24 && live(); i++) {        // le déluge : chaque fork refusé le dit, dans le terminal de la bomb
+    if (F.j.st === 'run') jobSay(F.T, fbErrLine());
+    F.n = Math.min(F.room, 2 ** (i + 2));
+    await sleep(60);
+  }
+  if (!live()) return;
+  F.n = F.room;
+  if (F.lim === 'pids' && VK.fbCg !== bootT) { VK.fbCg = bootT; klog(6, 'cgroup: fork rejected by pids controller in /user.slice/user-1000.slice/session-2.scope'); }
+  if (F.gelOk) {
+    F.gel = true;
+    klogOom(F.pids[ri(0, F.pids.length - 1)], 'zsh', .004);
+    if (claudeOn && !paused) {                   // les agents ne forkent plus : npm, node, sh… la partie s'arrête
+      togglePause(); MON.fbPause = true;
+      panes.forEach(p => { if (p.state !== 'down') emit(p, { k: 'res', first: true, c: 'errc', t: 'Error: spawn /bin/sh EAGAIN' }, true); });
+    }
+  }
+  document.body.classList.toggle('fb-gel', fbFrozen());
+  fbHint(F);
+  for (let k = 0; ; k++) {
+    await sleep(2500);
+    if (FB !== F) return;
+    if (!fbOn()) return fbEnd(F.j, 0);
+    document.body.classList.toggle('fb-gel', fbFrozen());
+    if (F.j.st !== 'run') continue;
+    if (k % 2 === 0) jobSay(F.T, fbErrLine());
+    if (F.gel && chance(.35)) klogOom(F.pids[ri(0, F.pids.length - 1)], 'zsh', .004);
+    if (F.gel && !F.lock && Date.now() - F.t0 > 24000) { F.lock = 1; klog(0, `watchdog: BUG: soft lockup - CPU#${ri(0, cpuTopo().thr - 1)} stuck for ${ri(22, 26)}s! [zsh:${F.pids[0]}]`); }
+  }
+}
+function fbHint(F) {
+  const lim = F.lim === 'ulimit' ? `ulimit -u ${F.cap} (ce terminal)` : `le TasksMax de user-1000.slice (${frNumI(F.cap)} : systemd en donne 33 % de kernel.threads-max)`;
+  jobSay(F.T, H([`(une fork bomb : la fonction « ${F.fn} » se relance deux fois en tâche de fond, à chaque appel. Le noyau refuse au plafond, ${lim}. `, 'dim'],
+    F.gel ? [`${frNumI(F.room)} processus, plus que la RAM n’en tient : le PC gèle. Les commandes internes marchent encore : `, 'dim'] : ['Ce terminal ne lance plus rien ; les autres, si. Pour l’arrêter : ', 'dim'],
+    ['kill -9 %1', 'org'], [' (tout son groupe d’un coup)', 'dim'], F.gel ? [' ; ou Alt+ImprÉcran, puis R E I S U B. ulimit -u 500 avant, et elle restait contenue.)', 'dim'] : ['. C’est ulimit -u qui l’a contenue.)', 'dim']));
+}
+function fbEnd(j, sig) {                             // la bomb tombe : tué (sig), ou partie avec un redémarrage, une session fermée (0)
+  if (!FB || FB.j !== j) return;
+  const F = FB;
+  FB = null;
+  document.body.classList.remove('fb-gel');
+  if (MON.fbPause) { MON.fbPause = false; if (paused) togglePause(); }
+  if (!sig || F.boot !== bootT) return;
+  ach('desamorce');
+  setTimeout(() => shellPrint(H([`(la fork bomb est tombée d’un coup : SIG${sigName(sig)} à tout son groupe, plus personne pour forker. Les places se libèrent.)`, 'dim'])), 0);
+}
+function fbHalt() { if (!FB) return; const j = FB.j; fbEnd(j, 0); if (j.st !== 'gone') jobKill(j, 9, true); }   // un arrêt, un redémarrage : tous les processus partent
+function fbTick() { if (FB && !fbOn()) fbHalt(); }
+function fbRespawn(n) {
+  shellPrint(H([`(${n > 1 ? `${n} processus tués` : 'tué'} : ses frères ont déjà forké pour ${n > 1 ? 'les' : 'le'} remplacer. Une fork bomb s’arrête en groupe : `, 'dim'], ['kill -9 %1', 'org'], [', ou ', 'dim'],
+    [`kill -9 -- -${FB.j.pid}`, 'org'], ['.)', 'dim']));
+  FB.pids = fbPids();
+}
+function forkGate(w) {                               // '' : le fork passe ; sinon l'erreur de zsh (les commandes internes ne forkent pas)
+  const c = w[0] || '';
+  if (!c || cronCtx || c === ':' || ZSH_MEM.has(c) || GAME_CMDS.has(c) || CLAUDE_ONLY.has(c)) return '';
+  if (!fbOn() && ulGet().u[0] > 4000) return '';   // le cas courant : rien à compter
+  if (!(Object.hasOwn(FS_CMDS, c) || Object.hasOwn(TEXT_CMDS, c) || Object.hasOwn(PKG_CMDS, c) || c.includes('/') || binFind(c))) return '';
+  return userTasks() >= forkCap() ? FORK_ERR : '';
+}
+function forkGateSay(err) {
+  shellPrint(fbErrLine());
+  const k = fbOn() ? 'fbH' + FB.j.id : 'fbU';
+  if (ctxCur[k]) return false;
+  ctxCur[k] = 1;
+  if (fbOn()) shellPrint(H(['(la fork bomb a pris toutes les places : plus de fork, plus de programme. Les commandes internes marchent encore : ', 'dim'],
+    ...(FB.T === jobHost() ? [['kill -9 %1', 'org']] : [[`kill -9 -- -${FB.j.pid}`, 'org'], [' (son groupe)', 'dim']]), [', ', 'dim'], ['kill -9 -1', 'org'], [' (tous vos processus) ; ou Alt+ImprÉcran, puis R E I S U B.)', 'dim']));
+  else { const u = ulGet().u; shellPrint(H([`(ulimit -u ${u[0]} : RLIMIT_NPROC compte tous vos processus, threads compris, et vous en avez ${frNumI(userTasks())}. Les commandes internes marchent encore : `, 'dim'], [`ulimit -u ${ulFmt(u[1])}`, 'org'], [')', 'dim'])); }
+  return false;
+}
+document.head.appendChild(Object.assign(document.createElement('style'), { textContent: 'body.fb-gel{cursor:progress}body.fb-gel>*{filter:grayscale(.5) brightness(.88);transition:filter 1.5s}' }));
+
+/* Alt+SysRq (Alt+ImprÉcran) au clavier : la touche, puis la lettre, Alt tenu. Windows ne donne ImprÉcran qu'au relâchement : les deux arment. */
+const SYSRQ_BIT = { b: 128, o: 128, c: 8, d: 8, l: 8, m: 8, p: 8, q: 8, t: 8, w: 8, z: 8, v: 8, R: 8, e: 64, f: 64, i: 64, j: 64, k: 4, r: 4, s: 16, u: 32, n: 256 };
+const SYSRQ_GRP = [[64, 'les signaux (E, I, F)'], [8, 'les vidages (T, M, W, P, C)'], [128, 'le redémarrage (B, O)'], [16, 'la synchronisation (S)'], [32, 'le remontage (U)'], [4, 'le clavier (R, K)'], [2, 'le niveau des messages (0-9)'], [256, 'les tâches temps réel (N)']];
+function sysrqKeyOk(ch) { const v = +sctlGet('kernel.sysrq') || 0; return v === 1 || !!(v & (/^\d$/.test(ch) ? 2 : SYSRQ_BIT[ch] ?? 1)); }
+async function sysrqKey(ch) {
+  const v = +sctlGet('kernel.sysrq') || 0;
+  VK.keys++;
+  if (!v) return;                                  // 0 : la combinaison ne fait plus rien, le noyau ne dit rien
+  VK.rq = ((VK.rq || '') + ch).slice(-12);
+  const dig = /^\d$/.test(ch), act = SYSRQ[ch];
+  if ((dig || act) && !sysrqKeyOk(ch)) {
+    klog(6, 'sysrq: This sysrq operation is disabled.');
+    toast('sysrq: This sysrq operation is disabled.', 1500);
+    if (!VK.sqH) {
+      VK.sqH = 1;
+      const off = SYSRQ_GRP.filter(([b]) => !(v & b)).map(x => x[1]);
+      shellPrint(H([`(kernel.sysrq = ${v} : un masque. Au clavier, ${off.join(', ')} ${off.length > 1 ? 'sont désactivés' : 'est désactivé'}. `, 'dim'], ['sudo sysctl kernel.sysrq=1', 'org'],
+        [' : tout permis. /proc/sysrq-trigger, lui, ignore le masque.)', 'dim']));
+    }
+    return;
+  }
+  if (ch === 'b' && /reisub$/.test(VK.rq)) ach('reisub');   // Raising Elephants Is So Utterly Boring
+  toast(`sysrq: ${dig ? `Loglevel set to ${ch}` : act ? act[0] : 'HELP'}`, 1500);
+  await sysrqDo(ch);
+}
+function sysrqEv(e, down) {
+  if (e.key === 'Alt') { if (!down) VK.sq = 0; return; }
+  if (pcDown || booting || !panicEl.hidden) return;
+  if (e.altKey && (e.code === 'PrintScreen' || e.key === 'PrintScreen' || e.key === 'SysRq')) { VK.sq = 1; e.preventDefault(); e.stopImmediatePropagation(); return; }
+  if (!down || !VK.sq || !e.altKey || e.ctrlKey || e.metaKey) return;
+  const ch = /^[a-zA-Z0-9]$/.test(e.key) ? e.key : e.code.match(/^Digit(\d)$/)?.[1] || (e.code.match(/^Key([A-Z])$/)?.[1] || '')[e.shiftKey ? 'toUpperCase' : 'toLowerCase']();
+  if (!ch) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  sysrqKey(ch);
+}
+addEventListener('keydown', e => sysrqEv(e, true), true);
+addEventListener('keyup', e => sysrqEv(e, false), true);
+
+/* /proc/softirqs */
+function softirqText() {
+  const n = Math.min(cpuTopo().thr, 16), up = (Date.now() - bootT) / 1000, b = (claudeOn && !paused ? 1 : .2) + fbLoad() / 200;
+  const ws = Array.from({ length: n }, (_, i) => .5 + ((i * 7919 + 13) % 17) / 17), wsum = ws.reduce((x, y) => x + y, 0);
+  const row = (lab, tot) => `${lab.padStart(12)}:${ws.map(x => ' ' + String(Math.floor(tot * x / wsum)).padStart(10)).join('')}`;
+  return [' '.repeat(20) + ws.map((_, i) => 'CPU' + String(i).padEnd(8)).join('').trimEnd(), row('HI', up * .02), row('TIMER', up * 250 * (.3 + b)), row('NET_TX', up * 3 * b), row('NET_RX', up * 45 * b),
+    row('BLOCK', up * 9), row('IRQ_POLL', 0), row('TASKLET', up * 3), row('SCHED', up * 140 * b), row('HRTIMER', up * .6), row('RCU', up * 95 * b)].join('\n');
+}
+
+/* les périphériques : /dev/full, /dev/lp0 ; cat /dev/urandom et le jeu de caractères graphique DEC (reset) */
+function devWrite(abs, sudo, who) {
+  if (abs === '/dev/full') {
+    fsErr(who, who === 'zsh' ? 'erreur d’écriture : aucun espace disponible sur le périphérique' : '/dev/full : Aucun espace disponible sur le périphérique');
+    if (!VK.fullH) { VK.fullH = 1; shellPrint(H(['(/dev/full est toujours plein, exprès : pour vérifier qu’un programme remarque qu’une écriture échoue. Le lire donne des zéros, comme /dev/zero.)', 'dim'])); }
+    return false;
+  }
+  const lp = secGroups().find(g => g.n === 'lp')?.gid ?? 7;
+  if (!sudo && !secTermGids().includes(lp)) {
+    fsErr(who, who === 'zsh' ? 'permission non accordée : /dev/lp0' : '/dev/lp0 : Permission non accordée');
+    if (!VK.lpH) { VK.lpH = 1; shellPrint(H(['(crw-rw---- root lp : le groupe lp seulement. ', 'dim'], ['sudo usermod -aG lp dev', 'org'], [' puis ', 'dim'], ['newgrp lp', 'org'], [' ; ou ', 'dim'], ['echo test | sudo tee /dev/lp0', 'org'], ['.)', 'dim'])); }
+    return false;
+  }
+  klog(6, 'lp0 on fire');
+  ach('lp0');
+  fsErr(who, who === 'zsh' ? 'erreur d’entrée/sortie : /dev/lp0' : '/dev/lp0 : Erreur d’entrée/sortie');
+  shellPrint(H(['(', 'dim'], ['sudo dmesg | tail -1', 'org'], [' : « lp0 on fire ». Le pilote lp le dit depuis les années 90 quand l’imprimante signale une erreur sans dire laquelle. Il n’y a même pas d’imprimante.)', 'dim']));
+  return false;
+}
+const DEC_G0 = { '`': '◆', a: '▒', b: '␉', c: '␌', d: '␍', e: '␊', f: '°', g: '±', h: '␤', i: '␋', j: '┘', k: '┐', l: '┌', m: '└', n: '┼', o: '⎺', p: '⎻', q: '─', r: '⎼', s: '⎽', t: '├', u: '┤', v: '┴', w: '┬', x: '│', y: '≤', z: '≥', '{': 'π', '|': '≠', '}': '£', '~': '·' };
+function g0On() { try { return !!ctxCur && ctxCur.g0 === bootT; } catch { return false; } }   // tôt dans le chargement : rien
+function decEl(el) { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); for (let n; (n = w.nextNode());) n.nodeValue = n.nodeValue.replace(/[`a-z{|}~]/g, c => DEC_G0[c]); }
+function catRandom(vis) {                            // cat /dev/urandom : des octets au hasard, sans fin ; quelque part dedans, ESC ( 0
+  const B = vis ? ['M-^@', 'M-^?', '^[', 'M-X', '^H', 'M-oM-?M-=', '^A', 'M-L', '^Z', 'M-&', 'M-^K'] : GARB.filter(x => x !== 'H‰å'), R = () => Array.from({ length: ri(50, 70) }, () => pick(B)).join('');
+  const out = Array.from({ length: 22 }, () => [R(), 'dim', 6]);
+  out.push(['^C', 'wrn', 10]);
+  if (vis || capt) return out;                     // cat -v : les octets en clair, rien n'atteint le terminal tel quel
+  ctxCur.g0 = bootT;
+  out.push([H(['(cat /dev/urandom ne s’arrête jamais : le jeu a fait Ctrl+C. Dans le flux, il y avait ESC ( 0 : le terminal est passé au jeu de caractères graphique DEC, les lettres deviennent des traits. ', 'dim'],
+    ['reset', 'org'], [' le remet, même tapé à l’aveugle. ', 'dim'], ['cat -v', 'org'], [' montre les octets sans les envoyer au terminal.)', 'dim']), 'g0x', 10]);
+  return out;
+}
+async function resetCmd() {                          // reset (tset) : le terminal réinitialisé, le jeu de caractères compris, puis l'écran effacé
+  ctxCur.g0 = 0;
+  await sleep(500);
+  shellOut.innerHTML = '';
+}
+
 /* ---------- P99 : la sécurité ----------
    Les groupes : /etc/group est la source ; la session lit les siens à la connexion (le démarrage, la page rechargée), d'où id ≠ id dev
    après un usermod -aG. Sans -a, -G remplace la liste : sorti du groupe sudo, plus de sudo au démarrage suivant (GRUB, mode de dépannage,
@@ -11407,6 +11613,7 @@ const FS_CMDS = {
   groupdel: (a, s2) => secModCmd('groupdel', a, s2), ulimit: (a, s2) => ulimitCmd(a, s2), 'aa-status': (a, s2) => aaStatusCmd(a, s2), apparmor_status: (a, s2) => aaStatusCmd(a, s2),
   'aa-enforce': (a, s2) => aaToolCmd('aa-enforce', a, s2), 'aa-complain': (a, s2) => aaToolCmd('aa-complain', a, s2), 'aa-disable': (a, s2) => aaToolCmd('aa-disable', a, s2),
   getcap: a => getcapCmd(a), setcap: (a, s2) => setcapCmd(a, s2), capsh: (a, s2) => capshCmd(a, s2), getpcaps: a => getpcapsCmd(a),   // P99
+  reset: () => resetCmd(), tset: () => resetCmd(),   // P100
   systemctl: (a, s2) => systemctlCmd(a, s2), journalctl: (a, s2) => journalctlCmd(a, s2), 'systemd-analyze': a => analyzeCmd(a), 'systemd-inhibit': a => inhibitCmd(a),   // P96
   lsmod: () => lsmodCmd(), modprobe: (a, s2) => modprobeCmd(a, s2), rmmod: (a, s2) => rmmodCmd(a, s2), insmod: (a, s2) => insmodCmd(a, s2), modinfo: a => modinfoCmd(a),   // P95
   depmod: (a, s2) => depmodCmd(a, s2), lspci: a => lspciCmd(a), lsusb: a => lsusbCmd(a), dkms: (a, s2) => dkmsCmd(a, s2), 'update-initramfs': (a, s2) => initramfsCmd(a, s2), 'nvidia-smi': () => nvsmiCmd(),
@@ -11416,7 +11623,7 @@ const FS_CMDS = {
 /* complétion Tab : noms de commandes, puis chemins */
 const COMPLETE_CMDS = ['panier', 'unzip', 'zipinfo', 'ssh', 'scp', 'ssh-keygen', 'ssh-copy-id', 'passwd', 'su', 'lscpu', 'dmesg', 'sysctl', 'jobs', 'fg', 'wait', 'disown', 'nohup', 'nice', 'renice', 'mount', 'umount', 'findmnt', 'lsblk', 'blkid', 'fdisk', 'mkfs', 'mkfs.ext4', 'mkfs.vfat', 'fsck', 'e2fsck', 'tune2fs', 'udisksctl', 'ln', 'readlink', 'realpath', 'unlink', 'stat', 'lsmod', 'modprobe', 'rmmod', 'insmod', 'modinfo', 'depmod', 'lspci', 'lsusb', 'dkms', 'update-initramfs', 'nvidia-smi', 'nproc', 'ping', 'ip', 'ss', 'netstat', 'traceroute', 'tracepath', 'nmap', 'nc', 'telnet', 'ufw', 'hostname', 'ifconfig', 'ps', 'pgrep', 'pidof', 'pkill', 'killall', 'agents', 'apt', 'apt-get', 'atop', 'atril', 'bunker', 'alias', 'bash', 'cat', 'cd', 'chmod', 'cp', 'git', 'sleep', 'find', 'history', 'man', 'mv', 'omv', 'source', 'vi', 'vim', 'yes', 'type', 'unalias', 'which', 'grep', 'head', 'less', 'sort', 'tail', 'tee', 'uniq', 'wc', 'claude', 'clear', 'codex', 'coffee', 'cost', 'date', 'echo', 'fallout', 'firefaux', 'free', 'help', 'htop', 'layout', 'lead', 'ls', 'mistral', 'mkdir', 'mousepad', 'nano',
   'model', 'npm', 'npx', 'pwd', 'reboot',
-  'restart', 'rm', 'rmdir', 'score', 'curl', 'pip', 'uv', 'wiki', 'smartctl', 'logitheque', 'xfce4-settings-manager', 'xfdesktop-settings', 'xfce4-session-settings', 'xfce4-panel', 'ipo', 'defi', 'pr', 'gh', 'actu', 'equipe', 'keys', 'incident', 'mail', 'mutt', 'blunderbird', 'journalctl', 'systemctl', 'systemd-analyze', 'systemd-inhibit', 'uname', 'dpkg', 'update-grub', 'strace', 'ltrace', 'lsof', 'ldd', 'coredumpctl', 'gdb', 'id', 'groups', 'newgrp', 'getent', 'usermod', 'gpasswd', 'adduser', 'deluser', 'groupadd', 'groupdel', 'ulimit', 'aa-status', 'apparmor_status', 'aa-enforce', 'aa-complain', 'aa-disable', 'getcap', 'setcap', 'capsh', 'getpcaps', 'kubectl', 'certbot', 'dig', 'df', 'tmux', 'xfce4-terminal', 'mc', 'lynx', 'nvlc', 'steamcmd', 'moon', 'xfce4-about', 'clamscan', 'freshclam', 'crontab', 'plateformes', 'switch', 'bg', 'ultracode', 'xhigh', 'flash', 'lolama', 'studiolm', 'sensors', 'settings', 'license', 'startx', 'status', 'store', 'thunar', 'touch', 'trash', 'trash-empty', 'trash-list', 'trash-put', 'trash-restore', 'tree', 'tskill', 'vibe', 'vlc', 'whoami', 'xfce'];
+  'restart', 'rm', 'rmdir', 'score', 'curl', 'pip', 'uv', 'wiki', 'smartctl', 'logitheque', 'xfce4-settings-manager', 'xfdesktop-settings', 'xfce4-session-settings', 'xfce4-panel', 'ipo', 'defi', 'pr', 'gh', 'actu', 'equipe', 'keys', 'incident', 'mail', 'mutt', 'blunderbird', 'journalctl', 'systemctl', 'systemd-analyze', 'systemd-inhibit', 'uname', 'dpkg', 'update-grub', 'strace', 'ltrace', 'lsof', 'ldd', 'coredumpctl', 'gdb', 'id', 'groups', 'newgrp', 'getent', 'usermod', 'gpasswd', 'adduser', 'deluser', 'groupadd', 'groupdel', 'ulimit', 'aa-status', 'apparmor_status', 'aa-enforce', 'aa-complain', 'aa-disable', 'getcap', 'setcap', 'capsh', 'getpcaps', 'reset', 'tset', 'kubectl', 'certbot', 'dig', 'df', 'tmux', 'xfce4-terminal', 'mc', 'lynx', 'nvlc', 'steamcmd', 'moon', 'xfce4-about', 'clamscan', 'freshclam', 'crontab', 'plateformes', 'switch', 'bg', 'ultracode', 'xhigh', 'flash', 'lolama', 'studiolm', 'sensors', 'settings', 'license', 'startx', 'status', 'store', 'thunar', 'touch', 'trash', 'trash-empty', 'trash-list', 'trash-put', 'trash-restore', 'tree', 'tskill', 'vibe', 'vlc', 'whoami', 'xfce'];
 // commandes de Claude Code : elles n'existent pas tant que « claude » n'est pas lancé
 const CLAUDE_ONLY = new Set(['agents', '/agents', 'layout', 'disposition', 'lead', 'orchestrateur', 'model', '/model', 'status',
   'cost', '/cost', 'facture', 'coffee', 'café', 'cafe', 'restart']);
@@ -12313,10 +12520,13 @@ async function runCommand(raw, inner = false) {   // inner : une étape de tube 
   if (mode === 'launching') return shellPrint(H(['busy ', 'wrn'], 'claude démarre. Patientez.'));
   if (mode !== 'idle') return shellPrint(H(['busy ', 'wrn'], `${crashKind === 'sys' ? 'rm' : 'npm'} est occupé à tout casser. Patientez.`));
   if (hackGame) return hackInput(cmd);
+  { const fb = fbMatch(cmd); if (fb) return fbStart(fb); }   // P100 : :(){ :|:& };:
+  if (!inner && fbFrozen()) await sleep(ri(1500, 2600));      // P100 : le PC gèle, tout se traîne
   if (!inner || aliased) { const P = shPlan(cmd); if (P) return shRun(P); }
   { const gw = argv(cmd), ge = sysGate(gw[0]) || (gw[0] === 'sudo' ? sysGate(gw[1]) : '');   // P81 : un programme se charge depuis le disque
     if (ge) return sysGateSay(ge);
-    const ue = ulGate(gw); if (ue) return ulGateSay(ue); }   // P99 : ulimit -n trop bas
+    const ue = ulGate(gw); if (ue) return ulGateSay(ue);   // P99 : ulimit -n trop bas
+    const fe = forkGate(gw); if (fe) return forkGateSay(fe); }   // P100 : plus de place pour un processus (ulimit -u, TasksMax)
   if (/^sudo(\s|$)/.test(cmd)) {                  // le vrai sudo (P83) : le mot de passe, ou le ticket de ce terminal
     const S = await sudoPre(cmd);
     if (!S.go) return S.r;
@@ -12850,6 +13060,7 @@ function psRows() {                                // les processus, avec leur p
     else if (/^ag\d/.test(k)) { ppid = lead || zsh; pgid = lead || p.pid; tty = 'pts/0'; }
     else if (/^c\d+-/.test(k)) { const a = agOf(k.slice(1).split('-')[0]); ppid = a?.pid || lead || 1; pgid = lead || ppid; tty = 'pts/0'; }
     else if (/^bg-\w+-\d+$/.test(k)) ppid = pgid = pid(k.replace(/-\d+$/, '')) || 1;
+    else if (p.fb) { const j = FB?.j, up = j && !j.T.dead && TERMS[j.T.n] === j.T; ppid = pgid = j?.pid || 1; tty = up ? jobTty(j.T) : '?'; sid = up ? termPid(j.T.n) : pgid; }   // P100 : le groupe de la tâche
     else if (p.job) { const j = JOBS.find(q => q.id === p.job), up = j && !j.T.dead && TERMS[j.T.n] === j.T; ppid = up ? termPid(j.T.n) : 1; tty = up ? jobTty(j.T) : '?'; sid = up ? termPid(j.T.n) : p.pid; }   // P93 : orpheline, init l'adopte
     else if (k === 'xfpanel' || k === 'xfdesktop') { ppid = xf || 1; pgid = xf || p.pid; }
     else if (/^ff(tab|pop)/.test(k)) ppid = pgid = ff || 1;
@@ -12946,6 +13157,7 @@ function sigApply(T, sig, o, fx) {                 // envoie sig à ces processu
     const st = MON.procs.get(p.k), k = p.k, shellK = k === 'zsh' ? 'zsh' : k.startsWith('term-') ? k.slice(5) : '';
     if (p.pid === 1) { if (sig === 2) fx.reboot = 1; else if (sig === 15) fx.notes.add('systemd[1]: Reexecuting.'); else if (sig === 1) fx.notes.add('systemd[1]: Reloading.'); continue; }   // init : SIGKILL ne lui parvient jamais
     if (p.s === 'Z') { fx.zombies.push(p); continue; }
+    if (p.fb) { if (sig && sig !== 18 && !SIG_STOP.has(sig)) fx.fb = (fx.fb || 0) + 1; continue; }   // P100 : un processus de la fork bomb
     if (p.job) { fx.jobs.push([p.job, sig]); continue; }   // une tâche de fond (P93)
     if (sig === 18) { if (st) st.stop = 0; if (shellK) fx.thaw.add(shellK); if (/^(ag\d|lead)/.test(k)) fx.cont = 1; continue; }
     if (SIG_STOP.has(sig)) { if (shellK) { if (sig === 19) fx.freeze.add(shellK); continue; } if (st) st.stop = 1; if (/^ag\d/.test(k)) fx.stopAg++; continue; }
@@ -12994,6 +13206,7 @@ async function sigFx(fx, sig, o) {                 // les conséquences, une foi
   const lead = psRows().find(p => p.k === 'lead');
   fx.notes.forEach(t => shellPrint(t, 'dim'));
   fx.jobs.forEach(([id, s]) => jobSig(JOBS.find(j => j.id === id), s));
+  if (fx.fb && fbOn()) fbRespawn(fx.fb);         // P100 : ses frères ont déjà forké
   fx.zombies.forEach(p => shellPrint(H([`(${p.comm}, PID ${p.pid}, est un zombie : déjà mort, il attend que son parent, PID ${p.ppid}, le ramasse. C’est le parent qu’il faut tuer.)`, 'dim'])));
   fx.freeze.forEach(n => sigFreeze(n, true));
   fx.thaw.forEach(n => sigFreeze(n, false));
@@ -14455,6 +14668,7 @@ function klogHeat() {                              // 90 °C : le processeur ral
   } else if (KLOG.hot && PCS.temp < 85) { KLOG.hot = 0; klog(6, 'CPU0: Package temperature/speed normal'); }
 }
 function klogTick(dt) {                            // la vie du noyau, au hasard : ufw, les agents qui inondent le port 3000, un segfault
+  fbTick();                                        // P100 : la bomb partie (redémarrage, session fermée) : le gel aussi
   if (!EV_ON) return;
   if (G.ufw?.on && chance(dt / 300)) klog(4, klogUfw());
   if (claudeOn && chance(dt / 900)) klog(6, chance(.5) ? 'TCP: request_sock_TCP: Possible SYN flooding on port 3000. Sending cookies.  Check SNMP counters.' : kSegv());
@@ -14784,7 +14998,7 @@ function meminfoText() {                             // les mêmes chiffres que 
       row('DirectMap4k', K(.4)), row('DirectMap2M', K(tot * .3)), row('DirectMap1G', K(tot * .72))).join('\n');
 }
 function irqText() {                                 // les interruptions par processeur : le clavier compte vos touches, la carte réseau le trafic des agents
-  const T = cpuTopo(), n = Math.min(T.thr, 16), up = (Date.now() - bootT) / 1000, busy = claudeOn && !paused ? 1 : .2, drv = kGpuDrv(part('gpu'));
+  const T = cpuTopo(), n = Math.min(T.thr, 16), up = (Date.now() - bootT) / 1000, busy = (claudeOn && !paused ? 1 : .2) + fbLoad() / 200, drv = kGpuDrv(part('gpu'));   // P100 : la bomb, RES et CAL
   const ws = Array.from({ length: n }, (_, i) => .5 + ((i * 7919 + 13) % 17) / 17), wsum = ws.reduce((x, y) => x + y, 0);
   const spread = tot => ws.map(x => Math.floor(tot * x / wsum)), one = (tot, cpu = 0) => ws.map((_, i) => i === cpu % n ? Math.floor(tot) : 0), zero = ws.map(() => 0);
   const row = (lab, counts, tail) => `${String(lab).padStart(3)}:${counts.map(x => String(x).padStart(11)).join('')}  ${tail}`;
@@ -14815,6 +15029,7 @@ const VPROC = {                                      // les fichiers de /proc (l
   cmdline: () => vF(() => `BOOT_IMAGE=/boot/vmlinuz-${KLOG.kv} ${KLOG.kl || K_CMDLINE}`),
   cpuinfo: () => vF(cpuinfoText),
   interrupts: () => vF(irqText),
+  softirqs: () => vF(softirqText),   // P100
   kcore: () => vF(() => '', 'r--------', { pr: 1, b: 1, sz: 140737471590400 }),   // 128 Tio : toute la mémoire virtuelle du noyau
   loadavg: () => vF(loadavgText),
   meminfo: () => vF(meminfoText),
@@ -14923,6 +15138,8 @@ const SCTL_KEYS = {
   'kernel.printk': { v: '4\t4\t1\t7', ok: x => { const w = x.split(/\s+/); if (w.length > 4 || !w.every(y => /^\d+$/.test(y) && +y < 16)) return null;
     const c = String(sctlBoot().v['kernel.printk'] || '4\t4\t1\t7').split('\t'); w.forEach((y, i) => { c[i] = String(+y); }); return c.join('\t'); } },
   'kernel.random.boot_id': { ro: () => { const h = ((bootT * 2654435761) >>> 0).toString(16).padStart(8, '0'); return `${h}-${h.slice(0, 4)}-4${h.slice(5, 8)}-b00b-${h}${h.slice(0, 4)}`; } },
+  'kernel.random.entropy_avail': { ro: () => 256 },   // P100 : toujours 256, depuis Linux 5.18
+  'kernel.random.poolsize': { ro: () => 256 },
   'kernel.random.uuid': { ro: () => crypto.randomUUID() },
   'kernel.randomize_va_space': { v: 2, ok: sInt(0, 2) },
   'kernel.sysrq': { v: 438, ok: sInt(0, 2147483647) },
@@ -15556,6 +15773,7 @@ function procTemplates(load) {
   if (tabs.includes('atop')) add('atop', 'dev', `atop ${PROGS.atop.delay / 1000}`, .5, 9, 23, 1);   // lancé depuis votre terminal : à vous (kill, killall)
   tabs.filter(t => PROGS[t]?.term).forEach(t => add('term-' + t, 'dev', 'zsh', 0, 8, 18, 1));   // un zsh par terminal de plus
   JOBS.forEach(j => { if (j.st !== 'gone') add('job-' + j.id, USER, j.pc, jobCpu(j), 3, 9, 1, { pid: j.pid, job: j.id, ...(j.st === 'stop' ? { s: 'T' } : {}) }); });   // P93
+  if (fbOn()) FB.pids.slice(0, Math.min(FB.pids.length, FB.n)).forEach((pid, i) => add('fb-' + i, USER, 'zsh', FB.j.st === 'run' ? 25 : 0, 1, 9, 1, { pid, fb: 1, s: FB.j.st === 'run' ? 'R' : 'T' }));   // P100 : un échantillon de la fork bomb
   if (xfOn) {                                    // session graphique : le serveur X et les morceaux de Xfce
     add('xorg', 'root', '/usr/lib/xorg/Xorg :0 vt7 -nolisten tcp -background none', 3.2, 184, 940, 5);
     add('xfwm4', 'dev', 'xfwm4 --compositor=on', .8, 61, 470, 4);
@@ -15649,7 +15867,7 @@ function sysSample() {
   const buff = (melt ? 40 : quiet ? 410 : 620) * kcF();   // P92 : drop_caches
   const cache = (melt ? 140 : Math.max(20, Math.min(HW.mem - used - buff - 300, quiet ? 6900 : 14200)) + R() * 40) * kcF();
   const gpuOn = claudeOn && mode !== 'gameover';                // le relecteur local occupe la 7900 XTX
-  const target = melt ? 312 : load === 'busy' ? hw.demand / hw.cap * HW.threads + (hw.swap > 0 ? 3 : 0) : load === 'pause' ? 1.2 : .15;
+  const target = (melt ? 312 : load === 'busy' ? hw.demand / hw.cap * HW.threads + (hw.swap > 0 ? 3 : 0) : load === 'pause' ? 1.2 : .15) + fbLoad();   // P100 : la bomb, des milliers de processus prêts
   [10, 50, 150].forEach((tau, i) => { MON.la[i] += (target - MON.la[i]) * (1 - Math.exp(-dt / tau)); });
   return {
     load, procs, cores, total, used, buff, cache, up, dt, la: MON.la,
@@ -26557,6 +26775,7 @@ function powerOn(after) {                        // écran titre → allumage �
    Les agents ne repartent tout seuls que si la config tient : sinon, il faut alléger ou acheter mieux. */
 let pcDown = false;
 function haltSession() {
+  fbHalt();                                        // P100 : la fork bomb part avec la session
   paused = false;
   hideShipped();
   xfExit(true);
