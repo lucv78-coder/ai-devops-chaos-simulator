@@ -137,9 +137,9 @@ footer p + p { margin-top: .5em; }
   </nav>
 
   <div class="stats" role="list" aria-label="En chiffres">
-    <div role="listitem"><b>118</b><span>mises à jour</span></div>
-    <div role="listitem"><b>278 h 10</b><span>du premier au dernier commit</span></div>
-    <div role="listitem"><b>6 492 → 24 974</b><span>lignes dans index.html</span></div>
+    <div role="listitem"><b>119</b><span>mises à jour</span></div>
+    <div role="listitem"><b>279 h 07</b><span>du premier au dernier commit</span></div>
+    <div role="listitem"><b>6 492 → 25 288</b><span>lignes dans index.html</span></div>
     <div role="listitem"><b>0</b><span>ligne relue (stable)</span></div>
   </div>
   <p class="legend"><b class="p">+</b> ajouté · <b class="t">~</b> modifié · <b class="m">−</b> retiré</p>
@@ -147,6 +147,7 @@ footer p + p { margin-top: .5em; }
   <nav class="toc" aria-labelledby="toc-t">
     <h2 id="toc-t">Sommaire</h2>
     <ol>
+      <li><span class="n">#119</span><time datetime="2026-11-04T02:34">02 h 34</time><a href="#kern">Les mises à jour du noyau : apt upgrade, redémarrage requis, GRUB, dpkg</a></li>
       <li><span class="n">#118</span><time datetime="2026-11-04T01:37">01 h 37</time><a href="#sd">systemd sur le PC : systemctl, journalctl, systemd-analyze, la veille</a></li>
       <li><span class="n">#117</span><time datetime="2026-11-04T00:26">00 h 26</time><a href="#mods">Les modules et les pilotes : lsmod, modprobe, lspci, nouveau</a></li>
       <li><span class="n">#116</span><time datetime="2026-11-03T23:27">23 h 27</time><a href="#fsys">Les systèmes de fichiers : mount, df -i, fsck, ln</a></li>
@@ -268,8 +269,23 @@ footer p + p { margin-top: .5em; }
     </ol>
   </nav>
 
-  <article class="maj latest" id="sd" aria-labelledby="t118">
-    <p class="meta"><span class="n">#118</span><span class="new">dernière</span><span class="v">alpha 0.118</span><time datetime="2026-11-04T01:37">04 nov. 2026 · 01 h 37</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/407e430">407e430</a><span>24 111 → 24 974 lignes</span></p>
+  <article class="maj latest" id="kern" aria-labelledby="t119">
+    <p class="meta"><span class="n">#119</span><span class="new">dernière</span><span class="v">alpha 0.119</span><time datetime="2026-11-04T02:34">04 nov. 2026 · 02 h 34</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/7b1e2f4">7b1e2f4</a><span>24 974 → 25 288 lignes</span></p>
+    <h2 id="t119"><a href="#kern">Les mises à jour du noyau : apt upgrade, redémarrage requis, GRUB, dpkg</a></h2>
+    <ul>
+      <li>sudo apt upgrade installe linux-image-6.12.0-saturday : DKMS, update-initramfs, update-grub, « Pending kernel upgrade! ». uname -r reste sur vendredi jusqu’au redémarrage ; /var/run/reboot-required le rappelle.</li>
+      <li>dpkg -l 'linux-image*' (ii, rc, iF), dpkg -s, dpkg -L, sudo dpkg --configure -a ; update-grub ; update-initramfs -u, -c, -d, -k. Le menu de GRUB suit les noyaux installés : le plus récent par défaut, les autres dans les options avancées.</li>
+      <li>Un apt interrompu pendant l’initramfs (Ctrl+C, ou l’agent dont la commande dépasse deux minutes et qui lance update-grub quand même) : le nouveau noyau panique au démarrage, unknown-block(0,0). L’ancien attend dans les options avancées ; dpkg --configure -a répare.</li>
+      <li>sudo apt autoremove garde le noyau qui tourne, le dernier et l’avant-dernier : le noyau de jeudi, « la version qui marchait », finit par partir. Enlever le noyau qui tourne : refusé.</li>
+    </ul>
+    <blockquote>« « The upgrade timed out at the very end, but the new kernel is installed. » Il manquait l’initramfs. C’est-à-dire tout. »<cite>l’agent, 02 h 34</cite></blockquote>
+    <div class="shots">
+      <figure><a href="assets/screen-kern.png" title="Voir en grand"><img src="assets/screen-kern.png" width="900" height="540" loading="lazy" alt="Le terminal : uname -a (toujours 6.11.0-friday), /var/run/reboot-required, dpkg -l 'linux-image*' (trois noyaux), update-grub et /boot, avec le noyau de samedi."></a><figcaption>Le noyau de samedi est installé. Il attendra lundi.</figcaption></figure>
+    </div>
+  </article>
+
+  <article class="maj" id="sd" aria-labelledby="t118">
+    <p class="meta"><span class="n">#118</span><span class="v">alpha 0.118</span><time datetime="2026-11-04T01:37">04 nov. 2026 · 01 h 37</time><a href="https://github.com/lucv78-coder/ai-devops-chaos-simulator/commit/407e430">407e430</a><span>24 111 → 24 974 lignes</span></p>
     <h2 id="t118"><a href="#sd">systemd sur le PC : systemctl, journalctl, systemd-analyze, la veille</a></h2>
     <ul>
       <li>systemctl --failed, status, list-units, list-timers, cat : les unités de prod-01, celles de Vibian, celles du jeu (tokens, vibe-check, agents.socket, prod.target) et celles que les agents ont ajoutées. unit-tests.service est en échec depuis toujours : prod-01 est « degraded ».</li>
